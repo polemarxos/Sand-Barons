@@ -65,7 +65,14 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
-          name: Sand Barons ${{ steps.ver.outputs.v }}
-          body: Windows build ${{ steps.ver.outputs.v }} from ${{ github.sha }}. Unzip and run SandBarons.exe (Steam must be running for invites).
+          name: Sand Barons ${{ steps.ver.outputs.v }} (beta)
+          body: |
+            **This is a beta.** It is playable from the spoon to the sandworms, but expect bugs, and numbers may still change. Saves may not carry over to later versions.
+
+            Unzip and run SandBarons.exe. Steam has to be running for invites. Later versions install themselves from the main menu.
+
+            **Αυτή είναι beta.** Παίζεται από το κουταλάκι ως τα σκουλήκια, αλλά περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Ίσως κάποιο αποθηκευμένο παιχνίδι να μην περνάει στις επόμενες εκδόσεις.
+
+            Αποσυμπίεσε και τρέξε το SandBarons.exe. Για προσκλήσεις πρέπει να είναι ανοιχτό το Steam. Οι επόμενες εκδόσεις εγκαθίστανται μόνες τους από το αρχικό μενού.
           files: SandBarons-Windows.zip
           make_latest: true
