@@ -332,7 +332,7 @@ namespace SandBarons
             else if (w.st != WormState.Eating) Steer(w, w.tx, w.tz, dt, 1.3f);
             w.x += (float)Math.Sin(w.yaw) * speed * dt; w.z += (float)Math.Cos(w.yaw) * speed * dt;
             // it swims like a dolphin: out of the sand and in again
-            float wave = speed > 0 && w.st != WormState.Eating ? 3.4f * (float)Math.Sin(w.t * 1.15f) : 0; if (speed > 0) foreach (var o in list) if (o.W * o.D > 1 && Dist(o.CX, o.CZ, w.x, w.z) < 7.5f) { wave = 0; deep = -4.2f; break; }   // under the machines, never through them
+            float wave = speed > 0 && w.st != WormState.Eating ? 4.6f * (float)Math.Sin(w.t * 1.4f - 2.6f) : 0; if (speed > 0) foreach (var o in list) if (o.W * o.D > 1 && Dist(o.CX, o.CZ, w.x, w.z) < 7.5f) { wave = 0; deep = -4.2f; break; }   // under the machines, never through them
             float goal = f.Height(w.x, w.z) + deep + wave;
             float py = w.y, g = f.Height(w.x, w.z); w.y += (goal - w.y) * Math.Min(1, dt * 3.5f);
             if (py < g && w.y >= g) E(EvKind.WormBurst, w.x, g, w.z, w.id);

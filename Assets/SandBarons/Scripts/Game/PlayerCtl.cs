@@ -80,7 +80,7 @@ namespace SandBarons
         }
         static Mesh arrow; void Arrow(Transform p, BDef d)
         {
-            if (!d.output) return; if (!arrow) { arrow = new Mesh { vertices = new[] { new Vector3(-.28f, 0, 0), new Vector3(.28f, 0, 0), new Vector3(0, 0, .6f) }, triangles = new[] { 0, 2, 1, 0, 1, 2 } }; arrow.RecalculateNormals(); }
+            if (!d.output) return; if (!arrow) { arrow = new Mesh { vertices = new[] { new Vector3(-.28f, 0, 0), new Vector3(.28f, 0, 0), new Vector3(0, 0, .6f) }, triangles = new[] { 0, 2, 1, 0, 1, 2 } }; arrow.normals = new[] { Vector3.up, Vector3.up, Vector3.up }; }
             var g = new GameObject("arrow"); g.transform.SetParent(p, false); g.transform.localPosition = new Vector3(0, .62f, d.d * .5f - (d.w == 1 ? .4f : -.1f)); g.AddComponent<MeshFilter>().sharedMesh = arrow; g.AddComponent<MeshRenderer>().sharedMaterial = Mats.Ghost(true);
         }
         /// <summary>Belts: press at the start, drag, let go. The line goes along the longer side first, then turns.</summary>
