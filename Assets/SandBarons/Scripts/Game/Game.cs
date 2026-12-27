@@ -20,7 +20,7 @@ namespace SandBarons
             env = gameObject.AddComponent<Env>(); ground = new GameObject("Ground").AddComponent<Ground>(); views = new GameObject("Views").AddComponent<Views>(); ctl = gameObject.AddComponent<PlayerCtl>(); ctl.cam = cam; sfx = gameObject.AddComponent<Sfx>(); hud = gameObject.AddComponent<Hud>();
             SteamService.Init(); if (SteamService.Ready) myName = SteamService.Name; else myName = PlayerPrefs.GetString("name", Environment.UserName); SteamService.OnJoinHost = id => { if (!playing) Join(SteamTransport.Connect(id)); }; SteamService.CheckLaunchInvite(); Updater.Begin(this); Backdrop();
         }
-        void Backdrop() { var w = new World(); w.New(7); for (int i = 0; i < 3; i++) { w.earned = 1 << 20; w.money = 1 << 20; } Demo(w); Show(w); cam.transform.SetPositionAndRotation(new Vector3(-17, w.f.Height(-17, -9) + 3.0f, -9), Quaternion.Euler(4, 38, 0)); }
+        void Backdrop() { var w = new World(); w.New(7); for (int i = 0; i < 3; i++) { w.earned = 1 << 20; w.money = 1 << 20; } Demo(w); Show(w); cam.transform.SetPositionAndRotation(new Vector3(-17, w.f.Height(-17, -9) + 3.0f, -9), Quaternion.Euler(3, 15, 0)); }
         /// <summary>A small working factory for the menu picture and the tests.</summary>
         public static void Demo(World w)
         {
@@ -53,7 +53,7 @@ namespace SandBarons
             float dt = Mathf.Min(Time.deltaTime, .1f); SteamService.Tick(); NetPoll(); if (world == null) return;
             if (IsHost) { bool stop = paused && net == null; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / Rules.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
             else views.beltFrac = Mathf.Clamp01((Time.time - beltAt) / Rules.BeltStep);
-            if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 38 + Mathf.Sin(t) * 9, 0); }
+            if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
             ground.Tick(cam.transform.position); views.Tick(dt, cam.transform.position, playing ? myId : 0); sfx.Tick(world, cam.transform.position); if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); }
         }
 
@@ -66,7 +66,7 @@ namespace SandBarons
                 case EvKind.Found: { if (!IsHost) world.finds[e.a].taken = true; sfx.At("find", p, 1); int v = world.finds[e.a].value; hud.Pop(e.b == 2 ? L.T("Relic found: everything sells 3% higher", "Βρέθηκε κειμήλιο: όλα πουλιούνται 3% ακριβότερα") : (e.b == 1 ? L.T("Buried crate", "Θαμμένο κιβώτιο") : L.T("Desert crystal", "Κρύσταλλος της ερήμου")) + "  +$" + Hud.N((long)(v * world.Deal)), 1); break; }
                 case EvKind.Upgraded: sfx.Play("up", .9f); hud.Pop(L.T(Rules.UpEn[e.a], Rules.UpEl[e.a]) + (e.a == 0 ? ": " + L.T(Rules.ToolEn[e.b], Rules.ToolEl[e.b]) : "  " + (e.b + (e.a == 1 ? 1 : 0))), 1); break;
                 case EvKind.Licence: sfx.Play("rank", 1); hud.Rank(e.a); break; case EvKind.WormCalled: sfx.Play("rumble", 1); hud.Pop(L.T("Something big is coming through the sand...", "Κάτι μεγάλο έρχεται μέσα από την άμμο..."), 2); break;
-                case EvKind.WormTamed: sfx.At("roar", p, 1); hud.Pop(L.T("A sandworm now works for you", "Ένα σκουλήκι δουλεύει πια για σένα"), 1); break; case EvKind.WormBurst: sfx.At("burst", p, 1); for (int i = 0; i < 3; i++) views.Puff(p, 4.5f, 9, 4f); break;
+                case EvKind.WormTamed: sfx.At("roar", p, 1); hud.Pop(L.T("A sandworm now works for you", "Ένα σκουλήκι δουλεύει πια για σένα"), 1); break; case EvKind.WormBurst: sfx.At("burst", p, 1); for (int i = 0; i < 3; i++) views.Puff(p, 3.6f, 8, 2.6f); break;
                 case EvKind.Denied: if (e.a > 0) hud.Deny(e.a); break;
             }
         }

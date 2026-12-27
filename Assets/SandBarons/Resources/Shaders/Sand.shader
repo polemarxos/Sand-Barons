@@ -30,7 +30,7 @@ Shader "SB/Sand"
             fixed3 a = tex2D(_Sand, p * 0.42).rgb, b = tex2D(_Dune, p * 0.043).rgb; float dug = IN.color.g, bare = IN.color.r;
             half la = dot(a, half3(.3, .6, .1)), lb = dot(b, half3(.3, .6, .1));
             float shade = lerp(la * 2.05, 1, farK * 0.8) * lerp(0.86, 1.12, macro) * lerp(1, lb * 2.1, 0.35);
-            float3 light = float3(0.80, 0.50, 0.255), deep = float3(0.66, 0.345, 0.15);
+            float3 light = float3(0.74, 0.50, 0.305), deep = float3(0.56, 0.335, 0.185);
             float3 col = lerp(light, deep, saturate(dug * 0.55 + (1 - macro) * 0.4)) * shade;
             half3 n = UnpackNormal(tex2D(_SandN, p * 0.42)); n.xy *= 0.8 * (1 - farK * 0.7);
             // wind ripples run along the slope, fade where people have dug
@@ -38,9 +38,9 @@ Shader "SB/Sand"
             float rip = cos(w * 26 + br * 5), amp = saturate(1.1 - dug * 2) * smoothstep(0.25, 0.6, sb_noise(p / 9 + 3)) * saturate(1 - dist / 42) * saturate((IN.wn.y - 0.8) * 7);
             n.xy += float2(0.78, 0.62) * rip * 0.20 * amp; col *= 1 + 0.05 * sin(w * 26 + br * 5) * amp;
             fixed3 rk = tex2D(_Bed, p * 0.31).rgb; half3 rn = UnpackNormal(tex2D(_BedN, p * 0.31)); float hgt = dot(rk, 0.33);
-            float k = smoothstep(0.35, 0.62, bare + (hgt - 0.35) * 0.5 * step(0.02, bare)); col = lerp(col, rk * float3(0.95, 0.72, 0.52) * 0.95, k); n = lerp(n, rn * float3(1.4, 1.4, 1), k);
+            float k = smoothstep(0.35, 0.62, bare + ((hgt - 0.35) * 0.5 + (sb_noise(p * 3.1) - 0.5) * 0.55) * step(0.02, bare) * (1 - bare * bare)); col = lerp(col, rk * float3(0.62, 0.47, 0.37), k); n = lerp(n, rn * float3(1.4, 1.4, 1), k);
             o.Albedo = col; o.Normal = normalize(n); o.Rough = lerp(0.35, 0.8, k); o.Occ = IN.color.b;
-            float2 g = floor(p * 190); o.Glint = step(0.9965, sb_hash(g)) * saturate(1 - dist / 9) * (1 - k); o.Alpha = 1;
+            float2 gq = frac(p * 0.25) * 640, g = floor(gq), gc = gq - g - 0.5; o.Glint = step(0.993, frac(sin(dot(g, float2(12.9898, 78.233))) * 43758.5453)) * saturate(1 - dot(gc, gc) * 5) * saturate(1 - dist / 5) * (1 - k); o.Alpha = 1;
         }
         ENDCG
     }

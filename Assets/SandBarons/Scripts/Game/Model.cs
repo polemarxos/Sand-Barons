@@ -11,17 +11,18 @@ namespace SandBarons
         {
             var m = new Material(Resources.Load<Material>("Mats/Machine")) { name = n };
             m.SetTexture("_Tex", Tex(tex + "_diff")); m.SetTexture("_Nor", Tex(tex + "_nor")); m.SetTexture("_Rgh", Tex(tex + "_rough"));
-            m.SetColor("_Color", H(col)); m.SetFloat("_Metal", metal); m.SetFloat("_Smooth", smooth); m.SetFloat("_Detail", detail); m.SetFloat("_Wear", wear); m.SetFloat("_Dust", dust); m.SetFloat("_Scale", scale); m.SetFloat("_TexCol", texCol); all[n] = m; return m;
+            m.SetColor("_Color", H(col)); m.SetFloat("_Metal", metal); m.SetFloat("_Smooth", smooth); m.SetFloat("_Detail", detail); m.SetFloat("_Wear", wear); m.SetFloat("_Dust", dust); m.SetFloat("_Scale", scale); m.SetFloat("_TexCol", texCol); m.SetFloat("_Mean", Mean(tex)); all[n] = m; return m;
         }
+        static float Mean(string t) => t == "metal" ? 0.049f : t == "rust" ? 0.280f : t == "concrete" ? 0.227f : t == "sand" ? 0.096f : t == "stone" ? 0.072f : .3f;
         static void Glow(string n, int col, float power) { var m = M(n, "metal", col, 0, .6f, .1f, 0, .1f); var c = H(col).linear; m.SetColor("_Emit", new Color(c.r, c.g, c.b, power)); }
         static void Glass(string n, Color c, Color emit) { var m = new Material(Resources.Load<Shader>("Shaders/Glass")) { name = n }; m.SetColor("_Color", c); m.SetColor("_Emit", emit); all[n] = m; }
         static void Init()
         {
             M("paint", "metal", 0xE08A1E, .1f, .55f); M("steel", "metal", 0x9A9C9E, .9f, .6f, .5f, .4f, .5f); M("dark", "metal", 0x35383C, .5f, .45f); M("grey", "metal", 0x7B8186, .3f, .5f); M("white", "metal", 0xD9D3C6, .05f, .5f, .5f, .8f);
-            M("rubber", "metal", 0x1C1C1E, 0, .2f, .5f, 0, .5f, 1.4f); M("band", "metal", 0x242426, 0, .25f, .8f, 0, .35f, 1.2f).SetFloat("_Scroll", .25f / Rules.BeltStep); M("rust", "rust", 0xC8C0B8, .35f, .35f, 0, .4f, .5f, .6f, 1); M("concrete", "concrete", 0xA89C8A, 0, .2f, .9f, 0, .7f, .4f); M("copper", "metal", 0xC0703F, .95f, .65f, .4f, 0, .3f);
-            M("red", "metal", 0xB0261A, .1f, .6f); M("green", "metal", 0x55613A, .1f, .35f); M("sand", "sand", 0xCF9550, 0, .1f, .8f, 0, 0, .8f); M("spice", "sand", 0xC8480F, 0, .15f, .9f, 0, 0, 1.2f); M("gold", "metal", 0xE0AA3C, .95f, .75f, .3f, 0, .3f); M("stone", "stone", 0xC8A680, 0, .15f, 0, 0, .8f, .35f, 1); M("cloth", "sand", 0xD2C5AC, 0, .1f, .35f, 0, .35f, 3f); M("wood", "rust", 0x85572F, 0, .35f, .5f, 0, .1f, 2f);
+            M("rubber", "metal", 0x2A2826, 0, .25f, .5f, 0, .5f, 1.4f); M("band", "metal", 0x242426, 0, .25f, .8f, 0, .35f, 1.2f).SetFloat("_Scroll", .25f / Rules.BeltStep); M("rust", "rust", 0x8A7A70, .35f, .35f, 0, .4f, .5f, .6f, 1); M("concrete", "concrete", 0xA89C8A, 0, .2f, .9f, 0, .7f, .4f); M("copper", "metal", 0xC0703F, .95f, .65f, .4f, 0, .3f);
+            M("red", "metal", 0xB0261A, .1f, .6f); M("green", "metal", 0x55613A, .1f, .35f); M("sand", "sand", 0xCF9550, 0, .1f, .8f, 0, 0, .8f); M("spice", "sand", 0xC8480F, 0, .15f, .9f, 0, 0, 1.2f); M("gold", "metal", 0xE0AA3C, .95f, .75f, .3f, 0, .3f); M("stone", "stone", 0x9A846A, 0, .15f, 0, 0, .8f, .35f, 1); M("cloth", "sand", 0xD2C5AC, 0, .1f, .35f, 0, .35f, 3f); M("glove", "sand", 0x9C7548, 0, .18f, .5f, 0, .1f, 5f); M("wood", "rust", 0x85572F, 0, .35f, .5f, 0, .1f, 2f);
             M("solar", "metal", 0x0B1A40, .4f, .92f, .1f, 0, .25f); M("screen", "metal", 0x123039, 0, .9f, 0, 0, .1f); all["screen"].SetColor("_Emit", new Color(.03f, .22f, .25f, 1)); M("visor", "metal", 0xD58C26, 1, .97f, 0, 0, 0); M("glass", "metal", 0x1D2F35, .1f, .95f, 0, 0, .2f);
-            Glow("glow", 0xFF9320, 3.2f); Glow("lamp", 0xFFEBC0, 4f); Glow("heat", 0xFF4A0A, 6f); Glow("relicglow", 0x4CFFCC, 4f); Glow("sign", 0xFFA83A, 1.3f); Glow("crystal", 0x59CFFF, .8f); all["crystal"].SetFloat("_Smooth", .95f); Glow("glassitem", 0xA8E0D8, .12f); all["glassitem"].SetFloat("_Smooth", .95f);
+            Glow("glow", 0xFF9320, 1.7f); Glow("lamp", 0xFFEBC0, 4f); Glow("heat", 0xFF5A14, 4f); Glow("relicglow", 0x4CFFCC, 4f); Glow("sign", 0xFFA83A, .75f); Glow("crystal", 0x59CFFF, .8f); all["crystal"].SetFloat("_Smooth", .95f); Glow("glassitem", 0xA8E0D8, .12f); all["glassitem"].SetFloat("_Smooth", .95f);
             Glass("tubeglass", new Color(.6f, .9f, .95f, .12f), new Color(.1f, .5f, .6f, .25f));
         }
         public static Material Get(string n) { if (all.Count == 0) Init(); return all.TryGetValue(n, out var m) ? m : all["grey"]; }

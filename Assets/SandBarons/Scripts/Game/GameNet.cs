@@ -70,7 +70,7 @@ namespace SandBarons
                 // sand that moved
                 int left = Mathf.Min(48, f.dirtyQ.Count); while (left > 0) { int n = Mathf.Min(7, left); left -= n; Begin(Msg.Tiles).Write((byte)n); for (int i = 0; i < n; i++) { int t = f.dirtyQ.Dequeue(); f.dirty[t] = false; wr.Write((ushort)t); World.ForTile(t, q => wr.Write(Field.Q(f.h[q]))); } SendAllAlways(); }
             }
-            tStat += dt; if (tStat > .25f) { tStat = 0; Begin(Msg.Stat).Write(world.money); wr.Write(world.earned); wr.Write(world.relics); wr.Write(world.powerMade); wr.Write(world.powerUsed); foreach (int u in world.up) wr.Write((byte)u); foreach (int s in world.sold) wr.Write(s); SendAll(false); }
+            tStat += dt; if (tStat > .25f) { tStat = 0; Begin(Msg.Stat).Write(world.money); wr.Write(world.earned); wr.Write(world.relics); wr.Write(world.powerMade); wr.Write(world.powerUsed); foreach (int u in world.up) wr.Write((byte)u); foreach (int s in world.sold) wr.Write(s); wr.Write((byte)world.players.Count); foreach (var p in world.players.Values) { wr.Write((byte)p.id); wr.Write(p.name); } SendAll(false); }
             tState += dt; if (tState > .25f) { tState = 0; foreach (var b in world.list) if (b.kind != BKind.Belt) { int h = Hash(b); if (h != b.sent) { b.sent = h; Begin(Msg.BState); World.WriteB(wr, b); SendAll(true); } } }
             if (world.beltTick != lastBelt)
             {
@@ -91,7 +91,7 @@ namespace SandBarons
             if (!playing) { if (m == Msg.Tiles || m == Msg.BAdd || m == Msg.BDel || m == Msg.Event) { var d = ((MemoryStream)r.BaseStream).ToArray(); early.Add(() => { using var q = new BinaryReader(new MemoryStream(d)); FromHost(q); }); } return; }
             switch (m)
             {
-                case Msg.Stat: world.money = r.ReadInt64(); world.earned = r.ReadInt64(); world.relics = r.ReadInt32(); world.powerMade = r.ReadInt32(); world.powerUsed = r.ReadInt32(); for (int i = 0; i < world.up.Length; i++) world.up[i] = r.ReadByte(); for (int i = 0; i < 5; i++) world.sold[i] = r.ReadInt32(); break;
+                case Msg.Stat: world.money = r.ReadInt64(); world.earned = r.ReadInt64(); world.relics = r.ReadInt32(); world.powerMade = r.ReadInt32(); world.powerUsed = r.ReadInt32(); for (int i = 0; i < world.up.Length; i++) world.up[i] = r.ReadByte(); for (int i = 0; i < 5; i++) world.sold[i] = r.ReadInt32(); for (int n = r.ReadByte(); n > 0; n--) { int id = r.ReadByte(); string nm = r.ReadString(); if (world.players.TryGetValue(id, out var q)) q.name = nm; } break;
                 case Msg.Tiles: { int n = r.ReadByte(); for (int i = 0; i < n; i++) { int t = r.ReadUInt16(); World.ForTile(t, q => world.f.Set(q, Field.UQ(r.ReadUInt16()), false)); } while (world.f.dirtyQ.Count > 0) world.f.dirty[world.f.dirtyQ.Dequeue()] = false; break; }
                 case Msg.BAdd: { var b = World.ReadB(r); if (!world.byId.ContainsKey(b.id)) world.Add(b); break; }
                 case Msg.BDel: if (world.byId.TryGetValue(r.ReadInt32(), out var x)) world.Drop(x); break;

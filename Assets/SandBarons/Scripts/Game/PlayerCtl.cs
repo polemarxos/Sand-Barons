@@ -38,7 +38,7 @@ namespace SandBarons
             float fl = Floor(pos.x, pos.z, pos.y + .56f); vy -= 14 * dt; pos.y += vy * dt; if (pos.y <= fl + .02f || grounded && pos.y - fl < .45f && vy <= 0) { if (vy < -5) { G.sfx.Play("step", 1); swing = .2f; } pos.y = pos.y < fl ? Mathf.MoveTowards(pos.y, fl, dt * 7 + (fl - pos.y) * .3f) : Mathf.Max(fl, pos.y - dt * 7); vy = 0; grounded = true; } else grounded = false;
             float sp = new Vector2(vel.x, vel.z).magnitude; bob += sp * dt * 1.75f; footT += grounded ? sp * dt : 0; if (footT > 2.1f) { footT = 0; G.sfx.Play("step", .5f); }
             cam.transform.SetPositionAndRotation(pos + Vector3.up * (1.66f + (grounded ? Mathf.Sin(bob * 2) * .028f * Mathf.Clamp01(sp / 4) : 0)), Quaternion.Euler(pitch, yaw, 0));
-            me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; me.tool = (byte)W.Tool; Aim(); if (control) Act(dt); Hold(dt);
+            me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; me.tool = (byte)W.Tool; Aim(); if (control) Act(dt); else if (AutoTest.Running && ghost != null) Ghost(); Hold(dt);
         }
         static bool Key(KeyCode k) => Input.GetKey(k);
 
@@ -97,7 +97,7 @@ namespace SandBarons
             int n1 = Mathf.Abs(xf ? dx : dz), n2 = Mathf.Abs(xf ? dz : dx), r1 = xf ? rx : rz, r2 = xf ? rz : rx; for (int i = 0; i < n1; i++) { l.Add(new Vector3Int(p.x, p.y, r1)); p += new Vector2Int(World.DX(r1), World.DZ(r1)); } for (int i = 0; i < n2; i++) { l.Add(new Vector3Int(p.x, p.y, r2)); p += new Vector2Int(World.DX(r2), World.DZ(r2)); } l.Add(new Vector3Int(p.x, p.y, n2 > 0 ? r2 : r1)); return l;
         }
 
-        static readonly Vector3[] HoldPos = { new Vector3(.15f, -.17f, .34f), new Vector3(.19f, -.20f, .38f), new Vector3(.24f, -.26f, .34f), new Vector3(.22f, -.25f, .42f), new Vector3(.24f, -.26f, .42f) }; static readonly Vector3[] HoldRot = { new Vector3(12, -14, 0), new Vector3(10, -10, 0), new Vector3(14, -12, 8), new Vector3(1, -4, 0), new Vector3(1, -4, 0) };
+        static readonly Vector3[] HoldPos = { new Vector3(.17f, -.15f, .36f), new Vector3(.20f, -.17f, .40f), new Vector3(.24f, -.24f, .34f), new Vector3(.22f, -.25f, .42f), new Vector3(.24f, -.26f, .42f) }; static readonly Vector3[] HoldRot = { new Vector3(-8, -38, 12), new Vector3(-4, -30, 10), new Vector3(8, -16, 8), new Vector3(1, -4, 0), new Vector3(1, -4, 0) };
         void Hold(float dt)
         {
             int n = W.Tool; if (toolN != n) { if (tool) Destroy(tool.gameObject); tool = Model.Make("tool" + n, cam.transform, null, false); toolN = n; } bool hide = ghost != null || removing; tool.gameObject.SetActive(!hide && !G.hud.cinematic); swing = Mathf.Max(0, swing - dt / Mathf.Max(.12f, Rules.ToolTime[n] * .9f));

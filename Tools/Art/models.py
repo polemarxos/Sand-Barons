@@ -198,9 +198,9 @@ def sifter():
         box((x, -.05, 1.72), (.13, 2.3, .13), 'paint', .015); tube((x, -1.1, .3), (x, 1.0, 1.6), .03, 'steel')
     frustum((0, .4, .3), (.5, .5), (1.7, 1.6), .6, 'steel', .02, True); frustum((0, -1.05, 1.7), (.5, .4), (1.1, .8), .5, 'paint', .02, True); motor((1.15, -1.1, 1.95), (pi / 2, 0, 0)); panel((-1.2, 1.12, 1.1), .34, .45); box((0, 1.05, .55), (.7, .5, .3), 'paint', .03); lamp((-1.15, 1.0, 1.78))
     part('drum', (0, -.05, 1.35)); A = (pi / 2, 0, 0)
-    for y in (-1.05, -.35, .35, .95): cyl((0, y, 1.35), .8, .09, 'paint', A, n=36, bevel=.01, caps=False)
+    for y in (-1.05, -.35, .35, .95): lathe([(.76, -.045), (.82, -.045), (.82, .045), (.76, .045), (.76, -.045)], 'paint', (0, y, 1.35), A, 36)
     for k in range(30): a = 2 * pi * k / 30; box((.78 * cos(a), -.05, 1.35 + .78 * sin(a)), (.03, 2.0, .06), 'steel', .004, (0, -a, 0))
-    for k in range(12): cyl((0, -.95 + k * .165, 1.35), .765, .016, 'copper', A, n=30, caps=False)
+    for k in range(12): lathe([(.745, -.008), (.765, -.008), (.765, .008), (.745, .008), (.745, -.008)], 'copper', (0, -.95 + k * .165, 1.35), A, 30)
 @model
 def silo():
     part('body'); cyl((0, 0, .1), 1.42, .2, 'concrete', n=40); lathe([(1.2, .2), (1.2, 3.3), (1.12, 3.42), (.35, 3.95), (.3, 4.05), (0, 4.05)], 'white', n=48)
@@ -315,14 +315,14 @@ def suit():
         part('leg' + n, (s * .11, 0, .92)); capsule((s * .11, 0, .88), (s * .12, 0, .54), .1, 'cloth', .08); part('shin' + n, (s * .12, 0, .5)); capsule((s * .12, 0, .5), (s * .12, 0, .16), .078, 'cloth', .07); box((s * .12, .06, .52), (.12, .06, .16), 'paint', .03); box((s * .12, .04, .06), (.14, .32, .12), 'rubber', .04); cyl((s * .12, 0, .17), .085, .08, 'dark', n=18)
 def glove():
     """right hand closed round a handle running along y at the origin, forearm back and down"""
-    capsule((.0, -.06, -.045), (.0, .03, -.045), .042, 'rubber', .04)
-    for k in range(4): y = -.052 + k * .031; pipe(bend([(.038, y, -.05), (.045, y, .012), (.0, y, .036), (-.034, y, .012), (-.03, y, -.012)], .022, 4), .0145, 'rubber', 12)
-    pipe(bend([(-.036, -.05, -.05), (-.045, -.01, -.005), (-.02, .03, .032)], .02, 4), .016, 'rubber', 12); box((.004, -.01, -.088), (.07, .1, .02), 'paint', .008); cyl((.01, -.11, -.075), .05, .05, 'dark', (1.1, 0, 0), n=20); capsule((.015, -.13, -.085), (.06, -.42, -.22), .05, 'cloth', .075)
+    capsule((.0, -.055, -.042), (.0, .025, -.042), .034, 'glove', .032)
+    for k in range(4): y = -.052 + k * .031; pipe(bend([(.038, y, -.05), (.042, y, .010), (.0, y, .031), (-.030, y, .010), (-.028, y, -.010)], .022, 4), .0125, 'glove', 12)
+    pipe(bend([(-.036, -.05, -.05), (-.045, -.01, -.005), (-.02, .03, .032)], .02, 4), .0135, 'glove', 12); box((.004, -.01, -.088), (.07, .1, .02), 'paint', .008); cyl((.01, -.11, -.075), .05, .05, 'dark', (1.1, 0, 0), n=20); capsule((.015, -.13, -.085), (.06, -.42, -.22), .05, 'cloth', .075)
 @model
 def tool0():  # the tiny spoon, held like a pen of steel
-    part('body'); glove(); pipe([(0, -.05, 0), (0, .02, .002), (0, .08, .008), (0, .13, .004)], .0042, 'steel'); bm = bmesh.new(); n = 20; m = 7; g = []
+    part('body'); glove(); pipe([(0, -.07, 0), (0, .03, .002), (0, .12, .010), (0, .185, .004)], .0046, 'steel'); bm = bmesh.new(); n = 20; m = 7; g = []
     for j in range(m):
-        for i in range(n): t = j / (m - 1); a = 2 * pi * i / n; g.append(bm.verts.new((.0205 * t * cos(a) * (1 - .16 * sin(a)), .158 + .03 * t * sin(a), .004 - .011 * (1 - t * t))))
+        for i in range(n): t = j / (m - 1); a = 2 * pi * i / n; g.append(bm.verts.new((.023 * t * cos(a) * (1 - .16 * sin(a)), .214 + .032 * t * sin(a), .004 - .011 * (1 - t * t))))
     for j in range(m - 1):
         for i in range(n): a, b, c, d = g[j * n + i], g[j * n + (i + 1) % n], g[j * n + n + (i + 1) % n], g[j * n + n + i]; bm.faces.new((a, b, c, d))
     o = add(bm, 'steel', 0, True); o.modifiers.new('s', 'SOLIDIFY').thickness = .0016

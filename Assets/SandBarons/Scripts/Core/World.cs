@@ -319,7 +319,7 @@ namespace SandBarons
                     int want = (int)(Rules.WormTripLoads * (1 + 0.35f * up[(int)Up.Worm]));
                     float gx = w.tx, gz = w.tz; w.y += 0;
                     Steer(w, gx + (float)Math.Cos(ang) * R, gz + (float)Math.Sin(ang) * R, dt, 2.2f); w.digs += dt;
-                    if (w.digs > 0.1f) { w.digs = 0; w.frac += f.Dig(w.x, w.z, 2.0f, 1.5f, Locked) / Rules.UnitVolume / Rules.UnitsPerLoad; w.load = (int)w.frac; }
+                    if (w.digs > 0.1f) { w.digs = 0; w.frac += f.Dig(w.x, w.z, 2.0f, 0.17f, Locked) / Rules.UnitVolume / Rules.UnitsPerLoad; w.load = (int)w.frac; }
                     if (w.load >= want || w.t > 45) { w.load = Math.Min(w.load, want); w.frac = 0; Go(w, WormState.Back, ox, oz); }
                     break;
                 case WormState.Back: speed = 11; if (Dist(w.x, w.z, w.tx, w.tz) < 5) Go(w, w.load > 0 ? WormState.Unloading : WormState.Waiting, ox, oz); break;
@@ -332,7 +332,8 @@ namespace SandBarons
             else if (w.st != WormState.Eating) Steer(w, w.tx, w.tz, dt, 1.3f);
             w.x += (float)Math.Sin(w.yaw) * speed * dt; w.z += (float)Math.Cos(w.yaw) * speed * dt;
             // it swims like a dolphin: out of the sand and in again
-            float wave = speed > 0 && w.st != WormState.Eating ? 3.4f * (float)Math.Sin(w.t * 1.15f) : 0, goal = f.Height(w.x, w.z) + deep + wave;
+            float wave = speed > 0 && w.st != WormState.Eating ? 3.4f * (float)Math.Sin(w.t * 1.15f) : 0; if (speed > 0) foreach (var o in list) if (o.W * o.D > 1 && Dist(o.CX, o.CZ, w.x, w.z) < 7.5f) { wave = 0; deep = -4.2f; break; }   // under the machines, never through them
+            float goal = f.Height(w.x, w.z) + deep + wave;
             float py = w.y, g = f.Height(w.x, w.z); w.y += (goal - w.y) * Math.Min(1, dt * 3.5f);
             if (py < g && w.y >= g) E(EvKind.WormBurst, w.x, g, w.z, w.id);
         }

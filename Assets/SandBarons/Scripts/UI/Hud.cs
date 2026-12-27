@@ -29,7 +29,7 @@ namespace SandBarons
         }
 
         // ---------------- drawing helpers
-        void Box(Rect r, Color c, bool rnd = true) { if (rnd) { GUI.DrawTexture(r, round, ScaleMode.StretchToFill, true, 0, c, 0, 10); } else { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = o; } }
+        void Box(Rect r, Color c, bool rnd = true) { if (rnd) { GUI.DrawTexture(r, white, ScaleMode.StretchToFill, true, 0, c, 0, Mathf.Min(10, r.height / 2)); } else { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = o; } }
         float Txt(Rect r, string s, int size, Color c, bool bold = false, TextAnchor a = TextAnchor.UpperLeft, bool wrap = false)
         {
             if (st == null) st = new GUIStyle(); st.font = bold ? fBold : fText; st.fontSize = size; st.alignment = a; st.wordWrap = wrap; st.clipping = TextClipping.Overflow; if (!wrap) while (st.fontSize > 11 && st.CalcSize(new GUIContent(s)).x > r.width) st.fontSize--; st.normal.textColor = c; GUI.Label(r, s, st); return wrap ? st.CalcHeight(new GUIContent(s), r.width) : st.CalcSize(new GUIContent(s)).x;
