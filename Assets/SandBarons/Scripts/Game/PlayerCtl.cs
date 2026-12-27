@@ -58,7 +58,7 @@ namespace SandBarons
             }
             else
             {
-                var o = W.worms.Find(q => q.id == me.ride); if (o == null) { me.ride = 0; return; } if (!camSet) { pitch = 16; yaw = o.yaw * Mathf.Rad2Deg; } at = new Vector3(o.x, Mathf.Max(o.y, W.f.Height(o.x, o.z)) + 1.3f * o.Size, o.z); back = 8.5f * o.Size; up = 2.2f * o.Size; pos = at; me.anim = (byte)((control ? Input.GetMouseButton(0) : TestBlade) ? 1 : 0); if (control && Input.GetKeyDown(KeyCode.E)) { G.AskRide(0); GetOut(o.x, o.z, o.yaw * Mathf.Rad2Deg, 2.5f * o.Size); }
+                var o = W.worms.Find(q => q.id == me.ride); if (o == null) { me.ride = 0; return; } if (!camSet) { pitch = 16; yaw = o.yaw * Mathf.Rad2Deg; } at = new Vector3(o.x, Mathf.Max(o.y, W.f.Height(o.x, o.z)) + 1.3f * o.Size, o.z); back = 11f * o.Size; up = 2.9f * o.Size; pos = at; me.anim = (byte)((control ? Input.GetMouseButton(0) : TestBlade) ? 1 : 0); if (control && Input.GetKeyDown(KeyCode.E)) { G.AskRide(0); GetOut(o.x, o.z, o.yaw * Mathf.Rad2Deg, 2.5f * o.Size); }
             }
             me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; camAt = camSet ? Vector3.Lerp(camAt, at, 1 - Mathf.Exp(-dt * 14)) : at; camSet = true; var d = Quaternion.Euler(pitch, yaw, 0) * Vector3.forward; var e = camAt + Vector3.up * up; float len = back; for (float t = 1; t <= back; t += .5f) { var p = e - d * t; if (p.y < W.f.Height(p.x, p.z) + .5f) { len = Mathf.Max(1, t - .5f); break; } } var cp = e - d * len; cp.y = Mathf.Max(cp.y, W.f.Height(cp.x, cp.z) + .45f); cam.transform.SetPositionAndRotation(cp, Quaternion.Euler(pitch, yaw, 0));
         }

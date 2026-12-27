@@ -80,10 +80,10 @@ namespace SandBarons
         }
         void Lands(System.Random r)
         {
-            foreach (var p in w.props) { var m = Model.Make(p.kind == 0 ? "city_house" : p.kind == 1 ? "city_tower" : "city_dome", transform); m.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0)); scenery.Add(m.gameObject); m.gameObject.name = "city"; }
+            foreach (var p in w.props) { var m = Model.Make(p.kind == 0 ? "city_house" : p.kind == 1 ? "city_tower" : "city_dome", transform); m.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0)); scenery.Add(m.gameObject); m.gameObject.name = "city"; m.Dye("stone", new Color(.95f, .80f, .60f)); }
             if (w.f.Gen < 2) return; for (int i = 0, n = 0; i < 900 && n < 120; i++)
             {
-                float x = (float)r.NextDouble() * 300 - 150, z = (float)r.NextDouble() * 300 - 150; bool c = Field.Land(x, z, 0) > .55f, g = Field.Land(x, z, 3) > .6f; if (!c && !g) continue; n++; var m = Model.Make(c ? "spire" : "fulgurite", transform); float k = c ? 1.0f + 1.5f * (float)(r.NextDouble() * r.NextDouble()) : 1f + 1.6f * (float)r.NextDouble(); m.transform.SetPositionAndRotation(new Vector3(x, (c ? Mathf.Max(w.f.Rock(x, z), w.f.Height(x, z) - .5f * k) : w.f.Height(x, z) - .15f), z), Quaternion.Euler(r.Next(-12, 12), r.Next(360), r.Next(-12, 12))); m.transform.localScale = Vector3.one * k; if (c) m.Dye("crystal", new Color(.10f, .34f, .62f)); scenery.Add(m.gameObject);
+                float x = (float)r.NextDouble() * 300 - 150, z = (float)r.NextDouble() * 300 - 150; bool c = Field.Land(x, z, 0) > .55f, g = Field.Land(x, z, 3) > .6f; if (!c && !g) continue; n++; var m = Model.Make(c ? "spire" : "fulgurite", transform); float k = c ? 1.0f + 1.5f * (float)(r.NextDouble() * r.NextDouble()) : 1f + 1.6f * (float)r.NextDouble(); m.transform.SetPositionAndRotation(new Vector3(x, (c ? Mathf.Max(w.f.Rock(x, z), w.f.Height(x, z) - .5f * k) : w.f.Height(x, z) - .15f), z), Quaternion.Euler(r.Next(-12, 12), r.Next(360), r.Next(-12, 12))); m.transform.localScale = Vector3.one * k; if (c) m.Dye("crystal", new Color(.20f, .47f, .66f)); scenery.Add(m.gameObject);
             }
         }
     }
