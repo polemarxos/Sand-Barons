@@ -1,0 +1,47 @@
+"""Lays the finished .bytes models out on sand and renders them. python3 preview.py out.png all|tools|props [w h samples]"""
+import bpy, struct, sys, os, math
+from mathutils import Vector
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/SandBarons/Resources/Models')
+C = dict(paint=('d98a1c', .45, .0), steel=('9a9c9e', .35, 1), dark=('2b2d30', .5, .6), rubber=('1b1b1c', .8, 0), grey=('74797d', .5, .3), white=('d5d0c4', .45, 0), rust=('8a4f2c', .75, .4), concrete=('9b9387', .9, 0), copper=('b8683c', .3, 1), red=('b02318', .4, 0), green=('4d5a34', .6, 0), glass=('24383f', .05, 0), screen=('0f2a35', .1, 0), solar=('0b1836', .15, .3), glow=('ff9a20', .4, 0, 4), lamp=('fff0d0', .3, 0, 5), heat=('ff5a10', .4, 0, 9), crystal=('62d6ff', .08, 0, .5), tubeglass=('b8e6ee', .03, 0), sand=('cf9d5f', .95, 0), spice=('c2410f', .7, 0), gold=('d9a53a', .25, 1), relicglow=('52ffd0', .3, 0, 4), stone=('b59a77', .9, 0), band=('1f1f20', .8, 0), sign=('ffb347', .4, 0, 1), cloth=('cdbfa4', .9, 0), wood=('7c5130', .6, 0), visor=('d08a2a', .05, 1))
+def lin(h): return [((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (0, 2, 4)] + [1]
+mats = {}
+def mat(n):
+    if n in mats: return mats[n]
+    c = C[n]; m = mats[n] = bpy.data.materials.new(n); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; b.inputs['Roughness'].default_value = c[1]; b.inputs['Metallic'].default_value = c[2]
+    if len(c) > 3: b.inputs['Emission Color'].default_value = lin(c[0]); b.inputs['Emission Strength'].default_value = c[3]
+    if n == 'tubeglass': b.inputs['Transmission Weight'].default_value = 1
+    a = N.new('ShaderNodeVertexColor'); a.layer_name = 'c'; s = N.new('ShaderNodeSeparateColor'); L.new(a.outputs[0], s.inputs[0]); x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.inputs[6].default_value = lin(c[0]); x.inputs[7].default_value = lin('8d8a84') if n in ('paint', 'grey', 'white', 'dark') else lin(c[0]); L.new(s.outputs[1], x.inputs[0])
+    y = N.new('ShaderNodeMix'); y.data_type = 'RGBA'; y.blend_type = 'MULTIPLY'; y.inputs[0].default_value = 1; L.new(x.outputs[2], y.inputs[6]); k = N.new('ShaderNodeCombineColor'); [L.new(s.outputs[0], k.inputs[i]) for i in range(3)]; L.new(k.outputs[0], y.inputs[7]); L.new(y.outputs[2], b.inputs['Base Color']); return m
+def load(name, at, yaw=0, s=1):
+    f = open(os.path.join(D, name + '.bytes'), 'rb').read(); p = 6; n = struct.unpack_from('<H', f, 4)[0]; root = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(root)
+    def st():
+        nonlocal p; l = f[p]; t = f[p + 1:p + 1 + l].decode(); p += 1 + l; return t
+    for _ in range(n):
+        st(); px, py, pz, k = struct.unpack_from('<3fB', f, p); p += 13
+        for _ in range(k):
+            m = st(); nv, ni = struct.unpack_from('<II', f, p); p += 8; V = [struct.unpack_from('<6f2B', f, p + i * 26) for i in range(nv)]; p += nv * 26; I = struct.unpack_from('<%dI' % ni, f, p); p += ni * 4
+            me = bpy.data.meshes.new(m); me.from_pydata([(v[0] + px, v[2] + pz, v[1] + py) for v in V], [], [(I[i], I[i + 2], I[i + 1]) for i in range(0, ni, 3)]); at_ = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT')
+            for i, v in enumerate(V): at_.data[i].color = (v[6] / 255, v[7] / 255, 0, 1)
+            me.validate(); me.shade_smooth(); me.normals_split_custom_set_from_vertices([(v[3], v[5], v[4]) for v in V]); me.materials.append(mat(m)); o = bpy.data.objects.new(m, me); bpy.context.scene.collection.objects.link(o); o.parent = root
+    root.location = at; root.rotation_euler = (0, 0, yaw); root.scale = (s, s, s)
+def scene(sky=1):
+    bpy.ops.wm.read_factory_settings(use_empty=True); mats.clear(); S = bpy.context.scene; w = S.world = bpy.data.worlds.new('w'); w.use_nodes = True; e = w.node_tree.nodes.new('ShaderNodeTexEnvironment'); e.image = bpy.data.images.load('/tmp/ph/sky.hdr'); w.node_tree.links.new(e.outputs[0], w.node_tree.nodes['Background'].inputs[0]); w.node_tree.nodes['Background'].inputs[1].default_value = .7
+    l = bpy.data.lights.new('s', 'SUN'); l.energy = 3.5; l.angle = .01; l.color = (1, .86, .68); o = bpy.data.objects.new('s', l); S.collection.objects.link(o); o.rotation_euler = (.95, 0, .75)
+    m = bpy.data.materials.new('g'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load('/tmp/ph/sand_02.jpg'); c = N.new('ShaderNodeTexCoord'); q = N.new('ShaderNodeMapping'); q.inputs['Scale'].default_value = (.35, .35, .35); L.new(c.outputs['Object'], q.inputs[0]); L.new(q.outputs[0], t.inputs[0]); L.new(t.outputs[0], N['Principled BSDF'].inputs['Base Color']); N['Principled BSDF'].inputs['Roughness'].default_value = .95; b = N.new('ShaderNodeBump'); b.inputs['Strength'].default_value = .6; L.new(t.outputs[0], b.inputs['Height']); L.new(b.outputs[0], N['Principled BSDF'].inputs['Normal'])
+    bpy.ops.mesh.primitive_grid_add(size=160, x_subdivisions=200, y_subdivisions=200); g = bpy.context.object; g.data.materials.append(m)
+    for v in g.data.vertices:
+        d = max(0, v.co.length - 22); v.co.z = min(1, d / 30) * (3 + 3 * math.sin(v.co.x * .11 + v.co.y * .16 + math.sin(v.co.y * .05) * 2))
+    g.data.shade_smooth()
+def shoot(cam, to, lens, out, w=1600, h=900, smp=40):
+    S = bpy.context.scene; c = bpy.data.cameras.new('c'); c.lens = lens; c.clip_start = .01; o = bpy.data.objects.new('c', c); S.collection.objects.link(o); o.location = cam; o.rotation_euler = (Vector(to) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); S.camera = o; S.render.engine = 'CYCLES'; S.cycles.samples = smp; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.render.resolution_x = w; S.render.resolution_y = h; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Punchy'; S.render.filepath = out; S.render.image_settings.file_format = 'JPEG'; bpy.ops.render.render(write_still=True)
+if __name__ == '__main__':
+    out, kind = sys.argv[1:3]; scene()
+    if kind == 'all':
+        for n, x, y, r in (('turbine', -12, 9, 3.4), ('silo', -6.5, 7, 3.1), ('outpost', -1.5, 8, 3.1), ('wormdock', 5.5, 8, 3.5), ('lander', 13, 8, 2.8), ('grower', -10, 1.5, 2.6), ('furnace', -5, 1.5, 2.7), ('sifter', -.6, 1.5, 2.6), ('digger', 4, 2, 2.4), ('thumper', 9.5, 2, 0), ('hopper', -8, -4, 2.6), ('tradepad', -2.4, -4, 0), ('droneport', 3, -4, 2.6), ('drone', 3, -4, 2.7), ('solar', 6.4, -4, -.3), ('splitter', 8.6, -5, .3), ('suit', 10.4, -5.4, 3.3)): load(n, (x, y, 0 if n != 'drone' else 1.7), r)
+        for k in range(5): load('belt', (1 + k - 8, -8, 0), -math.pi / 2)
+        shoot((2, -25, 11), (1, 1, 1.2), 34, out)
+    elif kind == 'tools':
+        for k in range(5): load('tool%d' % k, (-1.0 + k * .5, 0, 1), .45)
+        shoot((0, -1.5, 1.75), (0, .1, 1), 40, out)
+    else:
+        load('find_crystal', (-3.4, -2, 0)); load('find_crate', (-1.8, -2, 0), .5); load('find_relic', (-.4, -2, 0)); load('ruin_arch', (-5, 9, 0), .3); load('ruin_hull', (7, 9, 0), 1.0); load('suit', (1.4, -2, 0), 3.3); load('digger', (4.6, 0, 0), 2.4); shoot((0, -9, 2.2), (0, 2, 1.4), 28, out)

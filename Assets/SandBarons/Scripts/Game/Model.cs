@@ -1,0 +1,71 @@
+using System.Collections.Generic; using System.IO; using UnityEngine; using UnityEngine.Rendering;
+namespace SandBarons
+{
+    /// <summary>Materials by name (as used in Tools/Art/models.py) and the loader for the .bytes models.</summary>
+    public static class Mats
+    {
+        static readonly Dictionary<string, Material> all = new Dictionary<string, Material>();
+        public static Texture2D Tex(string n) => Resources.Load<Texture2D>("Tex/" + n);
+        static Color H(int h) => new Color((h >> 16) / 255f, (h >> 8 & 255) / 255f, (h & 255) / 255f);
+        static Material M(string n, string tex, int col, float metal, float smooth, float detail = .6f, float wear = 1, float dust = .6f, float scale = .6f, float texCol = 0)
+        {
+            var m = new Material(Resources.Load<Material>("Mats/Machine")) { name = n };
+            m.SetTexture("_Tex", Tex(tex + "_diff")); m.SetTexture("_Nor", Tex(tex + "_nor")); m.SetTexture("_Rgh", Tex(tex + "_rough"));
+            m.SetColor("_Color", H(col)); m.SetFloat("_Metal", metal); m.SetFloat("_Smooth", smooth); m.SetFloat("_Detail", detail); m.SetFloat("_Wear", wear); m.SetFloat("_Dust", dust); m.SetFloat("_Scale", scale); m.SetFloat("_TexCol", texCol); all[n] = m; return m;
+        }
+        static void Glow(string n, int col, float power) { var m = M(n, "metal", col, 0, .6f, .1f, 0, .1f); var c = H(col).linear; m.SetColor("_Emit", new Color(c.r, c.g, c.b, power)); }
+        static void Glass(string n, Color c, Color emit) { var m = new Material(Resources.Load<Shader>("Shaders/Glass")) { name = n }; m.SetColor("_Color", c); m.SetColor("_Emit", emit); all[n] = m; }
+        static void Init()
+        {
+            M("paint", "metal", 0xE08A1E, .1f, .55f); M("steel", "metal", 0x9A9C9E, .9f, .6f, .5f, .4f, .5f); M("dark", "metal", 0x35383C, .5f, .45f); M("grey", "metal", 0x7B8186, .3f, .5f); M("white", "metal", 0xD9D3C6, .05f, .5f, .5f, .8f);
+            M("rubber", "metal", 0x1C1C1E, 0, .2f, .5f, 0, .5f, 1.4f); M("band", "metal", 0x242426, 0, .25f, .8f, 0, .35f, 1.2f).SetFloat("_Scroll", .25f / Rules.BeltStep); M("rust", "rust", 0xC8C0B8, .35f, .35f, 0, .4f, .5f, .6f, 1); M("concrete", "concrete", 0xA89C8A, 0, .2f, .9f, 0, .7f, .4f); M("copper", "metal", 0xC0703F, .95f, .65f, .4f, 0, .3f);
+            M("red", "metal", 0xB0261A, .1f, .6f); M("green", "metal", 0x55613A, .1f, .35f); M("sand", "sand", 0xCF9550, 0, .1f, .8f, 0, 0, .8f); M("spice", "sand", 0xC8480F, 0, .15f, .9f, 0, 0, 1.2f); M("gold", "metal", 0xE0AA3C, .95f, .75f, .3f, 0, .3f); M("stone", "stone", 0xC8A680, 0, .15f, 0, 0, .8f, .35f, 1); M("cloth", "sand", 0xD2C5AC, 0, .1f, .35f, 0, .35f, 3f); M("wood", "rust", 0x85572F, 0, .35f, .5f, 0, .1f, 2f);
+            M("solar", "metal", 0x0B1A40, .4f, .92f, .1f, 0, .25f); M("screen", "metal", 0x123039, 0, .9f, 0, 0, .1f); all["screen"].SetColor("_Emit", new Color(.03f, .22f, .25f, 1)); M("visor", "metal", 0xD58C26, 1, .97f, 0, 0, 0); M("glass", "metal", 0x1D2F35, .1f, .95f, 0, 0, .2f);
+            Glow("glow", 0xFF9320, 3.2f); Glow("lamp", 0xFFEBC0, 4f); Glow("heat", 0xFF4A0A, 6f); Glow("relicglow", 0x4CFFCC, 4f); Glow("sign", 0xFFA83A, 1.3f); Glow("crystal", 0x59CFFF, .8f); all["crystal"].SetFloat("_Smooth", .95f); Glow("glassitem", 0xA8E0D8, .12f); all["glassitem"].SetFloat("_Smooth", .95f);
+            Glass("tubeglass", new Color(.6f, .9f, .95f, .12f), new Color(.1f, .5f, .6f, .25f));
+        }
+        public static Material Get(string n) { if (all.Count == 0) Init(); return all.TryGetValue(n, out var m) ? m : all["grey"]; }
+        static Material ghostOk, ghostNo; public static Material Ghost(bool ok) { if (!ghostOk) { var s = Resources.Load<Shader>("Shaders/Ghost"); ghostOk = new Material(s); ghostOk.SetColor("_Color", new Color(.35f, 1f, .6f, .5f)); ghostNo = new Material(s); ghostNo.SetColor("_Color", new Color(1f, .25f, .15f, .5f)); } return ok ? ghostOk : ghostNo; }
+    }
+
+    public class Model : MonoBehaviour
+    {
+        public readonly Dictionary<string, Transform> parts = new Dictionary<string, Transform>();
+        public Transform P(string n) => parts.TryGetValue(n, out var t) ? t : null;
+        class PartData { public string name; public Vector3 pivot; public List<(string mat, Mesh mesh)> m = new List<(string, Mesh)>(); }
+        static readonly Dictionary<string, List<PartData>> cache = new Dictionary<string, List<PartData>>();
+
+        static List<PartData> Load(string n)
+        {
+            if (cache.TryGetValue(n, out var l)) return l; l = cache[n] = new List<PartData>(); var ta = Resources.Load<TextAsset>("Models/" + n); if (!ta) { Debug.LogError("model missing: " + n); return l; }
+            using var r = new BinaryReader(new MemoryStream(ta.bytes)); r.ReadBytes(4); int k = r.ReadUInt16(); string S() => System.Text.Encoding.UTF8.GetString(r.ReadBytes(r.ReadByte()));
+            for (int i = 0; i < k; i++)
+            {
+                var p = new PartData { name = S(), pivot = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()) }; int ms = r.ReadByte(); l.Add(p);
+                for (int j = 0; j < ms; j++)
+                {
+                    string mat = S(); int nv = (int)r.ReadUInt32(), ni = (int)r.ReadUInt32(); var v = new Vector3[nv]; var nn = new Vector3[nv]; var c = new Color32[nv]; var ix = new int[ni];
+                    for (int q = 0; q < nv; q++) { v[q] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); nn[q] = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); byte ao = r.ReadByte(), ed = r.ReadByte(); c[q] = new Color32(ao, ed, 0, 255); }
+                    for (int q = 0; q < ni; q++) ix[q] = (int)r.ReadUInt32(); var m = new Mesh { name = n + "_" + p.name + "_" + mat, indexFormat = nv > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 }; m.vertices = v; m.normals = nn; m.colors32 = c; m.triangles = ix; m.RecalculateBounds(); p.m.Add((mat, m));
+                }
+            }
+            return l;
+        }
+        public static Mesh MeshOf(string model, string mat) { foreach (var p in Load(model)) foreach (var m in p.m) if (m.mat == mat) return m.mesh; return null; }
+
+        public static Model Make(string n, Transform parent = null, Material over = null, bool shadows = true, int layer = 0)
+        {
+            var go = new GameObject(n); go.transform.SetParent(parent, false); go.layer = layer; var mo = go.AddComponent<Model>();
+            foreach (var p in Load(n))
+            {
+                var t = new GameObject(p.name).transform; t.SetParent(go.transform, false); t.localPosition = p.pivot; mo.parts[p.name] = t; t.gameObject.layer = layer;
+                foreach (var m in p.m)
+                {
+                    var g = new GameObject(m.mat); g.layer = layer; g.transform.SetParent(t, false); g.AddComponent<MeshFilter>().sharedMesh = m.mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = over ? over : Mats.Get(m.mat);
+                    r.shadowCastingMode = shadows && !over && m.mat != "tubeglass" ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off;
+                }
+            }
+            return mo;
+        }
+    }
+}

@@ -1,0 +1,69 @@
+name: Visual test
+
+on:
+  push:
+    branches: [dev]
+    paths-ignore: ['**.md', 'Tools/Art/**']
+  workflow_dispatch:
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet run -c Release --project Tools/CoreTest
+
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost || true
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-linux-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-linux-
+      - name: Docker Hub login
+        if: ${{ env.DOCKERHUB_USERNAME != '' }}
+        run: echo "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          unityVersion: 6000.0.84f1
+          buildName: SandBarons
+          buildMethod: SandBarons.EditorTools.BuildScript.BuildCI
+          versioning: Custom
+          version: 0.0.0
+      - name: Play by itself
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+          sudo chown -R "$USER" build
+          EXE=$(find build/StandaloneLinux64 -maxdepth 1 -type f -name 'SandBarons*' ! -name '*.so' ! -name '*.pdb' | head -1); chmod +x "$EXE"
+          mkdir -p screens/solo screens/host screens/client; export LIBGL_ALWAYS_SOFTWARE=1
+          ARGS="-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore"
+          timeout 2700 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest solo -shots "$PWD/screens/solo" -logFile "$PWD/screens/solo/player.log" || echo "solo exit $?"
+          timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest host -shots "$PWD/screens/host" -logFile "$PWD/screens/host/player.log" & HP=$!
+          sleep 15
+          timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest client -shots "$PWD/screens/client" -logFile "$PWD/screens/client/player.log" || echo "client exit $?"
+          wait $HP || echo "host exit $?"
+          for k in solo host client; do echo "== $k"; cat screens/$k/autotest.log; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: screens

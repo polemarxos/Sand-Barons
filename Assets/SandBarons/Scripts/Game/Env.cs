@@ -1,0 +1,110 @@
+using System.Collections.Generic; using UnityEngine; using UnityEngine.Rendering;
+namespace SandBarons
+{
+    /// <summary>Sky, sun, haze and the far dunes.</summary>
+    public class Env : MonoBehaviour
+    {
+        public static Light sun; public static readonly Vector3 SunDir = Quaternion.Euler(-27, 36, 0) * Vector3.forward;   // lower than in the sky photo, for longer shadows
+        public static readonly Color Haze = new Color(.80f, .60f, .42f);
+        GameObject far; ReflectionProbe probe;
+        void Awake()
+        {
+            var s = new Material(Resources.Load<Shader>("Shaders/Sky")); s.SetTexture("_Tex", Mats.Tex("sky")); s.SetVector("_SunDir", SunDir); s.SetColor("_FogCol", Haze.linear); RenderSettings.skybox = s;
+            sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(-SunDir); sun.color = new Color(1, .85f, .66f); sun.intensity = 1.75f; sun.shadows = LightShadows.Soft; sun.shadowBias = .04f; sun.shadowNormalBias = .3f; sun.shadowStrength = .93f;
+            RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.50f, .56f, .68f); RenderSettings.ambientEquatorColor = new Color(.56f, .46f, .37f); RenderSettings.ambientGroundColor = new Color(.42f, .28f, .17f);
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = Haze; RenderSettings.fogDensity = .0021f;
+            probe = new GameObject("Probe").AddComponent<ReflectionProbe>(); probe.mode = ReflectionProbeMode.Realtime; probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting; probe.size = Vector3.one * 4000; probe.resolution = 128; probe.hdr = true; probe.nearClipPlane = 20; probe.transform.position = new Vector3(0, 9, 0); probe.shadowDistance = 0; probe.cullingMask = 1 << 8;
+        }
+        public void Build(int seed)
+        {
+            if (far) { foreach (var f in far.GetComponentsInChildren<MeshFilter>()) Destroy(f.sharedMesh); Destroy(far); } far = new GameObject("Far dunes");
+            Frame(seed, 156, 420, 4, .25f); Frame(seed, 412, 2000, 22, 1.5f); probe.RenderProbe();
+        }
+        void Frame(int seed, float inner, float outer, float step, float sink)
+        {
+            int n = Mathf.CeilToInt(outer / step); var id = new Dictionary<long, int>(); var v = new List<Vector3>(); var t = new List<int>(); var c = new List<Color32>();
+            int V(int x, int z) { long k = (long)(x + 5000) * 10000 + z + 5000; if (id.TryGetValue(k, out int i)) return i; float X = x * step, Z = z * step; Field.Ground(X, Z, seed, out float s, out _); float e = Mathf.Max(Mathf.Abs(X), Mathf.Abs(Z)); s += Mathf.Clamp01((e - 200) / 900) * 38 * Mathf.Pow(Field.Noise(X / 330, Z / 330, seed + 9), 1.6f) + Mathf.Clamp01((e - 170) / 200) * 5 * Field.Noise(X / 70, Z / 70, seed + 8); if (e < inner + step) s -= sink; i = v.Count; id[k] = i; v.Add(new Vector3(X, s, Z)); c.Add(new Color32(0, 0, 255, 255)); return i; }
+            for (int z = -n; z < n; z++) for (int x = -n; x < n; x++)
+            {
+                float mx = Mathf.Max(Mathf.Abs(x + .5f), Mathf.Abs(z + .5f)) * step; if (mx < inner) continue;
+                int a = V(x, z), b = V(x + 1, z), d = V(x, z + 1), e = V(x + 1, z + 1); t.Add(a); t.Add(d); t.Add(b); t.Add(b); t.Add(d); t.Add(e);
+            }
+            var m = new Mesh { indexFormat = IndexFormat.UInt32 }; m.SetVertices(v); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateNormals(); m.RecalculateBounds();
+            var g = new GameObject("ring"); g.layer = 8; g.transform.SetParent(far.transform, false); g.AddComponent<MeshFilter>().sharedMesh = m; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = Ground.Mat; r.shadowCastingMode = ShadowCastingMode.Off;
+        }
+    }
+
+    /// <summary>Draws the diggable desert in 16 m squares. Only squares that changed are rebuilt, the nearest first.</summary>
+    public class Ground : MonoBehaviour
+    {
+        static Material mat; public static Material Mat { get { if (!mat) { mat = new Material(Resources.Load<Shader>("Shaders/Sand")); foreach (var p in new[] { ("_Sand", "sand"), ("_Dune", "dune"), ("_Bed", "bed") }) { mat.SetTexture(p.Item1, Mats.Tex(p.Item2 + "_diff")); mat.SetTexture(p.Item1 + "N", Mats.Tex(p.Item2 + "_nor")); } } return mat; } }
+        const int C = 32, K = Field.Cells / C; Field f; readonly Mesh[] mesh = new Mesh[K * K]; readonly bool[] dirty = new bool[K * K]; readonly int[] lod = new int[K * K]; readonly byte[] dug = new byte[Field.N * Field.N];
+        readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Color32> c = new List<Color32>(); readonly List<int> t = new List<int>(); int dirtyCount;
+        public void Build(Field field)
+        {
+            f = field; f.onTile = Mark; System.Array.Clear(dug, 0, dug.Length); f.onTile = null;
+            for (int k = 0; k < K * K; k++)
+            {
+                if (mesh[k] == null) { mesh[k] = new Mesh { name = "sand" }; mesh[k].MarkDynamic(); var g = new GameObject("sand " + k); g.layer = 8; g.transform.SetParent(transform, false); g.AddComponent<MeshFilter>().sharedMesh = mesh[k]; g.AddComponent<MeshRenderer>().sharedMaterial = Mat; }
+                lod[k] = 0; dirty[k] = false; Make(k, Want(k, Vector3.zero));
+            }
+            dirtyCount = 0; f.onTile = Mark;
+        }
+        void Mark(int i)
+        {
+            if (dug[i] < 250) dug[i] += 5; int x = i % Field.N, z = i / Field.N;
+            for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) { int X = Mathf.Clamp((x + a) / C, 0, K - 1), Z = Mathf.Clamp((z + b) / C, 0, K - 1), k = Z * K + X; if (!dirty[k]) { dirty[k] = true; dirtyCount++; } }
+        }
+        int Want(int k, Vector3 cam) { float x = (k % K + .5f) * C * Field.Size - Field.Half - cam.x, z = (k / K + .5f) * C * Field.Size - Field.Half - cam.z, d = Mathf.Sqrt(x * x + z * z); return d < 62 ? 1 : d < 115 ? 2 : 4; }
+        float slow;
+        public void Tick(Vector3 cam)
+        {
+            slow -= Time.deltaTime; if (slow < 0) { slow = .3f; for (int k = 0; k < K * K; k++) if (Want(k, cam) != lod[k] && !dirty[k]) { dirty[k] = true; dirtyCount++; } }
+            for (int b = 0; b < 5 && dirtyCount > 0; b++)
+            {
+                int best = -1; float bd = 1e9f; for (int k = 0; k < K * K; k++) if (dirty[k]) { float x = (k % K + .5f) * 16 - 160 - cam.x, z = (k / K + .5f) * 16 - 160 - cam.z, d = x * x + z * z; if (d < bd) { bd = d; best = k; } }
+                if (best < 0) { dirtyCount = 0; break; } dirty[best] = false; dirtyCount--; Make(best, Want(best, cam));
+            }
+        }
+        float Hh(int x, int z) => f.h[Mathf.Clamp(z, 0, Field.Cells) * Field.N + Mathf.Clamp(x, 0, Field.Cells)];
+        void Make(int k, int st)
+        {
+            lod[k] = st; v.Clear(); n.Clear(); c.Clear(); t.Clear(); int x0 = k % K * C, z0 = k / K * C, w = C / st + 1;
+            for (int j = 0; j < w; j++) for (int i = 0; i < w; i++)
+            {
+                int x = x0 + i * st, z = z0 + j * st, q = z * Field.N + x; float h = f.h[q]; v.Add(new Vector3(x * Field.Size - Field.Half, h, z * Field.Size - Field.Half));
+                float gx = Hh(x - 1, z) - Hh(x + 1, z), gz = Hh(x, z - 1) - Hh(x, z + 1); n.Add(new Vector3(gx, 2 * Field.Size, gz).normalized);
+                float round = (Hh(x - 3, z) + Hh(x + 3, z) + Hh(x, z - 3) + Hh(x, z + 3)) * .25f - h; c.Add(new Color32((byte)(255 * Mathf.Clamp01(1 - (h - f.rock[q]) / .12f)), dug[q], (byte)(255 * Mathf.Clamp(1 - round * .45f, .45f, 1)), 255));
+            }
+            for (int j = 0; j < w - 1; j++) for (int i = 0; i < w - 1; i++) { int a = j * w + i; if (Mathf.Abs(v[a].y - v[a + w + 1].y) < Mathf.Abs(v[a + 1].y - v[a + w].y)) { t.Add(a); t.Add(a + w); t.Add(a + w + 1); t.Add(a); t.Add(a + w + 1); t.Add(a + 1); } else { t.Add(a); t.Add(a + w); t.Add(a + 1); t.Add(a + 1); t.Add(a + w); t.Add(a + w + 1); } }
+            // skirts hide the cracks between squares of different detail
+            void Skirt(int a, int b) { int s = v.Count; foreach (int q in new[] { a, b }) { v.Add(v[q] + Vector3.down * (.25f * st)); n.Add(n[q]); c.Add(c[q]); } t.Add(a); t.Add(b); t.Add(s); t.Add(b); t.Add(s + 1); t.Add(s); t.Add(a); t.Add(s); t.Add(b); t.Add(b); t.Add(s); t.Add(s + 1); }
+            for (int i = 0; i < w - 1; i++) { Skirt(i, i + 1); Skirt((w - 1) * w + i, (w - 1) * w + i + 1); Skirt(i * w, i * w + w); Skirt(i * w + w - 1, i * w + 2 * w - 1); }
+            var m = mesh[k]; m.Clear(); m.SetVertices(v); m.SetNormals(n); m.SetColors(c); m.SetTriangles(t, 0); m.RecalculateBounds();
+        }
+    }
+
+    [RequireComponent(typeof(Camera))]
+    public class PostFx : MonoBehaviour
+    {
+        Material m; Camera cam; public static int quality = 2; readonly RenderTexture[] ch = new RenderTexture[6];
+        void Start() { cam = GetComponent<Camera>(); cam.depthTextureMode |= DepthTextureMode.Depth; var s = Resources.Load<Shader>("Shaders/Post"); if (s && s.isSupported) m = new Material(s); else Debug.LogError("post shader unsupported"); }
+        void OnRenderImage(RenderTexture src, RenderTexture dst)
+        {
+            if (!m) { Graphics.Blit(src, dst); return; }
+            RenderTexture ao = null, sh = null; bool hi = quality > 0; m.SetMatrix("_CamToWorld", cam.cameraToWorldMatrix); m.SetFloat("_AOOn", hi ? 1 : 0); m.SetVector("_HFog", Vector4.zero);
+            if (hi) { m.SetFloat("_AORadius", 1f); m.SetFloat("_AOStrength", 1.5f); var a = RenderTexture.GetTemporary(src.width / 2, src.height / 2, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); ao = RenderTexture.GetTemporary(src.width / 2, src.height / 2, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); Graphics.Blit(src, a, m, 4); Graphics.Blit(a, ao, m, 5); RenderTexture.ReleaseTemporary(a); m.SetTexture("_AO", ao); }
+            float on = 0; if (quality > 1) { var sp = cam.WorldToViewportPoint(cam.transform.position + Env.SunDir * 500); if (sp.z > 0) on = Mathf.Clamp01(1 - Mathf.Max(0, Mathf.Max(Mathf.Abs(sp.x - .5f), Mathf.Abs(sp.y - .5f)) - .5f) * 1.5f); if (on > .01f) { m.SetVector("_SunPos", new Vector4(sp.x, sp.y)); m.SetColor("_ShaftColor", new Color(1, .75f, .5f) * (.16f * on)); var s0 = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, src.format); sh = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, src.format); Graphics.Blit(src, s0, m, 6); Graphics.Blit(s0, sh, m, 7); m.SetTexture("_Shafts", sh); RenderTexture.ReleaseTemporary(s0); } }
+            m.SetFloat("_ShaftsOn", on > .01f ? 1 : 0); m.SetFloat("_Threshold", 1.25f); m.SetFloat("_Knee", .4f); m.SetFloat("_Intensity", .22f); m.SetFloat("_Exposure", .78f); m.SetFloat("_Saturation", 1.12f); m.SetFloat("_Contrast", 1.06f); m.SetColor("_Tint", Color.white); m.SetFloat("_Vignette", .55f); m.SetColor("_GradeLo", new Color(.95f, .98f, 1.06f)); m.SetColor("_GradeHi", new Color(1.03f, 1f, .95f));
+            int w = src.width / 2, h = src.height / 2, n = 0; var cur = RenderTexture.GetTemporary(w, h, 0, src.format); Graphics.Blit(src, cur, m, 0); ch[n++] = cur;
+            while (n < 6) { w /= 2; h /= 2; if (h < 8) break; var r = RenderTexture.GetTemporary(w, h, 0, src.format); Graphics.Blit(cur, r, m, 1); ch[n++] = r; cur = r; }
+            for (int i = n - 2; i >= 0; i--) { Graphics.Blit(cur, ch[i], m, 2); cur = ch[i]; } m.SetTexture("_Bloom", cur);
+            var tmp = RenderTexture.GetTemporary(src.width, src.height, 0, src.format); Graphics.Blit(src, tmp, m, 3); Graphics.Blit(tmp, dst, m, 8); RenderTexture.ReleaseTemporary(tmp);
+            for (int i = 0; i < n; i++) RenderTexture.ReleaseTemporary(ch[i]); if (ao) RenderTexture.ReleaseTemporary(ao); if (sh) RenderTexture.ReleaseTemporary(sh);
+        }
+        public static void Apply()
+        {
+            QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowDistance = quality == 0 ? 50 : quality == 1 ? 80 : 120; QualitySettings.shadowCascades = quality == 0 ? 2 : 4; QualitySettings.shadowResolution = quality == 0 ? ShadowResolution.Medium : quality == 1 ? ShadowResolution.High : ShadowResolution.VeryHigh; QualitySettings.shadowProjection = ShadowProjection.StableFit; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; QualitySettings.antiAliasing = AutoTest.Running ? 0 : quality == 0 ? 0 : quality == 1 ? 2 : 4; QualitySettings.vSyncCount = AutoTest.Running ? 0 : 1; QualitySettings.pixelLightCount = 2;
+        }
+    }
+}

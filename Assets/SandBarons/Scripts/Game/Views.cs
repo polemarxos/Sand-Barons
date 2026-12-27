@@ -1,0 +1,162 @@
+using System.Collections.Generic; using UnityEngine; using UnityEngine.Rendering;
+namespace SandBarons
+{
+    /// <summary>Draws the state of the world: machines, loads on belts, worms, finds, the other players, dust.</summary>
+    public class Views : MonoBehaviour
+    {
+        public World w; public float beltFrac; readonly Dictionary<int, BView> b = new Dictionary<int, BView>(); readonly Dictionary<int, WormView> worms = new Dictionary<int, WormView>(); readonly Dictionary<int, Avatar> av = new Dictionary<int, Avatar>(); Model[] finds; readonly List<GameObject> scenery = new List<GameObject>();
+        class BView { public Building b; public Model m; public float spin, pow; public Transform drone; }
+        public static readonly float[] Solid = { .4f, .8f, .36f, 1.7f, 2.1f, 1.25f, 2.6f, 2.1f, 2.4f, 2.1f, 3.9f, 4f, .34f, .38f, 2.2f };
+        static string ModelName(BKind k) => k.ToString().ToLower();
+        Dust dust; Mesh[] im; Material[] mm; readonly List<Matrix4x4>[] inst = { null, new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() }; readonly Matrix4x4[] buf = new Matrix4x4[1023];
+
+        static Mesh Lump(float r, float h, int seed)
+        {
+            var v = new List<Vector3>(); var t = new List<int>(); int A = 12, R = 5; v.Add(new Vector3(0, h, 0));
+            for (int j = 1; j <= R; j++) for (int i = 0; i < A; i++) { float a = i * Mathf.PI * 2 / A, k = j / (float)R, n = 1 + .16f * (Mathf.PerlinNoise(i * .9f + seed, j * .7f) - .5f) * 2; v.Add(new Vector3(Mathf.Cos(a) * r * k * n, h * (1 - k * k * (.55f + .45f * k)), Mathf.Sin(a) * r * k * n)); }
+            for (int i = 0; i < A; i++) { t.Add(0); t.Add(1 + (i + 1) % A); t.Add(1 + i); for (int j = 0; j < R - 1; j++) { int a = 1 + j * A + i, c = 1 + j * A + (i + 1) % A; t.Add(a); t.Add(c); t.Add(a + A); t.Add(c); t.Add(c + A); t.Add(a + A); } }
+            var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); var c0 = new Color32[v.Count]; for (int i = 0; i < c0.Length; i++) c0[i] = new Color32(255, 0, 0, 255); m.colors32 = c0; m.RecalculateNormals(); m.RecalculateBounds(); return m;
+        }
+        static Mesh Pane()
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube); var s = g.GetComponent<MeshFilter>().sharedMesh; var m = new Mesh(); var v = new List<Vector3>(); var n = new List<Vector3>(); var t = new List<int>(); foreach (float y in new[] { .02f, .055f, .09f }) { int o = v.Count; foreach (var p in s.vertices) v.Add(new Vector3(p.x * .4f, y + p.y * .022f, p.z * .19f)); n.AddRange(s.normals); foreach (int i in s.triangles) t.Add(i + o); }
+            m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0); var c = new Color32[v.Count]; for (int i = 0; i < c.Length; i++) c[i] = new Color32(255, 0, 0, 255); m.colors32 = c; Destroy(g); return m;
+        }
+
+        public void Begin(World world)
+        {
+            End(); w = world; if (!dust) dust = gameObject.AddComponent<Dust>(); if (im == null) { im = new[] { null, Lump(.25f, .13f, 1), Pane(), Model.MeshOf("find_crystal", "crystal"), Lump(.2f, .12f, 7) }; mm = new[] { null, Mats.Get("sand"), Mats.Get("glassitem"), Mats.Get("crystal"), Mats.Get("spice") }; foreach (var m in mm) if (m) m.enableInstancing = true; }
+            finds = new Model[w.finds.Count]; for (int i = 0; i < finds.Length; i++) if (!w.finds[i].taken) { var q = w.finds[i]; var m = finds[i] = Model.Make(q.kind == FindKind.Crystal ? "find_crystal" : q.kind == FindKind.Crate ? "find_crate" : "find_relic", transform); m.transform.position = new Vector3(q.x, q.y - (q.kind == FindKind.Crystal ? .42f : .38f), q.z); m.transform.rotation = Quaternion.Euler(q.kind == FindKind.Relic ? 14 : 5, i * 77, 6); m.gameObject.SetActive(false); }
+            var l = Model.Make("lander", transform); l.transform.position = new Vector3(8.5f, w.f.Height(8.5f, 15) - .12f, 15); l.transform.rotation = Quaternion.Euler(3, 205, -4); scenery.Add(l.gameObject);
+            var r = new System.Random(w.f.Seed + 3); for (int i = 0; i < 9; i++) { float a = i * .7f + (float)r.NextDouble() * .4f, d = 46 + 88 * (float)r.NextDouble(), x = Mathf.Cos(a) * d, z = Mathf.Sin(a) * d; var m = Model.Make(i % 3 == 0 ? "ruin_hull" : "ruin_arch", transform); m.transform.position = new Vector3(x, w.f.Rock(x, z) + (i % 3 == 0 ? .5f : .2f), z); m.transform.rotation = Quaternion.Euler(i * 3 % 7 - 3, i * 97, i * 5 % 9 - 4); scenery.Add(m.gameObject); }
+        }
+        public void End() { foreach (var v in b.Values) { Destroy(v.m.gameObject); if (v.drone) Destroy(v.drone.gameObject); } b.Clear(); foreach (var v in worms.Values) v.Kill(); worms.Clear(); foreach (var a in av.Values) Destroy(a.gameObject); av.Clear(); if (finds != null) foreach (var m in finds) if (m) Destroy(m.gameObject); finds = null; foreach (var g in scenery) Destroy(g); scenery.Clear(); w = null; }
+
+        public static void Pose(World w, Building o, Transform t)
+        {
+            float a = o.rot * 90; Vector3 p = new Vector3(o.CX, o.y, o.CZ);
+            if (o.W * o.D == 1) { float dx = World.DX(o.rot) * .5f, dz = World.DZ(o.rot) * .5f, f = w.f.Height(p.x + dx, p.z + dz), k = w.f.Height(p.x - dx, p.z - dz); p.y = (f + k) / 2; t.SetPositionAndRotation(p, Quaternion.Euler(-Mathf.Atan2(f - k, 1) * Mathf.Rad2Deg, a, 0)); return; }
+            t.SetPositionAndRotation(p, Quaternion.Euler(0, a, 0));
+        }
+        readonly List<int> gone = new List<int>(); float slow;
+        public void Tick(float dt, Vector3 cam, int me)
+        {
+            if (w == null) return; slow -= dt; bool s = slow < 0; if (s) slow = .25f;
+            foreach (var o in w.list) if (!b.ContainsKey(o.id)) { var v = new BView { b = o, m = Model.Make(ModelName(o.kind), transform) }; Pose(w, o, v.m.transform); b[o.id] = v; if (o.kind == BKind.DronePort) v.drone = Model.Make("drone", transform).transform; }
+            gone.Clear(); foreach (var k in b.Keys) if (!w.byId.ContainsKey(k)) gone.Add(k); foreach (int k in gone) { Destroy(b[k].m.gameObject); if (b[k].drone) Destroy(b[k].drone.gameObject); b.Remove(k); }
+            for (int i = 1; i < 5; i++) inst[i].Clear();
+            foreach (var v in b.Values)
+            {
+                if (w.byId.TryGetValue(v.b.id, out var cur)) v.b = cur; var o = v.b; if (s) Pose(w, o, v.m.transform); if (o.kind == BKind.Belt) { Belt(v, cam); continue; }
+                v.pow = Mathf.MoveTowards(v.pow, o.on ? Mathf.Clamp01(w.PowerRatio) : 0, dt * 1.5f); v.spin += dt * v.pow; Animate(v, dt);
+            }
+            for (int i = 1; i < 5; i++) for (int k = 0; k < inst[i].Count; k += 1023) { int n = Mathf.Min(1023, inst[i].Count - k); inst[i].CopyTo(k, buf, 0, n); Graphics.DrawMeshInstanced(im[i], 0, mm[i], buf, n, null, ShadowCastingMode.On, true); }
+            if (s && finds != null) for (int i = 0; i < finds.Length; i++) if (finds[i]) { var q = w.finds[i]; if (q.taken) { Destroy(finds[i].gameObject); finds[i] = null; } else finds[i].gameObject.SetActive(w.f.Height(q.x, q.z) < q.y + .7f); }
+            foreach (var o in w.worms) if (!worms.ContainsKey(o.id)) worms[o.id] = new WormView(transform, o, dust); gone.Clear(); foreach (var k in worms.Keys) if (!w.worms.Exists(o => o.id == k)) gone.Add(k); foreach (int k in gone) { worms[k].Kill(); worms.Remove(k); } foreach (var o in w.worms) worms[o.id].Tick(o, dt, w.f);
+            foreach (var p in w.players.Values) if (p.id != me && !av.ContainsKey(p.id)) { var a = new GameObject("player " + p.name).AddComponent<Avatar>(); a.transform.SetParent(transform, false); a.Init(p); av[p.id] = a; } gone.Clear(); foreach (var k in av.Keys) if (!w.players.ContainsKey(k) || k == me) gone.Add(k); foreach (int k in gone) { Destroy(av[k].gameObject); av.Remove(k); } foreach (var a in av.Values) { a.p = w.players[a.p.id]; a.Tick(dt); }
+            dust.Wind(cam, w.f);
+        }
+        void Belt(BView v, Vector3 cam)
+        {
+            var o = v.b; if ((v.m.transform.position - cam).sqrMagnitude > 8100) return; var L = v.m.transform.localToWorldMatrix;
+            for (int s = 0; s < 4; s++) { int it = (int)o.slot[s]; if (it == 0) continue; float z = (s + .5f) / 4 - .5f; if ((o.moved & 1 << s) != 0) z -= .25f * (1 - beltFrac); inst[it].Add(L * Matrix4x4.TRS(new Vector3(0, .357f, z), Quaternion.Euler(0, (o.id * 37 + s * 90) % 360, 0), it == 3 ? Vector3.one * .4f : Vector3.one * .95f)); }
+        }
+        void Animate(BView v, float dt)
+        {
+            var o = v.b; var m = v.m;
+            switch (o.kind)
+            {
+                case BKind.Digger:
+                    if (o.turn >= 0) { var t = m.P("turret"); var q = Quaternion.Euler(0, o.turn - o.rot * 90 - 6, 0); t.localRotation = Quaternion.RotateTowards(t.localRotation, q, dt * 70 * v.pow); var arm = m.P("arm"); if (arm.parent != t) { arm.SetParent(t, true); m.P("wheel").SetParent(arm, true); } }
+                    m.P("wheel").Rotate(dt * 200 * v.pow, 0, 0, Space.Self); if (v.pow > .3f && Random.value < dt * 7) dust.Puff(m.P("wheel").position + Vector3.down * .3f, .5f, 1, .3f); break;
+                case BKind.Turbine: m.P("rotor").Rotate(0, 0, dt * 95, Space.Self); break;
+                case BKind.Sifter: m.P("drum").Rotate(0, 0, dt * 75 * v.pow, Space.Self); break;
+                case BKind.Thumper: { float t = v.spin * .9f % 1; m.P("hammer").localPosition = new Vector3(0, 1f + (t < .75f ? t / .75f * 1.6f : 1.6f * (1 - (t - .75f) / .25f)) * v.pow, 0); if (v.pow > .5f && t > .95f && Random.value < .4f) dust.Puff(m.transform.position + Random.insideUnitSphere, 1.4f, 2, 1f); break; }
+                case BKind.Hopper: { float k = o.Total / 60f; var t = m.P("fill"); t.gameObject.SetActive(k > .01f); t.localScale = new Vector3(.45f + k * .55f, .5f + k * .9f, .45f + k * .55f); t.localPosition = new Vector3(0, .72f + k * .25f, 0); break; }
+                case BKind.Silo: m.P("gauge").localScale = new Vector3(1, Mathf.Max(.01f, o.Total / 400f), 1); break;
+                case BKind.Grower: { var t = m.P("crystals"); float k = .5f + .5f * Mathf.Repeat(v.spin / 8, 1); t.localScale = new Vector3(1, k, 1); t.localPosition = new Vector3(0, .78f * (1 - k), 0); break; }
+                case BKind.Splitter: m.P("arm").Rotate(0, dt * 120, 0); break;
+                case BKind.Furnace: if (v.pow > .2f && Random.value < dt * 5) dust.Smoke(m.transform.position + m.transform.rotation * new Vector3(0, 3.9f, -.3f)); break;
+                case BKind.DronePort:
+                {
+                    Vector3 home = m.transform.position + Vector3.up * .58f; var d = v.drone; Vector3 p = home; float yaw = o.rot * 90;
+                    if (o.fly > 0 && o.work > 0 && w.byId.TryGetValue(o.turn, out var pad)) { float t = 1 - o.fly / o.work; Vector3 to = new Vector3(pad.CX, pad.y + 2.2f, pad.CZ); float k = t < .5f ? t * 2 : 2 - t * 2; k = Mathf.SmoothStep(0, 1, k); p = Vector3.Lerp(home, to, k) + Vector3.up * Mathf.Sin(Mathf.Clamp01(k) * Mathf.PI) * 9; var h = (to - home) * (t < .5f ? 1 : -1); yaw = Mathf.Atan2(h.x, h.z) * Mathf.Rad2Deg; o.fly = Mathf.Max(0.001f, o.fly - (Game.I.IsHost ? 0 : dt)); d.rotation = Quaternion.Slerp(d.rotation, Quaternion.Euler(10, yaw, 0), dt * 3); for (int i = 0; i < 4; i++) d.GetComponent<Model>().P("rotor" + i).Rotate(0, dt * 2400, 0); }
+                    else d.rotation = Quaternion.Slerp(d.rotation, Quaternion.Euler(0, yaw, 0), dt * 3); d.position = p; break;
+                }
+            }
+        }
+        public void Puff(Vector3 p, float size, int n, float up) => dust.Puff(p, size, n, up);
+    }
+
+    public class Dust : MonoBehaviour
+    {
+        ParticleSystem ps, smoke, wind; static Texture2D tex;
+        static ParticleSystem Make(Transform t, string n, float grav, int max)
+        {
+            var g = new GameObject(n); g.transform.SetParent(t, false); var p = g.AddComponent<ParticleSystem>(); p.Stop(); var m = p.main; m.playOnAwake = false; m.loop = true; m.simulationSpace = ParticleSystemSimulationSpace.World; m.gravityModifier = grav; m.maxParticles = max; var e = p.emission; e.enabled = false; var sh = p.shape; sh.enabled = false;
+            var c = p.colorOverLifetime; c.enabled = true; var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .12f), new GradientAlphaKey(.6f, .5f), new GradientAlphaKey(0, 1) }); c.color = gr; var s = p.sizeOverLifetime; s.enabled = true; s.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.EaseInOut(0, .45f, 1, 1.6f)); var ro = p.rotationOverLifetime; ro.enabled = true; ro.z = new ParticleSystem.MinMaxCurve(-.4f, .4f);
+            if (!tex) { tex = new Texture2D(64, 64, TextureFormat.RGBA32, true); for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) { float dx = x / 31.5f - 1, dy = y / 31.5f - 1, r = Mathf.Sqrt(dx * dx + dy * dy), nn = Mathf.PerlinNoise(x * .09f, y * .09f) * .6f + Mathf.PerlinNoise(x * .2f + 9, y * .2f) * .4f; float a = Mathf.Clamp01((1 - r) * 1.5f) * Mathf.Clamp01(nn * 2.2f - .35f - r * .35f); tex.SetPixel(x, y, new Color(1, 1, 1, a)); } tex.Apply(); }
+            var re = g.GetComponent<ParticleSystemRenderer>(); re.sharedMaterial = new Material(Resources.Load<Shader>("Shaders/Dust")) { mainTexture = tex }; re.shadowCastingMode = ShadowCastingMode.Off; p.Play(); return p;
+        }
+        void Awake() { ps = Make(transform, "dust", -.01f, 900); smoke = Make(transform, "smoke", -.05f, 300); wind = Make(transform, "wind", 0, 260); }
+        static readonly Color C = new Color(.86f, .60f, .36f);
+        public void Puff(Vector3 p, float size, int n, float up)
+        {
+            for (int i = 0; i < n; i++) { var r = Random.insideUnitSphere; var c = C * Random.Range(.85f, 1.1f); c.a = .5f; ps.Emit(new ParticleSystem.EmitParams { position = p + r * size * .4f, velocity = new Vector3(r.x * size + .5f, Random.Range(.3f, 1.3f) * up, r.z * size + .3f), startSize = size * Random.Range(.6f, 1.5f), startLifetime = Random.Range(.7f, 1.8f) + size * .25f, startColor = c, rotation = Random.value * 360 }, 1); }
+        }
+        public void Smoke(Vector3 p) { float g = Random.Range(.35f, .5f); smoke.Emit(new ParticleSystem.EmitParams { position = p, velocity = new Vector3(.5f, 1.4f, .35f), startSize = Random.Range(.5f, .9f), startLifetime = 4f, startColor = new Color(g, g * .95f, g * .9f, .3f), rotation = Random.value * 360 }, 1); }
+        public void Wind(Vector3 cam, Field f)
+        {
+            if (Random.value > Time.deltaTime * 26) return; var r = Random.insideUnitCircle * 38; float x = cam.x + r.x - 6, z = cam.z + r.y - 4; var c = C; c.a = Random.Range(.05f, .15f);
+            wind.Emit(new ParticleSystem.EmitParams { position = new Vector3(x, f.Height(x, z) + Random.Range(.1f, .7f), z), velocity = new Vector3(5.2f, .15f, 3.9f) * Random.Range(.7f, 1.2f), startSize = Random.Range(1.5f, 4.5f), startLifetime = Random.Range(2f, 3.5f), startColor = c, rotation = Random.value * 360 }, 1);
+        }
+    }
+
+    /// <summary>A sandworm: a tube that follows the path of its head, with a round mouth full of teeth.</summary>
+    public class WormView
+    {
+        const int R = 44, S = 22; const float Gap = .62f; readonly GameObject g, teeth; readonly Mesh m; readonly List<Vector3> path = new List<Vector3>(); readonly Vector3[] v = new Vector3[(R + 8) * (S + 1)], n = new Vector3[(R + 8) * (S + 1)]; float open, along; readonly Dust dust; static Mesh tooth;
+        public WormView(Transform p, Worm o, Dust d)
+        {
+            dust = d; g = new GameObject("worm"); g.transform.SetParent(p, false); m = new Mesh(); m.MarkDynamic(); g.AddComponent<MeshFilter>().sharedMesh = m; var mt = new Material(Resources.Load<Shader>("Shaders/Worm")); mt.SetTexture("_Tex", Mats.Tex("stone_diff")); mt.SetTexture("_Nor", Mats.Tex("stone_nor")); g.AddComponent<MeshRenderer>().sharedMaterial = mt;
+            var f = new Vector3(Mathf.Sin(o.yaw), 0, Mathf.Cos(o.yaw)); for (int i = 0; i < 130; i++) path.Add(new Vector3(o.x, o.y, o.z) - f * i * .25f - Vector3.up * Mathf.Min(i * .05f, 3));
+            var uv = new Vector2[v.Length]; var c = new Color32[v.Length]; var t = new List<int>(); int rows = R + 8; for (int j = 0; j < rows; j++) for (int i = 0; i <= S; i++) { int k = j * (S + 1) + i; uv[k] = new Vector2(i / (float)S, (j - 7) * Gap); c[k] = new Color32(255, (byte)(j < 8 ? 40 + (7 - j) * 30 : 0), 0, 255); if (j < rows - 1 && i < S) { t.Add(k); t.Add(k + 1); t.Add(k + S + 1); t.Add(k + 1); t.Add(k + S + 2); t.Add(k + S + 1); } }
+            m.vertices = v; m.normals = n; m.uv = uv; m.colors32 = c; m.triangles = t.ToArray();
+            if (!tooth) { tooth = new Mesh(); var tv = new List<Vector3>(); var tt = new List<int>(); for (int i = 0; i < 6; i++) { float a = i * Mathf.PI / 3; tv.Add(new Vector3(Mathf.Cos(a) * .075f, 0, Mathf.Sin(a) * .075f)); } tv.Add(new Vector3(.05f, .62f, 0)); for (int i = 0; i < 6; i++) { tt.Add(i); tt.Add(6); tt.Add((i + 1) % 6); } tooth.SetVertices(tv); tooth.SetTriangles(tt, 0); var tc = new Color32[7]; for (int i = 0; i < 7; i++) tc[i] = new Color32(255, 0, 0, 255); tooth.colors32 = tc; tooth.RecalculateNormals(); tooth.RecalculateBounds(); }
+            teeth = new GameObject("teeth"); teeth.transform.SetParent(g.transform, false); var bone = new Material(Mats.Get("white")); bone.SetColor("_Color", new Color(.86f, .78f, .62f)); bone.SetFloat("_Wear", 0);
+            for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 20; i++) { var q = new GameObject("t"); q.transform.SetParent(teeth.transform, false); q.AddComponent<MeshFilter>().sharedMesh = tooth; q.AddComponent<MeshRenderer>().sharedMaterial = bone; }
+        }
+        public void Kill() { Object.Destroy(g); Object.Destroy(m); }
+        Vector3 At(float d) { float acc = 0; for (int i = 0; i < path.Count - 1; i++) { float l = Vector3.Distance(path[i], path[i + 1]); if (acc + l >= d) return Vector3.Lerp(path[i], path[i + 1], (d - acc) / Mathf.Max(l, 1e-4f)); acc += l; } return path[path.Count - 1]; }
+        public void Tick(Worm o, float dt, Field f)
+        {
+            var h = new Vector3(o.x, o.y, o.z); if ((h - path[0]).sqrMagnitude > 400) for (int i = 0; i < path.Count; i++) path[i] += h - path[0]; path[0] = h; if ((path[0] - path[1]).sqrMagnitude > .06f) { path.Insert(0, h); path.RemoveAt(path.Count - 1); along += .25f; }
+            bool eat = o.st == WormState.Eating, un = o.st == WormState.Unloading, up = o.y > f.Height(o.x, o.z); open = Mathf.Lerp(open, eat || un ? 1 : up ? .55f : .15f, dt * 2);
+            Vector3 fwd = (path[0] - At(1.4f)).normalized; if (un || o.st == WormState.Waiting) fwd = Vector3.Slerp(new Vector3(Mathf.Sin(o.yaw), .1f, Mathf.Cos(o.yaw)), fwd, .3f).normalized; var pp = path[0]; int rows = R + 8;
+            for (int j = 0; j < rows; j++)
+            {
+                Vector3 c, dir; float r;
+                if (j < 8) { float k = (7 - j) / 7f; dir = fwd; c = path[0] + fwd * (.35f - k * k * 2.6f); r = Mathf.Lerp(1.05f + open * .38f, .32f, Mathf.Pow(k, .7f)); }   // into the mouth
+                else { float d = (j - 7) * Gap; c = At(d); dir = (pp - c).normalized; if (dir == Vector3.zero) dir = fwd; float k = d / (R * Gap); r = Mathf.Lerp(1.08f + open * .40f, 1.42f, Mathf.Clamp01(d / 2.2f)) * Mathf.Sqrt(Mathf.Clamp01((1 - k) * 2.2f)); r *= 1 + .05f * Mathf.Sin(d * 1.2f - Time.time * 5) - .06f * (j & 1); }
+                pp = j < 8 ? path[0] : c; var x = Vector3.Cross(Vector3.up, dir).normalized; if (x.sqrMagnitude < .1f) x = Vector3.right; var y = Vector3.Cross(dir, x);
+                for (int i = 0; i <= S; i++) { float a = i * Mathf.PI * 2 / S; var q = x * Mathf.Cos(a) + y * Mathf.Sin(a); int e = j * (S + 1) + i; v[e] = c + q * r; n[e] = j < 7 ? -q : j == 7 ? (fwd + q * .3f).normalized : q; }
+            }
+            m.vertices = v; m.normals = n; m.RecalculateBounds(); var rot = Quaternion.LookRotation(fwd); for (int i = 0; i < teeth.transform.childCount; i++) { int ring = i / 20; float a = (i % 20 + ring * .5f) * Mathf.PI / 10, rr = (1.0f + open * .36f) * (1 - ring * .2f); var t = teeth.transform.GetChild(i); var q = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0); t.position = path[0] + rot * (q * rr + Vector3.forward * (.28f - ring * .55f)); var lean = rot * (Vector3.forward * (.35f + open * .5f) - q).normalized; t.rotation = Quaternion.FromToRotation(Vector3.up, lean); t.localScale = Vector3.one * (ring == 0 ? 1f : .75f); }
+            float gy = f.Height(o.x, o.z); if (Mathf.Abs(o.y - gy) < 2.2f && o.st != WormState.Waiting && Random.value < dt * 26) dust.Puff(new Vector3(o.x, gy + .2f, o.z), 2.2f, 1, 1.6f);
+        }
+    }
+
+    public class Avatar : MonoBehaviour
+    {
+        public Player p; Model m, tool; int toolN = -1; Vector3 pos; float phase, yaw;
+        public void Init(Player q) { p = q; m = Model.Make("suit", transform); foreach (var a in new[] { ("fore", "arm"), ("shin", "leg") }) foreach (var s in new[] { "L", "R" }) m.P(a.Item1 + s).SetParent(m.P(a.Item2 + s), true); foreach (var s in new[] { "L", "R" }) m.P("arm" + s).SetParent(m.P("chest"), true); m.P("head").SetParent(m.P("chest"), true); pos = new Vector3(p.x, p.y, p.z); }
+        public void Tick(float dt)
+        {
+            var to = new Vector3(p.x, p.y, p.z); var old = pos; pos = (to - pos).sqrMagnitude > 25 ? to : Vector3.Lerp(pos, to, dt * 11); float sp = Vector3.Distance(new Vector3(pos.x, 0, pos.z), new Vector3(old.x, 0, old.z)) / Mathf.Max(dt, 1e-4f); yaw = Mathf.LerpAngle(yaw, p.yaw, dt * 12); phase += sp * dt * 2.1f; float k = Mathf.Clamp01(sp / 4); transform.SetPositionAndRotation(pos + Vector3.up * (Mathf.Abs(Mathf.Cos(phase)) * .04f * k - .03f * k), Quaternion.Euler(0, yaw, 0));
+            float s = Mathf.Sin(phase); m.P("legL").localRotation = Quaternion.Euler(-s * 34 * k, 0, 0); m.P("legR").localRotation = Quaternion.Euler(s * 34 * k, 0, 0); m.P("shinL").localRotation = Quaternion.Euler(Mathf.Max(0, Mathf.Cos(phase)) * 48 * k, 0, 0); m.P("shinR").localRotation = Quaternion.Euler(Mathf.Max(0, -Mathf.Cos(phase)) * 48 * k, 0, 0);
+            float dig = p.anim > 0 ? Mathf.Sin(Time.time * 11) * 22 : 0; m.P("chest").localRotation = Quaternion.Euler(6 * k + (p.anim > 0 ? 14 : 0), 0, 0); m.P("armL").localRotation = Quaternion.Euler(s * 26 * k, 0, -4); m.P("foreL").localRotation = Quaternion.Euler(-18 - 12 * k, 0, 0); m.P("armR").localRotation = Quaternion.Euler(-32 + dig, 0, 4); m.P("foreR").localRotation = Quaternion.Euler(-46, 0, 0); m.P("head").localRotation = Quaternion.Euler(Mathf.Clamp(p.pitch, -50, 45), 0, 0);
+            if (toolN != p.tool) { if (tool) Destroy(tool.gameObject); toolN = p.tool; tool = Model.Make("tool" + toolN, m.P("foreR")); foreach (var r in tool.GetComponentsInChildren<MeshRenderer>()) if (r.name == "cloth" || r.name == "rubber" && toolN < 3) r.enabled = false; tool.transform.localPosition = new Vector3(0, -.31f, .05f); tool.transform.localRotation = Quaternion.Euler(70, 0, 0); }
+        }
+        void OnGUI() { }
+    }
+}
