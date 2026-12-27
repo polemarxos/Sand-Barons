@@ -55,7 +55,7 @@ namespace SandBarons
             {
                 Clear(); key = k; LastRot = t.rot; top = Mathf.Min(3.4f, Views.Solid[(int)t.kind] + .3f); var mat = state == 2 ? Blue : Mats.Ghost(state == 0); var m = Model.Make(t.kind.ToString().ToLower(), null, mat); all.Add(m); Views.FixExit(m, t);
                 if (t.Def.output) { if (t.kind == BKind.Splitter) for (int i = -1; i < 2; i++) Arrow(m.transform, Quaternion.Euler(0, i * 90, 0) * new Vector3(0, .62f, .95f), i * 90, mat); else Arrow(m.transform, Views.Exit(t) + Vector3.up * .62f, 0, mat, 1.5f); }
-                if (World.Takes(t.kind)) for (int i = 1; i < 4; i++) { float d = ((i & 1) == 0 ? t.Def.d : t.Def.w) * .5f + .45f; Arrow(m.transform, Quaternion.Euler(0, i * 90, 0) * new Vector3(0, .62f, d), i * 90 + 180, Blue, .8f); }
+                if (World.Takes(t.kind)) for (int i = t.kind == BKind.Splitter ? 2 : 1; i < (t.kind == BKind.Splitter ? 3 : 4); i++) { float d = ((i & 1) == 0 ? t.Def.d : t.Def.w) * .5f + .45f; Arrow(m.transform, Quaternion.Euler(0, i * 90, 0) * new Vector3(0, .62f, d), i * 90 + 180, Blue, .8f); }
             }
             Views.Pose(w, t, all[0].transform);
         }

@@ -166,7 +166,7 @@ namespace SandBarons
 
     public class Avatar : MonoBehaviour
     {
-        public Player p; public Vector3? seat; Model m, tool; int toolN = -1, look = -1; Light lamp; Vector3 pos; float phase, yaw, swing;
+        public Player p; public Vector3? seat; Model m, tool; int toolN = -1, look = -1; Light lamp; Vector3 pos; float phase, yaw, swing, kneel;
         public void Init(Player q) { p = q; m = Model.Make("suit", transform); foreach (var a in new[] { ("fore", "arm"), ("shin", "leg") }) foreach (var s in new[] { "L", "R" }) m.P(a.Item1 + s).SetParent(m.P(a.Item2 + s), true); foreach (var s in new[] { "L", "R" }) m.P("arm" + s).SetParent(m.P("chest"), true); m.P("head").SetParent(m.P("chest"), true); pos = new Vector3(p.x, p.y, p.z); }
         public void Tick(float dt)
         {
@@ -177,6 +177,7 @@ namespace SandBarons
             Swing.At(n, swing, out var sp3, out var sr, out bool load); m.P("chest").localRotation = Quaternion.Euler(6 * k + (busy ? n == 2 ? 20 : n >= 3 ? 6 : 26 : 0), n == 2 ? 8 : 0, 0); m.P("head").localRotation = Quaternion.Euler(Mathf.Clamp(p.pitch, -50, 45), 0, 0);
             if (toolN != n) { if (tool) Destroy(tool.gameObject); toolN = n; tool = Model.Make("tool" + n, m.P("chest")); foreach (var q in new[] { "handR", "handL" }) if (tool.P(q)) tool.P(q).gameObject.SetActive(false); } var ld = tool.P("load"); if (ld) ld.gameObject.SetActive(load);
             float down = Mathf.Clamp(p.pitch, -30, 60) * .45f; tool.transform.localPosition = (n == 2 ? new Vector3(.21f, .05f, .20f) : n >= 3 ? new Vector3(.11f, .09f, .21f) : new Vector3(.19f, .02f, .30f)) + sp3 * (n == 2 ? 1.1f : 1.5f); tool.transform.localRotation = Quaternion.Euler((n == 2 ? new Vector3(14 + down * .4f, -38, 0) : n >= 3 ? new Vector3(8 + down, -20, 0) : new Vector3(6 + down * .5f, -18, 0)) + sr);
+            kneel = Mathf.MoveTowards(kneel, busy && n < 2 && k < .2f ? 1 : 0, dt * 4); if (kneel > 0) { float e = kneel * kneel * (3 - 2 * kneel); transform.position -= Vector3.up * .27f * e; foreach (var q in new[] { "L", "R" }) { m.P("leg" + q).localRotation = Quaternion.Slerp(m.P("leg" + q).localRotation, Quaternion.Euler(q == "L" ? -74 : -46, q == "L" ? -10 : 10, 0), e); m.P("shin" + q).localRotation = Quaternion.Slerp(m.P("shin" + q).localRotation, Quaternion.Euler(q == "L" ? 80 : 86, 0, 0), e); } }
             var rt = transform; Swing.Reach(m.P("armR"), m.P("foreR"), tool.transform.TransformPoint(Swing.GripR(n)), rt.right * .7f - rt.up - rt.forward * .3f); var gl = Swing.GripL(n);
             if (gl != null) Swing.Reach(m.P("armL"), m.P("foreL"), tool.transform.TransformPoint(gl.Value), -rt.right * .7f - rt.up - rt.forward * .2f); else { m.P("armL").localRotation = Quaternion.Euler(s * 26 * k, 0, -4); m.P("foreL").localRotation = Quaternion.Euler(-18 - 12 * k, 0, 0); }
         }

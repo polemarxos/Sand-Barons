@@ -69,13 +69,13 @@ jobs:
           body: |
             **This is an alpha.** Expect bugs, and numbers may still change. Everyone in a co-op game needs the same version. Beta saves open, but keep the old small desert.
 
-            New: buggy and bulldozer, worms you can name, ride and grow, wild worms that raid the base, day and night, batteries, sandstorms, four new lands with a buried city, mirrors, chips and rockets, suits and hats, real sounds and music, and an ending when the last grain is gone.
+            New: belts bend, climb dunes and join from the side, a building lesson in the main menu (and F1 for help), arrows for what goes in and out, new hands and digging movements, moving parts on more machines.
 
             Unzip and run SandBarons.exe. Steam has to be running for invites. Later versions install themselves from the main menu.
 
             **Αυτή είναι alpha.** Περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Στο co-op χρειάζεστε όλοι την ίδια έκδοση. Τα παιχνίδια της beta ανοίγουν, αλλά κρατούν την παλιά έρημο.
 
-            Νέα: μπάγκι και μπουλντόζα, σκουλήκια με όνομα που τα καβαλάς και μεγαλώνουν, άγρια σκουλήκια που χτυπούν τη βάση, μέρα και νύχτα, μπαταρίες, αμμοθύελλες, τέσσερις νέες περιοχές με θαμμένη πόλη, καθρέφτες, τσιπ και πύραυλοι, στολές και καπέλα, αληθινοί ήχοι και μουσική, και φινάλε όταν τελειώσει η άμμος.
+            Νέα: οι ιμάντες στρίβουν, ανεβαίνουν αμμόλοφους και ενώνονται από το πλάι, μάθημα χτισίματος στο αρχικό μενού (και F1 για βοήθεια), βέλη για το τι μπαίνει και τι βγαίνει, νέα χέρια και κινήσεις στο σκάψιμο, περισσότερες μηχανές που κινούνται.
 
             Αποσυμπίεσε και τρέξε το SandBarons.exe. Για προσκλήσεις πρέπει να είναι ανοιχτό το Steam. Οι επόμενες εκδόσεις εγκαθίστανται μόνες τους από το αρχικό μενού.
           files: SandBarons-Windows.zip

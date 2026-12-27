@@ -6,7 +6,7 @@ namespace SandBarons
     {
         struct K { public float u; public Vector3 p, r; public bool load; public K(float u, float x, float y, float z, float a, float b, float c, bool l = false) { this.u = u; p = new Vector3(x, y, z); r = new Vector3(a, b, c); load = l; } }
         static readonly K[] small = { new K(0, 0, 0, 0, 0, 0, 0), new K(.16f, -.005f, .035f, .02f, -16, 0, 0), new K(.36f, -.055f, -.085f, .125f, 36, 6, 0), new K(.50f, -.050f, -.070f, .140f, 4, 6, 0, true), new K(.70f, -.015f, .035f, .050f, -14, 4, 0, true), new K(.84f, .060f, .055f, -.050f, -20, 38, -62), new K(1, 0, 0, 0, 0, 0, 0) },
-            spade = { new K(0, 0, 0, 0, 0, 0, 0), new K(.16f, .02f, .06f, -.07f, -10, 0, 0), new K(.36f, -.05f, -.10f, .17f, 20, 4, 0), new K(.52f, -.04f, -.10f, .13f, -6, 4, 0, true), new K(.70f, .00f, .05f, .04f, -20, 8, 0, true), new K(.85f, .05f, .08f, -.06f, -20, 40, -48), new K(1, 0, 0, 0, 0, 0, 0) };
+            spade = { new K(0, 0, 0, 0, 0, 0, 0), new K(.16f, .02f, .06f, -.07f, -10, 0, 0), new K(.36f, -.05f, -.045f, .20f, 11, 4, 0), new K(.52f, -.04f, -.05f, .15f, -8, 4, 0, true), new K(.70f, .00f, .05f, .04f, -20, 8, 0, true), new K(.85f, .03f, .04f, -.02f, -16, 15, -34), new K(1, 0, 0, 0, 0, 0, 0) };
         public const float Bite = .34f;
         public static void At(int tool, float u, out Vector3 p, out Vector3 r, out bool load)
         {
