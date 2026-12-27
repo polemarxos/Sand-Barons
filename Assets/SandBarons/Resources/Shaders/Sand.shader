@@ -31,14 +31,14 @@ Shader "SB/Sand"
             half la = dot(a, half3(.3, .6, .1)), lb = dot(b, half3(.3, .6, .1));
             float shade = lerp(la * 2.05, 1, farK * 0.8) * lerp(0.86, 1.12, macro) * lerp(1, lb * 2.1, 0.35);
             float3 light = float3(0.74, 0.50, 0.305), deep = float3(0.56, 0.335, 0.185);
-            float4 land = tex2D(_Land, p / 1024 + 0.5); float3 col = lerp(light, deep, saturate(dug * 0.55 + (1 - macro) * 0.4)) * shade * land.rgb * 1.5;
+            float4 land = tex2D(_Land, p / 1024 + 0.5); float3 col = lerp(light, deep, saturate(dug * 0.55 + (1 - macro) * 0.4)) * shade * land.rgb * 2;
             half3 n = UnpackNormal(tex2D(_SandN, p * 0.42)); n.xy *= 0.8 * (1 - farK * 0.7);
             // wind ripples run along the slope, fade where people have dug
             float2 q = p + (sb_noise(p * 0.35) - 0.5) * 2.4; float w = q.x * 0.78 + q.y * 0.62, br = sb_noise(p * float2(0.9, 0.7) + 9);
             float rip = cos(w * 26 + br * 5), amp = saturate(1.1 - dug * 2) * smoothstep(0.25, 0.6, sb_noise(p / 9 + 3)) * saturate(1 - dist / 42) * saturate((IN.wn.y - 0.8) * 7);
             n.xy += float2(0.78, 0.62) * rip * 0.20 * amp; col *= 1 + 0.05 * sin(w * 26 + br * 5) * amp;
             fixed3 rk = tex2D(_Bed, p * 0.31).rgb; half3 rn = UnpackNormal(tex2D(_BedN, p * 0.31)); float hgt = dot(rk, 0.33);
-            float k = smoothstep(0.35, 0.62, bare + ((hgt - 0.35) * 0.5 + (sb_noise(p * 3.1) - 0.5) * 0.55) * step(0.02, bare) * (1 - bare * bare)); col = lerp(col, rk * float3(0.62, 0.47, 0.37) * lerp(1, land.rgb * 1.5, 0.7), k); n = lerp(n, rn * float3(1.4, 1.4, 1), k);
+            float k = smoothstep(0.35, 0.62, bare + ((hgt - 0.35) * 0.5 + (sb_noise(p * 3.1) - 0.5) * 0.55) * step(0.02, bare) * (1 - bare * bare)); col = lerp(col, rk * float3(0.62, 0.47, 0.37) * lerp(1, land.rgb * 2, 0.7), k); n = lerp(n, rn * float3(1.4, 1.4, 1), k);
             o.Albedo = col; o.Normal = normalize(n); o.Rough = lerp(0.35, 0.8, k) - (1 - land.a) * 1.6 * (1 - k); o.Occ = IN.color.b;
             float2 gq = frac(p * 0.25) * 640, g = floor(gq), gc = gq - g - 0.5; o.Glint = step(0.993, frac(sin(dot(g, float2(12.9898, 78.233))) * 43758.5453)) * saturate(1 - dot(gc, gc) * 5) * saturate(1 - dist / 5) * (1 - k); o.Alpha = 1;
         }

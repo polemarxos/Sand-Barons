@@ -77,7 +77,7 @@ namespace SandBarons
         }
         void Labels()
         {
-            foreach (var q in w.worms) { var v = G.cam.WorldToScreenPoint(new Vector3(q.x, Mathf.Max(q.y, w.f.Height(q.x, q.z)) + 2.6f * q.Size, q.z)); if (v.z > 0 && v.z < (q.wild ? 130 : 45)) { float s = Screen.height / 1080f; Shade(new Rect(v.x / s - 150, H - v.y / s - 24, 300, 26), q.wild ? L.T("Wild worm  ", "Άγριο σκουλήκι  ") + new string('|', Mathf.Max(0, q.hp)) : q.name + "  " + q.Level, 21, q.wild ? Red : Amber, true, TextAnchor.MiddleCenter); } }
+            foreach (var q in w.worms) { var v = G.cam.WorldToScreenPoint(new Vector3(q.x, Mathf.Max(q.y, w.f.Height(q.x, q.z)) + 2.6f * q.Size, q.z)); if (v.z > 0 && v.z < (q.wild ? 130 : 45)) { float s = Screen.height / 1080f; Shade(new Rect(v.x / s - 150, Mathf.Max(96, H - v.y / s - 24), 300, 26), q.wild ? L.T("Wild worm  ", "Άγριο σκουλήκι  ") + new string('|', Mathf.Max(0, q.hp)) : q.name + "  " + q.Level, 21, q.wild ? Red : Amber, true, TextAnchor.MiddleCenter); } }
             if (Game.I.net != null) { int i = 0; foreach (var p in w.players.Values) if (p.id != G.myId) { var v = G.cam.WorldToScreenPoint(new Vector3(p.x, p.y + 2.15f, p.z)); if (v.z > 0) { float s = Screen.height / 1080f; Shade(new Rect(v.x / s - 150, H - v.y / s - 24, 300, 26), p.name, 20, Cream, true, TextAnchor.MiddleCenter); } i++; } }
         }
         float Measure(string s, int size) { if (st == null) st = new GUIStyle(); st.font = fBold; st.fontSize = size; st.wordWrap = false; return st.CalcSize(new GUIContent(s)).x; }

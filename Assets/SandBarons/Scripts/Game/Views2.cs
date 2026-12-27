@@ -71,12 +71,19 @@ namespace SandBarons
         }
         public void Launch(int id) { if (b.TryGetValue(id, out var v)) { v.fly = .01f; if (v.extra) { v.extra.gameObject.SetActive(true); v.extra.transform.localScale = Vector3.one; } for (int i = 0; i < 14; i++) dust.Puff(v.m.transform.position + new Vector3(Random.Range(-4, 4), .5f, Random.Range(-4, 4)), 4.5f, 4, 1.2f); } }
 
+        // what stands or lies on the sand goes down with it
+        readonly Dictionary<GameObject, float> sit = new Dictionary<GameObject, float>(); int sinkAt;
+        void Sink()
+        {
+            for (int k = 0; k < 24 && scenery.Count > 0; k++) { var g = scenery[sinkAt = (sinkAt + 1) % scenery.Count]; if (!g || g.name == "city") continue; var p = g.transform.position; float h = w.f.Height(p.x, p.z); if (!sit.TryGetValue(g, out float d)) { sit[g] = p.y - h; continue; } float y = Mathf.Max(h + d, w.f.Rock(p.x, p.z) + Mathf.Min(d, 0)); if (y < p.y - .02f) { p.y = y; g.transform.position = p; } }
+            for (int i = 0; i < finds.Length; i++) if (finds[i]) { var q = w.finds[i]; float d = q.kind == FindKind.Crystal ? .42f : q.kind == FindKind.Crate ? .47f : .52f, y = w.f.Height(q.x, q.z) + d - .04f; if (y < q.y) { q.y = y; var p = finds[i].transform.position; p.y = y - d; finds[i].transform.position = p; } }
+        }
         void Lands(System.Random r)
         {
-            foreach (var p in w.props) { var m = Model.Make(p.kind == 0 ? "city_house" : p.kind == 1 ? "city_tower" : "city_dome", transform); m.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0)); scenery.Add(m.gameObject); }
-            if (w.f.Gen < 2) return; for (int i = 0, n = 0; i < 900 && n < 62; i++)
+            foreach (var p in w.props) { var m = Model.Make(p.kind == 0 ? "city_house" : p.kind == 1 ? "city_tower" : "city_dome", transform); m.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0)); scenery.Add(m.gameObject); m.gameObject.name = "city"; }
+            if (w.f.Gen < 2) return; for (int i = 0, n = 0; i < 900 && n < 120; i++)
             {
-                float x = (float)r.NextDouble() * 300 - 150, z = (float)r.NextDouble() * 300 - 150; bool c = Field.Land(x, z, 0) > .55f, g = Field.Land(x, z, 3) > .6f; if (!c && !g) continue; n++; var m = Model.Make(c ? "spire" : "fulgurite", transform); float k = c ? .55f + 1.1f * (float)r.NextDouble() : 1f + 1.6f * (float)r.NextDouble(); m.transform.SetPositionAndRotation(new Vector3(x, (c ? w.f.Rock(x, z) : w.f.Height(x, z) - .15f), z), Quaternion.Euler(r.Next(-12, 12), r.Next(360), r.Next(-12, 12))); m.transform.localScale = Vector3.one * k; scenery.Add(m.gameObject);
+                float x = (float)r.NextDouble() * 300 - 150, z = (float)r.NextDouble() * 300 - 150; bool c = Field.Land(x, z, 0) > .55f, g = Field.Land(x, z, 3) > .6f; if (!c && !g) continue; n++; var m = Model.Make(c ? "spire" : "fulgurite", transform); float k = c ? 1.0f + 1.5f * (float)(r.NextDouble() * r.NextDouble()) : 1f + 1.6f * (float)r.NextDouble(); m.transform.SetPositionAndRotation(new Vector3(x, (c ? Mathf.Max(w.f.Rock(x, z), w.f.Height(x, z) - .5f * k) : w.f.Height(x, z) - .15f), z), Quaternion.Euler(r.Next(-12, 12), r.Next(360), r.Next(-12, 12))); m.transform.localScale = Vector3.one * k; if (c) m.Dye("crystal", new Color(.10f, .34f, .62f)); scenery.Add(m.gameObject);
             }
         }
     }
