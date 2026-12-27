@@ -140,7 +140,7 @@ Shader "Hidden/SB/Post"
         col = max(col, 0); col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);   // filmic curve: the sun on sand must not burn out
         half l = dot(col, half3(0.2126, 0.7152, 0.0722));
         col = lerp(l.xxx, col, _Saturation);
-        col = lerp(0.18, col, _Contrast) * _Tint.rgb;
+        col = 0.18 * pow(max(col, 1e-5) / 0.18, _Contrast) * _Tint.rgb;   // a power, so that the dark of the night is not cut to black
         col *= lerp(_GradeLo.rgb, _GradeHi.rgb, smoothstep(0.03, 0.55, l));   // per-area split tone
         float2 d = i.uv - 0.5;
         col *= saturate(1 - dot(d, d) * _Vignette);
