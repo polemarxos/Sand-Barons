@@ -20,7 +20,11 @@ Shader "SB/Sand"
             half d = saturate(nl * 0.86 + 0.14); d = lerp(saturate(nl), d, 0.7);
             half rim = pow(1 - saturate(dot(s.Normal, V)), 4) * saturate(dot(-V, L) * 0.5 + 0.5) * 0.22;
             half sp = pow(saturate(dot(s.Normal, H)), 24) * 0.10 * (1 - s.Rough) + s.Glint * pow(saturate(dot(s.Normal, H)), 8) * 2.2;
-            half4 c; c.rgb = s.Albedo * (gi.light.color * (d + rim) + gi.indirect.diffuse * s.Occ) + gi.light.color * sp * saturate(nl * 3); c.a = 1; return c;
+            half3 amb = gi.indirect.diffuse;
+            #ifdef UNITY_PASS_FORWARDBASE
+            amb = max(amb, lerp(unity_AmbientGround.rgb, unity_AmbientSky.rgb, s.Normal.y * 0.5 + 0.5) * 0.85);   // many lamps on one piece of ground can push the sum below zero
+            #endif
+            half4 c; c.rgb = s.Albedo * (gi.light.color * (d + rim) + amb * s.Occ) + gi.light.color * sp * saturate(nl * 3); c.a = 1; return c;
         }
         void LightingDune_GI (SO s, UnityGIInput data, inout UnityGI gi) { gi = UnityGlobalIllumination(data, 1, s.Normal); }
         void surf (Input IN, inout SO o)
