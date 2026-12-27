@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>netstandard2.1</TargetFramework><LangVersion>9</LangVersion><AllowUnsafeBlocks>true</AllowUnsafeBlocks><NoWarn>CS0649;CS0169;CS0414;NU1701</NoWarn><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+<ItemGroup><Compile Include="../../Assets/SandBarons/Scripts/**/*.cs"/><PackageReference Include="UnityEngine.Modules" Version="2021.3.33"/><Reference Include="../../Assets/SandBarons/Plugins/Steam/Facepunch.Steamworks.Win64.dll"/></ItemGroup></Project>

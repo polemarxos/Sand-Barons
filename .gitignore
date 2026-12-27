@@ -17,3 +17,4 @@ Tools/UnityCheck/obj/
 Tools/*/bin/
 Tools/*/obj/
 __pycache__/
+!Tools/*/*.csproj
