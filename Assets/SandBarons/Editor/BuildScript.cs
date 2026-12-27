@@ -3,6 +3,7 @@ namespace SandBarons.EditorTools
 {
     public class ArtImport : AssetPostprocessor
     {
+        void OnPreprocessAudio() { var a = (AudioImporter)assetImporter; string n = System.IO.Path.GetFileName(assetPath); var s = a.defaultSampleSettings; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = .6f; s.loadType = n.StartsWith("music") || n.StartsWith("amb") ? AudioClipLoadType.Streaming : n.StartsWith("loop") ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; a.defaultSampleSettings = s; }
         void OnPreprocessTexture()
         {
             if (!assetPath.Contains("/SandBarons/Resources/Tex/")) return; var t = (TextureImporter)assetImporter; t.mipmapEnabled = true; t.anisoLevel = 8; t.wrapMode = TextureWrapMode.Repeat; t.maxTextureSize = 2048;

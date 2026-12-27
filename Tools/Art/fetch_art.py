@@ -9,5 +9,3 @@ for k, (n, res) in T.items():
         if s == 'rough' and k in ('sand', 'dune'): continue
         open(f'{R}/{k}_{s}.jpg', 'wb').write(get(f[key][res]['jpg']['url']))
     print(k, n)
-SKY = 'qwantani_afternoon_puresky'
-open(R + '/sky.hdr', 'wb').write(get(json.loads(get('https://api.polyhaven.com/files/' + SKY))['hdri']['4k']['hdr']['url'])); print('sky', SKY)

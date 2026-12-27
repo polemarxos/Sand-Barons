@@ -1,0 +1,62 @@
+amb_day_1.ogg | "Desert Simple.wav" by Proxima4 | https://freesound.org/s/104320/ | CC0
+amb_night_1.ogg | "Slight cricket singing with silent breeze recorded at night in the desert at Bagdad California" by felix.blume | https://freesound.org/s/651241/ | CC0
+amb_storm_1.ogg | "Freesound - G56-22-Sandstorm.wav by craigsmith" | https://freesound.org/s/438877/ | CC0
+build_1.ogg | "Freesound - Metal Impact by Rickplayer" | https://freesound.org/s/530486/ | CC0
+build_2.ogg | "Freesound - hit - metallic 01.wav by Anthousai" | https://freesound.org/s/406562/ | CC0
+build_3.ogg | "Freesound - shield guard by nekoninja" | https://freesound.org/s/370203/ | CC0
+burst_1.ogg | "Freesound - Stone Impact Rubble Debris 14 by Sheyvan" | https://freesound.org/s/569510/ | CC0
+burst_2.ogg | "Freesound - rcok falls in to sand.mp3 by SoundCollectah" | https://freesound.org/s/158466/ | CC0
+burst_3.ogg | "Freesound - Dust fx by BrickDeveloper171" | https://freesound.org/s/610473/ | CC0
+cash_1.ogg | "Freesound - Coins by Mateusz_Chenc" | https://freesound.org/s/512216/ | CC0
+cash_2.ogg | "Freesound - Money Bag by PhilSavlem" | https://freesound.org/s/338260/ | CC0
+clang_1.ogg | "ratchet socket wrench tool" by AlaskaRobotics | https://freesound.org/s/551497/ | CC0
+clang_2.ogg | "WrenchFiddle.wav" by Latawoo | https://freesound.org/s/543693/ | CC0
+clang_3.ogg | "Socket wrench.wav" by Loinnats | https://freesound.org/s/616628/ | CC0
+clang_4.ogg | "wrench_impact.wav" by Mihacappy | https://freesound.org/s/835173/ | CC0
+click_1.ogg | "Freesound - Click.wav by kwahmah_02" | https://freesound.org/s/256116/ | CC0
+dig_1.ogg | "Freesound - Digging in wet course sand (1) by f3bbbo" | https://freesound.org/s/651292/ | CC0
+dig_2.ogg | "Freesound - Shovel - Sand/Gravel/Snow by Bricklover" | https://freesound.org/s/560957/ | CC0
+find_1.ogg | "Small Bell #2" by steffcaffrey | https://freesound.org/s/452379/ | CC0
+horn_1.ogg | "Car Honking" by MicktheMicGuy | https://freesound.org/s/434878/ | CC0
+launch_1.ogg | "Rocket Launch.flac" by qubodup | https://freesound.org/s/182794/ | CC0
+loop_belt_1.ogg | "metal rollers conveyor belt with no belt to bring boxes to store basement normal and slow prickly gritty movement.flac" by kyles | https://freesound.org/s/454082/ | CC0
+loop_buggy_1.ogg | "Freesound - Sedan engine loop by Dmitry_mansurev64" | https://freesound.org/s/748027/ | CC0
+loop_digger_1.ogg | "Truck Engine Idle Loops.flac" by qubodup | https://freesound.org/s/187564/ | CC0
+loop_dozer_1.ogg | "Small Bulldozer Engine.wav" by esperri | https://freesound.org/s/118974/ | CC0
+loop_drone_1.ogg | "UAS Drone Flying 01.wav" by DCPoke | https://freesound.org/s/387984/ | CC0
+loop_machine_1.ogg | "Turn crank_Old_Metal_Machine_Loop.wav" by AslakHostaker | https://freesound.org/s/395042/ | CC0
+loop_turbine_1.ogg | "Wind Turbine.wav" by DeVern | https://freesound.org/s/434098/ | CC0
+loop_worm_1.ogg | "sand slide on glass FF677.aif" by martinimeniscus | https://freesound.org/s/199396/ | CC0
+music_day_1.ogg | "Freesound - Desert ambient music by ZHRØ" | https://freesound.org/s/686838/ | CC0
+music_day_2.ogg | "Freesound - Desert Serenade v1 by city11" | https://freesound.org/s/735622/ | CC0
+music_day_3.ogg | "Freesound - Desert Shimmer.mp3 by Bird_man" | https://freesound.org/s/401795/ | CC0
+music_end_1.ogg | "Freesound - Overlook (uplifting ambient loop) by SondreDrakensson" | https://freesound.org/s/506495/ | CC0
+music_menu_1.ogg | "Freesound - wildwest soundtrack acoustic guitar.wav by dmj" | https://freesound.org/s/442508/ | CC0
+music_night_1.ogg | "Freesound - Dunes by Andrewkn" | https://freesound.org/s/447511/ | CC0
+music_storm_1.ogg | "Soft Tonal Wind_01" by janbezouska | https://freesound.org/s/397091/ | CC0
+no_1.ogg | "Error Signal 2" by Breviceps | https://freesound.org/s/445978/ | CC0
+pour_1.ogg | "sandfall5.wav" by Wagna | https://freesound.org/s/326304/ | CC0
+pour_2.ogg | "Stone.ogg" by egomassive | https://freesound.org/s/536803/ | CC0
+rank_1.ogg | "Tadaa.wav" by Exchanger | https://freesound.org/s/415504/ | CC0
+remove_2.ogg | "small metal object fall " by nicktermer | https://freesound.org/s/259553/ | CC0
+remove_3.ogg | "ANI Big Pipe Hit" by ani_music | https://freesound.org/s/244983/ | CC0
+roar_1.ogg | "Monster roar.mp3" by zerokingfull | https://freesound.org/s/267240/ | CC0
+roar_2.ogg | "Big Roar.wav" by AnusProductions | https://freesound.org/s/429083/ | CC0
+roar_3.ogg | "Monster Roar" by HelenKiller666 | https://freesound.org/s/540500/ | CC0
+roar_4.ogg | "Terra Bull Cat G.wav" by Tmd17 | https://freesound.org/s/411758/ | CC0
+rumble_1.ogg | "Cracking Earthquake (cracking soil, cracking stone)" by uagadugu | https://freesound.org/s/222521/ | CC0
+siren_1.ogg | "Siren.ogg" by egomassive | https://freesound.org/s/536773/ | CC0
+spoon_1.ogg | "Freesound - sand_step.ogg by pgi" | https://freesound.org/s/211457/ | CC0
+spoon_2.ogg | "Freesound - Dig wet sand-04.wav by RUncELL" | https://freesound.org/s/349459/ | CC0
+step_1.ogg | "sandwalking_step1.wav" by BranndyBottle | https://freesound.org/s/464699/ | CC0
+step_2.ogg | "Fs_Wet_Soil_03" by renandosanjos | https://freesound.org/s/854621/ | CC0
+step_3.ogg | "Foot_mud_sand_1.wav" by mitchanary | https://freesound.org/s/505160/ | CC0
+thump_1.ogg | "thud.wav" by OtisJames | https://freesound.org/s/215162/ | CC0
+thump_2.ogg | "BODY FALL - V HVY - DIRT" by leonelmail | https://freesound.org/s/504626/ | CC0
+thump_3.ogg | "traditional stamp.wav" by I.fekry | https://freesound.org/s/470710/ | CC0
+thump_4.ogg | "ANI Big Pipe Hit" by ani_music | https://freesound.org/s/244983/ | CC0
+thunder_1.ogg | "Freesound - thunder boomer_raw.wav by parabolix" | https://freesound.org/s/394959/ | CC0
+thunder_2.ogg | "Freesound - Thunder Clap 1 by jzielke011" | https://freesound.org/s/338091/ | CC0
+thunder_3.ogg | "Freesound - thunder dry crack rumble.wav by cognito perceptu" | https://freesound.org/s/536903/ | CC0
+up_1.ogg | "Game Powerup" by Jofae | https://freesound.org/s/368651/ | CC0
+up_2.ogg | "Upgrade" by colorsCrimsonTears | https://freesound.org/s/607409/ | CC0

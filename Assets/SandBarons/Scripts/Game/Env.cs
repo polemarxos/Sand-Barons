@@ -1,29 +1,42 @@
 using System.Collections.Generic; using UnityEngine; using UnityEngine.Rendering;
 namespace SandBarons
 {
-    /// <summary>Sky, sun, haze and the far dunes.</summary>
+    /// <summary>Sky, sun, haze, day and night, storms and the far dunes.</summary>
     public class Env : MonoBehaviour
     {
-        public static Light sun; public static readonly Vector3 SunDir = Quaternion.Euler(-27, 36, 0) * Vector3.forward;   // lower than in the sky photo, for longer shadows
-        public static readonly Color Haze = new Color(.80f, .645f, .50f);
-        GameObject far; ReflectionProbe probe;
+        public static Light sun; public static Vector3 SunDir = Vector3.up; public static float DayK = 1, Storm; public static bool Dark => DayK < .32f || Storm > .5f; Material sky; float probeT; Color fogNow;
+        Texture2D land; int gen = 2; GameObject far; ReflectionProbe probe; static readonly Vector3 East = new Vector3(.86f, 0, .30f), Side = new Vector3(-.30f, 0, .86f) * .62f, Moon = new Vector3(-.72f, .52f, .62f).normalized;
         void Awake()
         {
-            var s = new Material(Resources.Load<Shader>("Shaders/Sky")); s.SetTexture("_Tex", Mats.Tex("sky")); s.SetVector("_SunDir", SunDir); s.SetColor("_FogCol", Haze.linear); RenderSettings.skybox = s;
-            sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.transform.rotation = Quaternion.LookRotation(-SunDir); sun.color = new Color(1, .87f, .72f); sun.intensity = 1.75f; sun.shadows = LightShadows.Soft; sun.shadowBias = .04f; sun.shadowNormalBias = .3f; sun.shadowStrength = .82f;
-            RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.ambientSkyColor = new Color(.60f, .66f, .78f); RenderSettings.ambientEquatorColor = new Color(.64f, .54f, .45f); RenderSettings.ambientGroundColor = new Color(.50f, .36f, .25f);
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogColor = Haze; RenderSettings.fogDensity = .0021f;
-            probe = new GameObject("Probe").AddComponent<ReflectionProbe>(); probe.mode = ReflectionProbeMode.Realtime; probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting; probe.size = Vector3.one * 4000; probe.resolution = 128; probe.hdr = true; probe.nearClipPlane = 20; probe.transform.position = new Vector3(0, 9, 0); probe.shadowDistance = 0; probe.cullingMask = 1 << 8;
+            sky = new Material(Resources.Load<Shader>("Shaders/Sky")); RenderSettings.skybox = sky;
+            sun = new GameObject("Sun").AddComponent<Light>(); sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.shadowBias = .04f; sun.shadowNormalBias = .3f; sun.renderMode = LightRenderMode.ForcePixel;
+            RenderSettings.ambientMode = AmbientMode.Trilight; RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared;
+            probe = new GameObject("Probe").AddComponent<ReflectionProbe>(); probe.mode = ReflectionProbeMode.Realtime; probe.refreshMode = ReflectionProbeRefreshMode.ViaScripting; probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; probe.size = Vector3.one * 4000; probe.resolution = 128; probe.hdr = true; probe.nearClipPlane = 20; probe.transform.position = new Vector3(0, 9, 0); probe.shadowDistance = 0; probe.cullingMask = 1 << 8; Set(.36f, 0);
         }
-        public void Build(int seed)
+        /// <summary>Puts the whole light of the world at an hour of the day.</summary>
+        public void Set(float day, float storm)
         {
+            Storm = storm; float a = Mathf.PI * (day - Rules.SunRise) / (Rules.SunSet - Rules.SunRise); if (day < Rules.SunRise || day > Rules.SunSet) { float n = Mathf.Repeat(day - Rules.SunSet, 1) / (1 - Rules.SunSet + Rules.SunRise); a = Mathf.PI * (1 + n); }
+            SunDir = (East * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a) + Side * Mathf.Max(0, Mathf.Sin(a) + .35f)).normalized; float e = SunDir.y; DayK = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.10f, .24f, e)); float low = Mathf.Clamp01(1 - Mathf.Abs(e - .03f) / .26f) * (1 - storm); bool up = e > -.015f;
+            float s = up ? 1.8f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, .13f, e)) : .30f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, -.12f, e)); sun.transform.rotation = Quaternion.LookRotation(-(up ? SunDir : Moon)); sun.intensity = s * (1 - .82f * storm); sun.shadowStrength = up ? Mathf.Lerp(.82f, .35f, storm) : .75f;
+            sun.color = up ? Color.Lerp(new Color(1, .56f, .30f), new Color(1, .90f, .77f), Mathf.InverseLerp(.02f, .42f, e)) : new Color(.55f, .68f, 1f);
+            Color L(Color n, Color d) => Color.Lerp(n, d, DayK); RenderSettings.ambientSkyColor = L(new Color(.115f, .145f, .24f), new Color(.60f, .66f, .78f)) * (1 - .25f * storm); RenderSettings.ambientEquatorColor = L(new Color(.085f, .095f, .15f), Color.Lerp(new Color(.64f, .54f, .45f), new Color(.66f, .42f, .32f), low)); RenderSettings.ambientGroundColor = L(new Color(.05f, .05f, .075f), new Color(.50f, .36f, .25f));
+            var clear = L(new Color(.115f, .14f, .21f), Color.Lerp(new Color(.80f, .645f, .50f), new Color(.86f, .50f, .32f), low)); fogNow = Color.Lerp(clear, L(new Color(.10f, .075f, .055f), new Color(.66f, .44f, .27f)), storm); RenderSettings.fogColor = fogNow; RenderSettings.fogDensity = Mathf.Lerp(.0021f, .034f, storm * storm);
+            sky.SetVector("_SunDir", SunDir); sky.SetColor("_FogCol", fogNow.linear); sky.SetFloat("_DayK", DayK); sky.SetFloat("_LowK", low); sky.SetFloat("_Storm", storm);
+        }
+        public void Tick(World w, float dt) { Set(w.Day, Mathf.MoveTowards(Storm, w.storm > 0 ? 1 : 0, dt / 7)); probeT -= dt; if (probeT < 0) { probeT = 6; probe.RenderProbe(); } }
+        public void Now(World w, float storm) { Set(w.Day, storm); probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing; probe.RenderProbe(); probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; }
+        public void Build(int seed, int gen = 2)
+        {
+            this.gen = gen; if (!land) land = new Texture2D(256, 256, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp }; var lc = new Color[] { new Color(.80f, .93f, 1.10f, .8f), new Color(1.02f, 1.0f, .90f, 1), new Color(1.16f, .70f, .52f, 1), new Color(.60f, .62f, .66f, .35f) }; for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) { float X = (x / 255f - .5f) * 1024, Z = (y / 255f - .5f) * 1024; var c = Color.white; if (gen > 1) for (int k = 0; k < 4; k++) c = Color.Lerp(c, lc[k], Field.Land(X, Z, k)); land.SetPixel(x, y, new Color(c.r / 1.5f, c.g / 1.5f, c.b / 1.5f, c.a)); } land.Apply(); Ground.Mat.SetTexture("_Land", land);
+
             if (far) { foreach (var f in far.GetComponentsInChildren<MeshFilter>()) Destroy(f.sharedMesh); Destroy(far); } far = new GameObject("Far dunes");
             Frame(seed, 156, 420, 4, .25f); Frame(seed, 412, 2000, 22, 1.5f); probe.RenderProbe();
         }
         void Frame(int seed, float inner, float outer, float step, float sink)
         {
             int n = Mathf.CeilToInt(outer / step); var id = new Dictionary<long, int>(); var v = new List<Vector3>(); var t = new List<int>(); var c = new List<Color32>();
-            int V(int x, int z) { long k = (long)(x + 5000) * 10000 + z + 5000; if (id.TryGetValue(k, out int i)) return i; float X = x * step, Z = z * step; Field.Ground(X, Z, seed, out float s, out _); float e = Mathf.Max(Mathf.Abs(X), Mathf.Abs(Z)); s += Mathf.Clamp01((e - 200) / 900) * 38 * Mathf.Pow(Field.Noise(X / 330, Z / 330, seed + 9), 1.6f) + Mathf.Clamp01((e - 170) / 200) * 5 * Field.Noise(X / 70, Z / 70, seed + 8); if (e < inner + step) s -= sink; i = v.Count; id[k] = i; v.Add(new Vector3(X, s, Z)); c.Add(new Color32(0, 0, 255, 255)); return i; }
+            int V(int x, int z) { long k = (long)(x + 5000) * 10000 + z + 5000; if (id.TryGetValue(k, out int i)) return i; float X = x * step, Z = z * step; Field.Ground(X, Z, seed, out float s, out _, gen); float e = Mathf.Max(Mathf.Abs(X), Mathf.Abs(Z)); s += Mathf.Clamp01((e - 200) / 900) * 38 * Mathf.Pow(Field.Noise(X / 330, Z / 330, seed + 9), 1.6f) + Mathf.Clamp01((e - 170) / 200) * 5 * Field.Noise(X / 70, Z / 70, seed + 8); if (e < inner + step) s -= sink; i = v.Count; id[k] = i; v.Add(new Vector3(X, s, Z)); c.Add(new Color32(0, 0, 255, 255)); return i; }
             for (int z = -n; z < n; z++) for (int x = -n; x < n; x++)
             {
                 float mx = Mathf.Max(Mathf.Abs(x + .5f), Mathf.Abs(z + .5f)) * step; if (mx < inner) continue;
@@ -94,8 +107,8 @@ namespace SandBarons
             if (!m) { Graphics.Blit(src, dst); return; }
             RenderTexture ao = null, sh = null; bool hi = quality > 0; m.SetMatrix("_CamToWorld", cam.cameraToWorldMatrix); m.SetFloat("_AOOn", hi ? 1 : 0); m.SetVector("_HFog", Vector4.zero);
             if (hi) { m.SetFloat("_AORadius", 1f); m.SetFloat("_AOStrength", 1.15f); var a = RenderTexture.GetTemporary(src.width / 2, src.height / 2, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); ao = RenderTexture.GetTemporary(src.width / 2, src.height / 2, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); Graphics.Blit(src, a, m, 4); Graphics.Blit(a, ao, m, 5); RenderTexture.ReleaseTemporary(a); m.SetTexture("_AO", ao); }
-            float on = 0; if (quality > 1) { var sp = cam.WorldToViewportPoint(cam.transform.position + Env.SunDir * 500); if (sp.z > 0) on = Mathf.Clamp01(1 - Mathf.Max(0, Mathf.Max(Mathf.Abs(sp.x - .5f), Mathf.Abs(sp.y - .5f)) - .5f) * 1.5f); if (on > .01f) { m.SetVector("_SunPos", new Vector4(sp.x, sp.y)); m.SetColor("_ShaftColor", new Color(1, .75f, .5f) * (.16f * on)); var s0 = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, src.format); sh = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, src.format); Graphics.Blit(src, s0, m, 6); Graphics.Blit(s0, sh, m, 7); m.SetTexture("_Shafts", sh); RenderTexture.ReleaseTemporary(s0); } }
-            m.SetFloat("_ShaftsOn", on > .01f ? 1 : 0); m.SetFloat("_Threshold", 1.25f); m.SetFloat("_Knee", .4f); m.SetFloat("_Intensity", .22f); m.SetFloat("_Exposure", .78f); m.SetFloat("_Saturation", 1.0f); m.SetFloat("_Contrast", 1.06f); m.SetColor("_Tint", Color.white); m.SetFloat("_Vignette", .55f); m.SetColor("_GradeLo", new Color(.95f, .98f, 1.06f)); m.SetColor("_GradeHi", new Color(1.03f, 1f, .95f));
+            float on = 0; if (quality > 1) { var sp = cam.WorldToViewportPoint(cam.transform.position + Env.SunDir * 500); if (sp.z > 0) on = Mathf.Clamp01(1 - Mathf.Max(0, Mathf.Max(Mathf.Abs(sp.x - .5f), Mathf.Abs(sp.y - .5f)) - .5f) * 1.5f); if (on > .01f) { m.SetVector("_SunPos", new Vector4(sp.x, sp.y)); m.SetColor("_ShaftColor", new Color(1, .75f, .5f) * (.16f * on * Env.DayK * (1 - Env.Storm))); var s0 = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, src.format); sh = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, src.format); Graphics.Blit(src, s0, m, 6); Graphics.Blit(s0, sh, m, 7); m.SetTexture("_Shafts", sh); RenderTexture.ReleaseTemporary(s0); } }
+            m.SetFloat("_ShaftsOn", on > .01f ? 1 : 0); m.SetFloat("_Threshold", 1.25f); m.SetFloat("_Knee", .4f); m.SetFloat("_Intensity", .22f); m.SetFloat("_Exposure", Mathf.Lerp(1.25f, .80f, Env.DayK)); m.SetFloat("_Saturation", 1.0f); m.SetFloat("_Contrast", 1.06f); m.SetColor("_Tint", Color.white); m.SetFloat("_Vignette", .55f); m.SetColor("_GradeLo", new Color(.95f, .98f, 1.06f)); m.SetColor("_GradeHi", new Color(1.03f, 1f, .95f));
             int w = src.width / 2, h = src.height / 2, n = 0; var cur = RenderTexture.GetTemporary(w, h, 0, src.format); Graphics.Blit(src, cur, m, 0); ch[n++] = cur;
             while (n < 6) { w /= 2; h /= 2; if (h < 8) break; var r = RenderTexture.GetTemporary(w, h, 0, src.format); Graphics.Blit(cur, r, m, 1); ch[n++] = r; cur = r; }
             for (int i = n - 2; i >= 0; i--) { Graphics.Blit(cur, ch[i], m, 2); cur = ch[i]; } m.SetTexture("_Bloom", cur);
@@ -104,7 +117,7 @@ namespace SandBarons
         }
         public static void Apply()
         {
-            QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowDistance = quality == 0 ? 50 : quality == 1 ? 80 : 120; QualitySettings.shadowCascades = quality == 0 ? 2 : 4; QualitySettings.shadowResolution = quality == 0 ? ShadowResolution.Medium : quality == 1 ? ShadowResolution.High : ShadowResolution.VeryHigh; QualitySettings.shadowProjection = ShadowProjection.StableFit; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; QualitySettings.antiAliasing = AutoTest.Running ? 0 : quality == 0 ? 0 : quality == 1 ? 2 : 4; QualitySettings.vSyncCount = AutoTest.Running ? 0 : 1; QualitySettings.pixelLightCount = 2;
+            QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowDistance = quality == 0 ? 50 : quality == 1 ? 80 : 120; QualitySettings.shadowCascades = quality == 0 ? 2 : 4; QualitySettings.shadowResolution = quality == 0 ? ShadowResolution.Medium : quality == 1 ? ShadowResolution.High : ShadowResolution.VeryHigh; QualitySettings.shadowProjection = ShadowProjection.StableFit; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; QualitySettings.antiAliasing = AutoTest.Running ? 0 : quality == 0 ? 0 : quality == 1 ? 2 : 4; QualitySettings.vSyncCount = AutoTest.Running ? 0 : 1; QualitySettings.pixelLightCount = quality == 0 ? 3 : 7;
         }
     }
 }

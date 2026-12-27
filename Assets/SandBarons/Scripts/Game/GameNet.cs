@@ -18,6 +18,14 @@ namespace SandBarons
         public void AskBuy(Up u) { if (IsHost) world.Buy(u); else { Begin(Msg.Buy).Write((byte)u); SendTo(0, true); } }
         public void AskTake(int i) { if (IsHost) world.Take(Me, i); else { Begin(Msg.Take).Write(i); SendTo(0, true); } }
 
+        public void AskBoard(int id) { if (IsHost) world.Board(Me, id); else { Begin(Msg.Board).Write(id); SendTo(0, true); if (id == 0) Me.veh = 0; } if (id != 0) sfx.Play("clang", .4f); }
+        public void AskRide(int id) { if (IsHost) world.Ride(Me, id); else { Begin(Msg.Ride).Write(id); SendTo(0, true); if (id == 0) Me.ride = 0; } }
+        public void AskBuyCar(VKind k, float x, float z, float yaw) { if (IsHost) world.BuyCar(k, x, z, yaw); else { Begin(Msg.BuyCar).Write((byte)k); wr.Write(x); wr.Write(z); wr.Write(yaw); SendTo(0, true); } }
+        public void AskSellCar(int id) { if (IsHost) world.SellCar(id); else { Begin(Msg.SellCar).Write(id); SendTo(0, true); } }
+        public void AskRepair(int id) { if (IsHost) world.Repair(id); else { Begin(Msg.Repair).Write(id); SendTo(0, true); } }
+        public void AskRename(int id, string n) { if (IsHost) world.Rename(id, n); else { Begin(Msg.Rename).Write(id); wr.Write(n); SendTo(0, true); } }
+        public void SetLook(int l) { myLook = l; PlayerPrefs.SetInt("look", l); if (Me != null && playing) { Me.look = l; if (!IsHost) { Begin(Msg.Look).Write(l); SendTo(0, true); } } }
+
         void NetPoll()
         {
             if (net == null) return; evs.Clear(); net.Poll(evs);
@@ -26,13 +34,13 @@ namespace SandBarons
                 try
                 {
                     if (net == null) return;
-                    if (e.type == NetEv.Connected) { if (!net.IsHost) { Begin(Msg.Hello).Write(Proto.Version); wr.Write(myName ?? ""); SendTo(0, true); } }
+                    if (e.type == NetEv.Connected) { if (!net.IsHost) { Begin(Msg.Hello).Write(Proto.Version); wr.Write(myName ?? ""); wr.Write(myLook); SendTo(0, true); } }
                     else if (e.type == NetEv.Disconnected) { if (net.IsHost) { if (conn.TryGetValue(e.conn, out int id)) { hud.Pop(L.T(world.players[id].name + " left", world.players[id].name + ": αποχώρησε"), 2); world.players.Remove(id); conn.Remove(e.conn); joins.RemoveAll(j => j.conn == e.conn); } } else { Leave(L.T("The connection to the host was lost", "Χάθηκε η σύνδεση με τον οικοδεσπότη")); return; } }
                     else using (var r = new BinaryReader(new MemoryStream(e.data, 0, e.len))) { if (net.IsHost) FromClient(e.conn, r); else FromHost(r); }
                 }
                 catch (Exception x) { Debug.LogWarning("net: " + x); }
             }
-            if (net != null && !net.IsHost && playing && Me != null) { tSend += Time.deltaTime; if (tSend > .066f) { tSend = 0; Begin(Msg.Move); PutP(Me); SendTo(0, false); } }
+            if (net != null && !net.IsHost && playing && Me != null) { tSend += Time.deltaTime; if (tSend > .066f) { tSend = 0; Begin(Msg.Move); PutP(Me); var c = Me.veh != 0 ? world.cars.Find(o => o.id == Me.veh) : null; wr.Write(c != null); if (c != null) { wr.Write(c.x); wr.Write(c.z); wr.Write(c.yaw); wr.Write(c.speed); wr.Write(c.blade); } SendTo(0, false); } }
         }
         void PutP(Player p) { wr.Write(p.x); wr.Write(p.y); wr.Write(p.z); wr.Write((short)(Mathf.Repeat(p.yaw, 360) * 90)); wr.Write((sbyte)p.pitch); wr.Write(p.anim); }
         static void GetP(BinaryReader r, Player p) { p.x = r.ReadSingle(); p.y = r.ReadSingle(); p.z = r.ReadSingle(); p.yaw = r.ReadInt16() / 90f; p.pitch = r.ReadSByte(); p.anim = r.ReadByte(); }
@@ -41,13 +49,14 @@ namespace SandBarons
         {
             var m = (Msg)r.ReadByte(); if (m == Msg.Hello)
             {
-                int v = r.ReadInt32(); string n = r.ReadString(); if (n.Length > 24) n = n.Substring(0, 24); int id = 2; while (world.players.ContainsKey(id)) id++; if (v != Proto.Version || id > Rules.MaxPlayers) { Begin(Msg.Reject).Write(v != Proto.Version); SendTo(c, true); return; }
-                conn[c] = id; world.players[id] = new Player { id = id, name = n, y = 50 }; hud.Pop(L.T(n + " joined", n + ": μπήκε στην παρέα"), 1); var o = new MemoryStream(); using (var z = new DeflateStream(o, System.IO.Compression.CompressionLevel.Optimal, true)) using (var b = new BinaryWriter(z)) { b.Write(id); world.Write(b); } joins.Add(new Join_ { conn = c, data = o.ToArray() }); return;
+                int v = r.ReadInt32(); string n = r.ReadString(); int look = v == Proto.Version ? r.ReadInt32() : 0; if (n.Length > 24) n = n.Substring(0, 24); int id = 2; while (world.players.ContainsKey(id)) id++; if (v != Proto.Version || id > Rules.MaxPlayers) { Begin(Msg.Reject).Write(v != Proto.Version); SendTo(c, true); return; }
+                conn[c] = id; world.players[id] = new Player { id = id, name = n, y = 50, look = look }; hud.Pop(L.T(n + " joined", n + ": μπήκε στην παρέα"), 1); var o = new MemoryStream(); using (var z = new DeflateStream(o, System.IO.Compression.CompressionLevel.Optimal, true)) using (var b = new BinaryWriter(z)) { b.Write(id); world.Write(b); } joins.Add(new Join_ { conn = c, data = o.ToArray() }); return;
             }
             if (!conn.TryGetValue(c, out int pid) || !world.players.TryGetValue(pid, out var p)) return;
             switch (m)
             {
-                case Msg.Move: GetP(r, p); break; case Msg.Dig: world.DigBy(p, r.ReadSingle(), r.ReadSingle()); break; case Msg.Dump: world.Dump(p, r.ReadInt32()); break; case Msg.Remove: world.Remove(r.ReadInt32()); break; case Msg.Buy: { int u = r.ReadByte(); if (u < (int)Up.Count) world.Buy((Up)u); break; } case Msg.Take: world.Take(p, r.ReadInt32()); break;
+                case Msg.Move: if (p.ride != 0) { float ox = p.x, oy = p.y, oz = p.z; GetP(r, p); p.x = ox; p.y = oy; p.z = oz; } else GetP(r, p); if (r.ReadBoolean()) world.MoveCar(p, r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadBoolean()); break;
+                case Msg.Board: world.Board(p, r.ReadInt32()); break; case Msg.Ride: world.Ride(p, r.ReadInt32()); break; case Msg.BuyCar: { int k = r.ReadByte(); if (k < (int)VKind.Count) world.BuyCar((VKind)k, r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); break; } case Msg.SellCar: world.SellCar(r.ReadInt32()); break; case Msg.Repair: world.Repair(r.ReadInt32()); break; case Msg.Rename: world.Rename(r.ReadInt32(), r.ReadString()); break; case Msg.Look: p.look = r.ReadInt32(); break; case Msg.Dig: world.DigBy(p, r.ReadSingle(), r.ReadSingle()); break; case Msg.Dump: world.Dump(p, r.ReadInt32()); break; case Msg.Remove: world.Remove(r.ReadInt32()); break; case Msg.Buy: { int u = r.ReadByte(); if (u < (int)Up.Count) world.Buy((Up)u); break; } case Msg.Take: world.Take(p, r.ReadInt32()); break;
                 case Msg.Build: { int k = r.ReadByte(), x = r.ReadInt16(), z = r.ReadInt16(), ro = r.ReadByte(); if (k < (int)BKind.Count) world.Build((BKind)k, x, z, ro & 3); break; }
             }
         }
@@ -57,7 +66,7 @@ namespace SandBarons
             if (conn.Count == 0) return; if (e.k == EvKind.Built && world.byId.TryGetValue(e.a, out var b)) { Begin(Msg.BAdd); World.WriteB(wr, b); SendAllAlways(); } else if (e.k == EvKind.Removed) { Begin(Msg.BDel).Write(e.a); SendAllAlways(); }
             Begin(Msg.Event).Write((byte)e.k); wr.Write(e.a); wr.Write(e.b); wr.Write(e.x); wr.Write(e.y); wr.Write(e.z); SendAllAlways();
         }
-        static int Hash(Building b) { unchecked { int h = b.outCount * 31 + b.fed * 7 + (b.on ? 1 : 0) + b.turn * 131 + (b.fly > 0 ? 77777 : 0); foreach (int s in b.stock) h = h * 33 + s; return h; } }
+        static int Hash(Building b) { unchecked { int h = b.outCount * 31 + b.fed * 7 + (b.on ? 1 : 0) + b.turn * 131 + (b.fly > 0 ? 77777 : 0) + (b.broken ? 991 : 0) + (b.kind == BKind.RocketWorks || b.kind == BKind.LaunchPad ? (int)b.work * 17 : 0); foreach (int s in b.stock) h = h * 33 + s; return h; } }
 
         void HostSend(float dt)
         {
@@ -65,12 +74,13 @@ namespace SandBarons
             var f = world.f; if (conn.Count == 0) { while (f.dirtyQ.Count > 0) f.dirty[f.dirtyQ.Dequeue()] = false; foreach (var b in world.list) b.sent = -1; return; }
             tSend += dt; if (tSend > .066f)
             {
-                tSend = 0; Begin(Msg.Players).Write((byte)world.players.Count); foreach (var p in world.players.Values) { wr.Write((byte)p.id); wr.Write((ushort)p.sand); PutP(p); } SendAll(false);
-                if (world.worms.Count > 0) { Begin(Msg.Worms).Write((byte)Mathf.Min(30, world.worms.Count)); for (int i = 0; i < world.worms.Count && i < 30; i++) { var w = world.worms[i]; wr.Write(w.id); wr.Write((byte)w.st); wr.Write(w.x); wr.Write(w.y); wr.Write(w.z); wr.Write(w.yaw); wr.Write((ushort)w.load); wr.Write(w.dock); } SendAll(false); } else if (wormsSent) { Begin(Msg.Worms).Write((byte)0); SendAll(true); } wormsSent = world.worms.Count > 0;
+                tSend = 0; Begin(Msg.Players).Write((byte)world.players.Count); foreach (var p in world.players.Values) { wr.Write((byte)p.id); wr.Write((ushort)p.sand); wr.Write(p.veh); wr.Write(p.ride); PutP(p); } SendAll(false);
+                if (world.cars.Count > 0 || carsSent) { carsSent = world.cars.Count > 0; Begin(Msg.Cars).Write((byte)world.cars.Count); foreach (var c in world.cars) { World.WriteV(wr, c); wr.Write(c.speed); wr.Write(c.driver); wr.Write(c.blade); } SendAll(!carsSent); }
+                if (world.worms.Count > 0) { Begin(Msg.Worms).Write((byte)Mathf.Min(30, world.worms.Count)); for (int i = 0; i < world.worms.Count && i < 30; i++) { var w = world.worms[i]; wr.Write(w.id); wr.Write((byte)w.st); wr.Write(w.x); wr.Write(w.y); wr.Write(w.z); wr.Write(w.yaw); wr.Write((ushort)w.load); wr.Write(w.dock); wr.Write(w.xp); wr.Write(w.wild); wr.Write((byte)w.rider); wr.Write(w.name); } SendAll(false); } else if (wormsSent) { Begin(Msg.Worms).Write((byte)0); SendAll(true); } wormsSent = world.worms.Count > 0;
                 // sand that moved
                 int left = Mathf.Min(48, f.dirtyQ.Count); while (left > 0) { int n = Mathf.Min(7, left); left -= n; Begin(Msg.Tiles).Write((byte)n); for (int i = 0; i < n; i++) { int t = f.dirtyQ.Dequeue(); f.dirty[t] = false; wr.Write((ushort)t); World.ForTile(t, q => wr.Write(Field.Q(f.h[q]))); } SendAllAlways(); }
             }
-            tStat += dt; if (tStat > .25f) { tStat = 0; Begin(Msg.Stat).Write(world.money); wr.Write(world.earned); wr.Write(world.relics); wr.Write(world.powerMade); wr.Write(world.powerUsed); foreach (int u in world.up) wr.Write((byte)u); foreach (int s in world.sold) wr.Write(s); wr.Write((byte)world.players.Count); foreach (var p in world.players.Values) { wr.Write((byte)p.id); wr.Write(p.name); } SendAll(false); }
+            tStat += dt; if (tStat > .25f) { tStat = 0; Begin(Msg.Stat).Write(world.money); wr.Write(world.earned); wr.Write(world.relics); wr.Write(world.powerMade); wr.Write(world.powerUsed); foreach (int u in world.up) wr.Write((byte)u); foreach (int s in world.sold) wr.Write(s); wr.Write(world.time); wr.Write(world.storm); wr.Write(world.charge); wr.Write(world.rockets); wr.Write((byte)world.ending); wr.Write(world.f.LeftPart); wr.Write((byte)world.players.Count); foreach (var p in world.players.Values) { wr.Write((byte)p.id); wr.Write(p.name); wr.Write(p.look); } SendAll(false); }
             tState += dt; if (tState > .25f) { tState = 0; foreach (var b in world.list) if (b.kind != BKind.Belt) { int h = Hash(b); if (h != b.sent) { b.sent = h; Begin(Msg.BState); World.WriteB(wr, b); SendAll(true); } } }
             if (world.beltTick != lastBelt)
             {
@@ -78,7 +88,7 @@ namespace SandBarons
                 foreach (var b in world.list) { if (b.kind != BKind.Belt) continue; int s = (int)b.slot[0] | (int)b.slot[1] << 4 | (int)b.slot[2] << 8 | (int)b.slot[3] << 12 | b.moved << 16; bool turn = idx >= fullAt && idx < fullAt + 12; idx++; if (s == b.sent && !turn) continue; b.sent = s; wr.Write((ushort)b.id); wr.Write((ushort)s); wr.Write(b.moved); if (++n == 200) { SendAll(false); n = 0; Begin(Msg.Belts); } } if (n > 0) SendAll(false);
             }
         }
-        bool wormsSent; readonly HashSet<int> seen = new HashSet<int>();
+        bool wormsSent, carsSent; int lastVeh, lastRide; readonly HashSet<int> seen = new HashSet<int>();
 
         void FromHost(BinaryReader r)
         {
@@ -91,14 +101,15 @@ namespace SandBarons
             if (!playing) { if (m == Msg.Tiles || m == Msg.BAdd || m == Msg.BDel || m == Msg.Event) { var d = ((MemoryStream)r.BaseStream).ToArray(); early.Add(() => { using var q = new BinaryReader(new MemoryStream(d)); FromHost(q); }); } return; }
             switch (m)
             {
-                case Msg.Stat: world.money = r.ReadInt64(); world.earned = r.ReadInt64(); world.relics = r.ReadInt32(); world.powerMade = r.ReadInt32(); world.powerUsed = r.ReadInt32(); for (int i = 0; i < world.up.Length; i++) world.up[i] = r.ReadByte(); for (int i = 0; i < 5; i++) world.sold[i] = r.ReadInt32(); for (int n = r.ReadByte(); n > 0; n--) { int id = r.ReadByte(); string nm = r.ReadString(); if (world.players.TryGetValue(id, out var q)) q.name = nm; } break;
+                case Msg.Stat: world.money = r.ReadInt64(); world.earned = r.ReadInt64(); world.relics = r.ReadInt32(); world.powerMade = r.ReadInt32(); world.powerUsed = r.ReadInt32(); for (int i = 0; i < world.up.Length; i++) world.up[i] = r.ReadByte(); for (int i = 0; i < world.sold.Length; i++) world.sold[i] = r.ReadInt32(); { float t = r.ReadSingle(); if (Mathf.Abs(t - world.time) > .5f) world.time = t; } world.storm = r.ReadSingle(); world.charge = r.ReadSingle(); world.rockets = r.ReadInt32(); world.ending = r.ReadByte(); world.seen = r.ReadSingle(); for (int n = r.ReadByte(); n > 0; n--) { int id = r.ReadByte(); string nm = r.ReadString(); int lk = r.ReadInt32(); if (world.players.TryGetValue(id, out var q)) { q.name = nm; if (id != myId) q.look = lk; } } break;
+                case Msg.Cars: { int n = r.ReadByte(); seen.Clear(); for (int i = 0; i < n; i++) { var c = World.ReadV(r); c.speed = r.ReadSingle(); c.driver = r.ReadInt32(); c.blade = r.ReadBoolean(); seen.Add(c.id); int q = world.cars.FindIndex(o => o.id == c.id); if (q < 0) world.cars.Add(c); else if (c.driver == myId && Me.veh == c.id) world.cars[q].driver = myId; else world.cars[q] = c; } world.cars.RemoveAll(o => !seen.Contains(o.id)); break; }
                 case Msg.Tiles: { int n = r.ReadByte(); for (int i = 0; i < n; i++) { int t = r.ReadUInt16(); World.ForTile(t, q => world.f.Set(q, Field.UQ(r.ReadUInt16()), false)); } while (world.f.dirtyQ.Count > 0) world.f.dirty[world.f.dirtyQ.Dequeue()] = false; break; }
                 case Msg.BAdd: { var b = World.ReadB(r); if (!world.byId.ContainsKey(b.id)) world.Add(b); break; }
                 case Msg.BDel: if (world.byId.TryGetValue(r.ReadInt32(), out var x)) world.Drop(x); break;
-                case Msg.BState: { var n = World.ReadB(r); if (world.byId.TryGetValue(n.id, out var b)) { b.stock = n.stock; b.outItem = n.outItem; b.outCount = n.outCount; b.on = n.on; b.turn = n.turn; b.fed = n.fed; b.work = n.work; b.fly = n.fly; b.cargo = n.cargo; b.y = n.y; } break; }
+                case Msg.BState: { var n = World.ReadB(r); if (world.byId.TryGetValue(n.id, out var b)) { b.stock = n.stock; b.outItem = n.outItem; b.outCount = n.outCount; b.on = n.on; b.turn = n.turn; b.fed = n.fed; b.work = n.work; b.fly = n.fly; b.cargo = n.cargo; b.y = n.y; b.broken = n.broken; } break; }
                 case Msg.Belts: beltAt = Time.time; foreach (var b in world.list) if (b.kind == BKind.Belt) b.moved = 0; while (r.BaseStream.Position < r.BaseStream.Length) { int id = r.ReadUInt16(), s = r.ReadUInt16(); byte mv = r.ReadByte(); if (world.byId.TryGetValue(id, out var b) && b.slot != null) { for (int i = 0; i < 4; i++) b.slot[i] = (Item)(s >> i * 4 & 15); b.moved = mv; } } break;
-                case Msg.Worms: { int n = r.ReadByte(); seen.Clear(); for (int i = 0; i < n; i++) { int id = r.ReadInt32(); seen.Add(id); var w = world.worms.Find(o => o.id == id); if (w == null) { w = new Worm { id = id }; world.worms.Add(w); } w.st = (WormState)r.ReadByte(); w.x = r.ReadSingle(); w.y = r.ReadSingle(); w.z = r.ReadSingle(); w.yaw = r.ReadSingle(); w.load = r.ReadUInt16(); w.dock = r.ReadInt32(); } world.worms.RemoveAll(o => !seen.Contains(o.id)); break; }
-                case Msg.Players: { int n = r.ReadByte(); seen.Clear(); for (int i = 0; i < n; i++) { int id = r.ReadByte(), sand = r.ReadUInt16(); seen.Add(id); if (!world.players.TryGetValue(id, out var p)) world.players[id] = p = new Player { id = id, name = "Baron " + id }; p.sand = sand; if (id == myId) GetP(r, tmpP); else { GetP(r, p); p.tool = (byte)world.Tool; } } foreach (int id in new List<int>(world.players.Keys)) if (!seen.Contains(id) && id != myId) world.players.Remove(id); break; }
+                case Msg.Worms: { int n = r.ReadByte(); seen.Clear(); for (int i = 0; i < n; i++) { int id = r.ReadInt32(); seen.Add(id); var w = world.worms.Find(o => o.id == id); if (w == null) { w = new Worm { id = id }; world.worms.Add(w); } w.st = (WormState)r.ReadByte(); w.x = r.ReadSingle(); w.y = r.ReadSingle(); w.z = r.ReadSingle(); w.yaw = r.ReadSingle(); w.load = r.ReadUInt16(); w.dock = r.ReadInt32(); w.xp = r.ReadInt32(); w.wild = r.ReadBoolean(); w.rider = r.ReadByte(); w.name = r.ReadString(); } world.worms.RemoveAll(o => !seen.Contains(o.id)); break; }
+                case Msg.Players: { int n = r.ReadByte(); seen.Clear(); for (int i = 0; i < n; i++) { int id = r.ReadByte(), sand = r.ReadUInt16(), veh = r.ReadInt32(), ride = r.ReadInt32(); seen.Add(id); if (!world.players.TryGetValue(id, out var p)) world.players[id] = p = new Player { id = id, name = "Baron " + id }; p.sand = sand; if (id != myId) { p.veh = veh; p.ride = ride; } else { if (veh != lastVeh) { lastVeh = veh; p.veh = veh; } if (ride != lastRide) { lastRide = ride; p.ride = ride; } } if (id == myId) GetP(r, tmpP); else { GetP(r, p); p.tool = (byte)world.Tool; } } foreach (int id in new List<int>(world.players.Keys)) if (!seen.Contains(id) && id != myId) world.players.Remove(id); break; }
                 case Msg.Event: { var e = new Ev { k = (EvKind)r.ReadByte(), a = r.ReadInt32(), b = r.ReadInt32(), x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle() }; OnEvent(e); break; }
             }
         }

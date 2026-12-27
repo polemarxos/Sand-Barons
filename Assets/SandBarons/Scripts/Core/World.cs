@@ -11,40 +11,45 @@ namespace SandBarons
         public int D => (rot & 1) == 0 ? Def.d : Def.w;
         public float CX => x + W * 0.5f; public float CZ => z + D * 0.5f;
         public Item[] slot; public byte moved;                    // belts: 4 slots, moved bits for the drawing
-        public int[] stock = new int[5]; public Item outItem; public int outCount;
-        public float work; public bool on; public int turn, fed;
+        public int[] stock = new int[Rules.Items]; public Item outItem; public int outCount;
+        public float work; public bool on; public int turn, fed, next;
         public float dig;                                         // digger: sand not yet a full load
         public float fly;                                         // drone port: seconds left of the trip
         public int cargo;                                         // drone port: value on board
         public int sent;                                          // last state sent over the network
-        public int Total { get { int n = outCount; for (int i = 0; i < 5; i++) n += stock[i]; return n; } }
+        public bool broken; public int Total { get { int n = outCount; foreach (int s in stock) n += s; return n; } }
     }
 
-    public enum FindKind : byte { Crystal, Crate, Relic }
+    public enum FindKind : byte { Crystal, Crate, Relic, Grain }
     public class Find { public FindKind kind; public float x, z, y; public bool taken; public int value; }
 
-    public enum WormState : byte { Coming, Waiting, Out, Eating, Back, Unloading }
+    public enum WormState : byte { Coming, Waiting, Out, Eating, Back, Unloading, Ridden, Raid, Flee }
     public class Worm
     {
-        public int id, dock; public WormState st; public float x, y, z, yaw, t, tx, tz; public int load; public float phase, digs, frac;
+        public int id, dock; public WormState st; public float x, y, z, yaw, t, tx, tz; public int load; public float phase, digs, frac, hurt, ex, ez; public string name = ""; public int xp, rider, hp = 5; public bool wild;
+        public int Level { get { int l = 1; while (l < Rules.WormXp.Length && xp >= Rules.WormXp[l]) l++; return l; } } public float Size => 1 + .25f * (Level - 1);
     }
 
-    public class Player { public int id; public string name = ""; public float x, y, z, yaw, pitch; public int sand; public float cool; public byte tool, anim; public float digs; }
+    public class Player { public int id; public string name = ""; public float x, y, z, yaw, pitch; public int sand; public float cool; public byte tool, anim; public float digs; public int look, veh, ride; }
+    public class Vehicle { public int id; public VKind kind; public float x, y, z, yaw, speed; public int driver; public bool blade; public float lx, lz; }
+    /// <summary>Old buildings under the sand: solid once dug out.</summary>
+    public struct Prop { public int kind; public float x, z, y, h, r, yaw; }
 
-    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought }
+    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill }
     public struct Ev { public EvKind k; public int a, b; public float x, y, z; }
 
     /// <summary>All the rules. Runs only on the host; the other players get its state over the network. No Unity in here.</summary>
     public class World
     {
-        public const int Version = 1;
+        public const int Version = 2;
         public Field f = new Field();
         public long money = 0, earned; public int[] up = new int[(int)Up.Count]; public int relics;
         public List<Building> list = new List<Building>(); public Dictionary<int, Building> byId = new Dictionary<int, Building>();
         readonly Dictionary<int, Building> at = new Dictionary<int, Building>();
         public List<Find> finds = new List<Find>(); public List<Worm> worms = new List<Worm>(); public Dictionary<int, Player> players = new Dictionary<int, Player>();
         public List<Ev> ev = new List<Ev>();
-        public int powerMade, powerUsed; public float time; public int[] sold = new int[5];
+        public int powerMade, powerUsed; public float time; public int[] sold = new int[Rules.Items]; public List<Vehicle> cars = new List<Vehicle>(); public List<Prop> props = new List<Prop>();
+        public float charge, storm, stormIn = 480, wildIn = 600, night; public float seen = -1; public float LeftShown => seen >= 0 ? seen : f.LeftPart; public int rockets, ending; public float endT; public float Day => (time / Rules.DayLength + .34f) % 1f; public float Sun => Rules.SunUp(Day); public float Store { get { int n = 0; foreach (var b in list) if (b.kind == BKind.Battery) n++; return n * Rules.BatteryStore; } }
         int nextId = 1; float beltT, slowT; readonly Random rng = new Random(5);
         public int beltTick; public float BeltPhase => beltT;
 
@@ -54,27 +59,38 @@ namespace SandBarons
         public static int DZ(int r) => r == 0 ? 1 : r == 2 ? -1 : 0;
         void E(EvKind k, float x = 0, float y = 0, float z = 0, int a = 0, int b = 0) => ev.Add(new Ev { k = k, x = x, y = y, z = z, a = a, b = b });
         public int LicenceLevel { get { int l = 0; while (l + 1 < Rules.Licence.Length && earned >= Rules.Licence[l + 1]) l++; return l; } }
-        public float Deal => (1 + 0.1f * up[(int)Up.Deals]) * (1 + 0.03f * relics);
-        public float PowerRatio => powerUsed <= powerMade ? 1 : powerMade / (float)powerUsed;
+        public float Deal => (1 + 0.1f * up[(int)Up.Deals]) * (1 + 0.03f * relics) * (1 + .05f * rockets);
+        public float PowerRatio => powerUsed <= powerMade || charge > 1 ? 1 : powerMade / (float)powerUsed;
 
         public void New(int seed)
         {
-            f.Generate(seed); MakeFinds(seed);
+            f.Generate(seed); f.Count(true); MakeFinds(seed); MakeProps(); stormIn = 480; wildIn = 600;
             Put(BKind.TradePad, -2, 6, 0);
         }
 
         void MakeFinds(int seed)
         {
             finds.Clear(); var r = new Random(seed * 31 + 7);
-            for (int n = 0; n < 150; n++)
+            bool g2 = f.Gen > 1; for (int n = 0; n < (g2 ? 290 : 150); n++)
             {
                 double a = r.NextDouble() * Math.PI * 2, d = 7 + Math.Sqrt(r.NextDouble()) * 145; if (n < 14) d = 7 + r.NextDouble() * 22;
                 float x = (float)(Math.Cos(a) * d), z = (float)(Math.Sin(a) * d); if (z > 3 && z < 14 && Math.Abs(x) < 5) z = -z;
                 float top = f.Height(x, z), low = f.Rock(x, z);
                 var k = n % 17 == 5 ? FindKind.Relic : n % 3 == 0 ? FindKind.Crate : FindKind.Crystal;
                 float dep = (n < 14 ? 0.12f + 0.4f * (float)r.NextDouble() : 0.25f + 0.65f * (float)r.NextDouble()) * (top - low);
-                int far = 1 + (int)(d / 30);
+                int far = 1 + (int)(d / 30); int reg = g2 ? Field.Region(x, z) : 0; if (reg == 1 && n % 5 != 0) k = FindKind.Crystal; if (reg == 2) { k = n % 8 == 0 ? FindKind.Relic : FindKind.Crate; far++; }
                 finds.Add(new Find { kind = k, x = x, z = z, y = top - dep, value = k == FindKind.Crate ? 40 * far * far : 25 * far * far });
+            }
+        }
+
+        /// <summary>The buried city: the same houses on every PC.</summary>
+        void MakeProps()
+        {
+            props.Clear(); if (f.Gen < 2) return; var r = new Random(f.Seed * 17 + 3);
+            for (int n = 0; n < 400 && props.Count < 34; n++)
+            {
+                float x = -150 + (float)r.NextDouble() * 120, z = 30 + (float)r.NextDouble() * 120; int k = r.Next(10); if (Field.Land(x, z, 1) < .7f) continue; k = k < 6 ? 0 : k < 8 ? 1 : 2; float rad = k == 0 ? 2.7f : k == 1 ? 2.1f : 3.4f; bool ok = true; foreach (var p in props) if (Dist(p.x, p.z, x, z) < p.r + rad + 3.2f) ok = false; if (!ok) continue;
+                props.Add(new Prop { kind = k, x = x, z = z, r = rad, h = k == 0 ? 3.1f : k == 1 ? 7.4f : 4.6f, y = f.Rock(x, z) - .15f, yaw = r.Next(4) * 90 + r.Next(-6, 7) });
             }
         }
 
@@ -93,6 +109,7 @@ namespace SandBarons
             if (LicenceLevel < d.licence) return 1;
             if (pay && money < d.cost) return 2;
             for (int i = 0; i < w; i++) for (int j = 0; j < l; j++) if (At(x + i, z + j) != null) return 3;
+            foreach (var q in props) if (Dist(q.x, q.z, x + w * .5f, z + l * .5f) < q.r + (w + l) * .25f && q.y + q.h > f.Height(q.x, q.z) - .5f) return 3;
             if (!InReach(x + w * .5f, z + l * .5f) || Math.Abs(x) > 154 || Math.Abs(z) > 154) return 4;
             float lo = 99, hi = -99; for (int i = 0; i <= w; i++) for (int j = 0; j <= l; j++) { float v = f.Height(x + i, z + j); lo = Math.Min(lo, v); hi = Math.Max(hi, v); }
             if (hi - lo > (w == 1 ? 0.9f : 1.6f)) return 5;
@@ -151,12 +168,10 @@ namespace SandBarons
                 case BKind.TradePad: return 9999;
                 case BKind.Hopper: case BKind.Silo: return cap - b.Total;
                 case BKind.DronePort: return cap - b.Total;
-                case BKind.Furnace: return i == Item.Sand ? cap - b.stock[1] : 0;
-                case BKind.Sifter: return i == Item.Sand ? cap - b.stock[1] : 0;
-                case BKind.Grower: return i == Item.Sand ? cap / 2 - b.stock[1] : i == Item.Glass ? cap - b.stock[2] : 0;
+                case BKind.LaunchPad: return i == Item.Rocket && b.work <= 0 ? cap - b.fed : 0;
                 case BKind.Thumper: return i == Item.Spice ? cap - b.fed : 0;
                 case BKind.WormDock: return i == Item.Spice ? 40 - b.fed : 0;
-                default: return 0;
+                default: { var q = Rules.Of(b.kind); int need = q == null ? 0 : q.Need(i); return need == 0 ? 0 : Math.Max(need * 3, 6) - b.stock[(int)i]; }
             }
         }
 
@@ -171,9 +186,9 @@ namespace SandBarons
                 t.slot[s] = it; t.moved |= (byte)(1 << s); return true;
             }
             if (t.kind == BKind.Splitter) { if (t.outCount >= 2) return false; if (t.outCount == 1 && t.outItem != it) return false; t.outItem = it; t.outCount++; t.fed = rot; return true; }
-            if (Room(t, it) < 1) return false;
+            if (t.broken || Room(t, it) < 1) return false;
             if (t.kind == BKind.TradePad) { Sell(it, 1, t); return true; }
-            if (t.kind == BKind.Thumper || t.kind == BKind.WormDock) { t.fed++; return true; }
+            if (t.kind == BKind.Thumper || t.kind == BKind.WormDock || t.kind == BKind.LaunchPad) { t.fed++; return true; }
             t.stock[(int)it]++; return true;
         }
 
@@ -199,9 +214,9 @@ namespace SandBarons
                 return;
             }
             OutCell(b, out int x, out int z);
-            if (b.kind == BKind.Hopper || b.kind == BKind.Silo || b.kind == BKind.WormDock)
+            if (b.kind == BKind.Hopper || b.kind == BKind.Silo || b.kind == BKind.WormDock || b.kind == BKind.Digger || b.kind == BKind.Intake)
             {
-                for (int k = 0; k < 4; k++) { int i = 1 + (b.turn + k) % 4; if (b.stock[i] > 0 && Give(x, z, (Item)i, b.rot)) { b.stock[i]--; b.turn = i % 4; return; } }
+                int m = Rules.Items - 1; for (int k = 0; k < m; k++) { int i = 1 + (b.next + k) % m; if (b.stock[i] > 0 && Give(x, z, (Item)i, b.rot)) { b.stock[i]--; b.next = i % m; return; } }
                 return;
             }
             if (b.outCount > 0 && Give(x, z, b.outItem, b.rot)) b.outCount--;
@@ -231,29 +246,46 @@ namespace SandBarons
                 for (int s = last; s > 0; s--)
                     if (b.slot[s] == Item.None && b.slot[s - 1] != Item.None && (b.moved & 1 << s - 1) == 0) { b.slot[s] = b.slot[s - 1]; b.slot[s - 1] = Item.None; b.moved |= (byte)(1 << s); }
             }
-            foreach (var b in list) if (b.Def.output && b.kind != BKind.Belt) PushOut(b);
+            foreach (var b in list) if (b.Def.output && b.kind != BKind.Belt && !b.broken) PushOut(b);
         }
 
         // ---------------- time
         public void Tick(float dt)
         {
-            time += dt; f.Relax(12000);
+            time += dt; f.Relax(12000); Sky(dt); Drive(); Finish(dt);
             foreach (var p in players.Values) p.cool -= dt;
             beltT += dt; while (beltT >= Rules.BeltStep) { beltT -= Rules.BeltStep; StepBelts(); }
-            slowT += dt; if (slowT > 0.5f) { slowT = 0; foreach (var b in list) Settle(b); }
+            slowT += dt; if (slowT > 0.5f) { slowT = 0; f.Count(); foreach (var b in list) Settle(b); }
             powerMade = powerUsed = 0; float pu = 1 + 0.35f * up[(int)Up.Power];
-            foreach (var b in list) { int p = b.Def.power; if (p < 0) powerMade += (int)(-p * pu); else if (b.on || b.kind == BKind.DronePort) powerUsed += p; }
-            float pr = PowerRatio; if (powerMade == 0) pr = 0;
+            float sunk = Math.Min(1, Sun * 1.5f) * (storm > 0 ? .25f : 1), wind = storm > 0 ? 2 : 1; float made = 0;
+            foreach (var b in list) { if (b.broken) continue; int p = b.Def.power; if (p < 0) made += -p * pu * (b.kind == BKind.Solar ? sunk : wind); else if (b.on || b.kind == BKind.DronePort) powerUsed += p; } powerMade = (int)(made + .5f);
+            float pr = PowerRatio, store = Store; if (powerMade == 0 && charge <= 1) pr = 0; charge = Math.Max(0, Math.Min(store, charge + (powerMade - powerUsed) * dt));
             for (int i = 0; i < list.Count; i++) Run(list[i], dt, pr);
-            for (int i = worms.Count - 1; i >= 0; i--) RunWorm(worms[i], dt);
+            Wild(dt); for (int i = worms.Count - 1; i >= 0; i--) RunWorm(worms[i], dt);
         }
 
         void Run(Building b, float dt, float pr)
         {
+            if (b.broken) { b.on = false; return; }
+            var rec = Rules.Of(b.kind); if (rec != null) { Make(b, dt * pr * Rules.Speed(up[(int)rec.up]), rec); return; }
             switch (b.kind)
             {
+                case BKind.Lamp: b.on = Sun < .12f || storm > 0; return;
+                case BKind.Sonic: b.on = true; b.work = pr; return;
+                case BKind.LaunchPad:
+                    if (b.work > 0) { b.on = true; b.work -= dt * pr; if (b.work <= 0) { b.work = 0; b.fed = 0; rockets++; long v = (long)(Rules.RocketPay * Deal); money += v; Earn(v); E(EvKind.Launch, b.CX, b.y, b.CZ, b.id, (int)v); } }
+                    else { b.on = false; if (b.fed >= Rules.RocketParts && pr > 0) b.work = 10; } return;
+                case BKind.MassDriver:
+                {
+                    b.on = false; if (pr <= 0) return; b.work += dt * 160 * pr * Rules.Speed(up[(int)Up.Shop]); int can = Math.Min(40, (int)b.work); if (can < 1) return; b.work = Math.Min(40, b.work - can);
+                    foreach (var o in list) if (o.kind == BKind.WormDock && o.stock[1] > 60 && Dist(o.CX, o.CZ, b.CX, b.CZ) < Rules.DriverReach) { int t = Math.Min(can, o.stock[1] - 60); o.stock[1] -= t; long v = (long)Math.Round(t * 5 * Deal); money += v; Earn(v); sold[1] += t; b.on = true; b.turn = o.id; return; } return;
+                }
+                case BKind.Intake:
+                    b.on = b.Total < b.Def.buffer; if (!b.on) return; b.work += dt * pr; if (b.work < .25f) return; b.work = 0;
+                    { float bx = 0, bz = 0, best = b.y - .05f; for (int k = 0; k < 7; k++) { double a = rng.NextDouble() * 6.283, d = 2.1 + rng.NextDouble() * 1.0; float x = b.CX + (float)(Math.Cos(a) * d), z = b.CZ + (float)(Math.Sin(a) * d), v = f.Height(x, z); if (v > best && v - f.Rock(x, z) > .02f && !Locked(Field.CellX(x), Field.CellX(z))) { best = v; bx = x; bz = z; } } if (bx == 0 && bz == 0) { b.on = false; return; } b.dig += f.Dig(bx, bz, .8f, .14f, Locked) / Rules.UnitVolume; while (b.dig >= Rules.UnitsPerLoad) { b.dig -= Rules.UnitsPerLoad; b.stock[1]++; } }
+                    return;
                 case BKind.Digger:
-                    b.on = b.outCount < b.Def.buffer; if (!b.on) return;
+                    b.on = b.Total < b.Def.buffer; if (!b.on) return;
                     b.work += dt * pr * Rules.Speed(up[(int)Up.Digger]);
                     if (b.work >= 1f)
                     {
@@ -266,27 +298,124 @@ namespace SandBarons
                         if (best <= 0.03f) { b.on = false; b.turn = -1; return; }
                         b.turn = (int)((Math.Atan2(bx - b.CX, bz - b.CZ) * 180 / Math.PI + 360) % 360);
                         b.dig += f.Dig(bx, bz, 0.9f, 5 * Rules.UnitVolume, Locked) / Rules.UnitVolume;
-                        while (b.dig >= Rules.UnitsPerLoad) { b.dig -= Rules.UnitsPerLoad; b.outItem = Item.Sand; b.outCount++; }
+                        while (b.dig >= Rules.UnitsPerLoad) { b.dig -= Rules.UnitsPerLoad; b.stock[(int)Lucky(bx, bz)]++; }
                     }
                     return;
-                case BKind.Furnace: Make(b, dt * pr * Rules.Speed(up[(int)Up.Furnace]), 4.0f, 2, 0, Item.Glass); return;
-                case BKind.Sifter: Make(b, dt * pr * Rules.Speed(up[(int)Up.Sifter]), 10.0f, 5, 0, Item.Spice); return;
-                case BKind.Grower: Make(b, dt * pr * Rules.Speed(up[(int)Up.Grower]), 8.0f, 1, 2, Item.Crystal); return;
                 case BKind.DronePort: RunDrone(b, dt * Math.Max(pr, 0.0f)); return;
                 case BKind.Thumper:
                     b.on = b.fed >= Rules.SpiceToCall; if (!b.on) { b.work = 0; return; }
                     var dock = list.Find(o => o.kind == BKind.WormDock && !worms.Exists(w => w.dock == o.id)); if (dock == null) { b.on = false; return; }
                     b.work += dt * pr; if (b.work < 6) return; b.work = 0; b.fed = 0;
-                    double an = rng.NextDouble() * 6.283; var wo = new Worm { id = nextId++, dock = dock.id, st = WormState.Coming, x = (float)Math.Cos(an) * 150, z = (float)Math.Sin(an) * 150 };
+                    double an = rng.NextDouble() * 6.283; var wo = new Worm { id = nextId++, dock = dock.id, st = WormState.Coming, name = Rules.WormNames[rng.Next(Rules.WormNames.Length)], x = (float)Math.Cos(an) * 150, z = (float)Math.Sin(an) * 150 };
                     wo.tx = b.CX + (float)Math.Cos(an) * 14; wo.tz = b.CZ + (float)Math.Sin(an) * 14; wo.yaw = (float)Math.Atan2(-Math.Cos(an), -Math.Sin(an)); wo.y = f.Height(wo.x, wo.z) - 5; worms.Add(wo); E(EvKind.WormCalled, wo.x, wo.y, wo.z, wo.id); return;
                 case BKind.WormDock: b.on = b.fed > 0; return;
             }
         }
 
-        void Make(Building b, float dt, float secs, int sand, int glass, Item o)
+        void Make(Building b, float dt, Recipe q)
         {
-            bool can = b.stock[1] >= sand && b.stock[2] >= glass && b.outCount < 6; b.on = can; if (!can) return;
-            b.work += dt; if (b.work < secs) return; b.work -= secs; b.stock[1] -= sand; b.stock[2] -= glass; b.outItem = o; b.outCount++;
+            bool can = b.stock[(int)q.a] >= q.na && b.stock[(int)q.b] >= q.nb && b.stock[(int)q.c] >= q.nc && b.outCount < 6; b.on = can; if (!can) return;
+            b.work += dt; if (b.work < q.secs) return; b.work -= q.secs; b.stock[(int)q.a] -= q.na; b.stock[(int)q.b] -= q.nb; b.stock[(int)q.c] -= q.nc; b.outItem = q.o; b.outCount++;
+        }
+        /// <summary>In the far lands a load is sometimes better than sand.</summary>
+        Item Lucky(float x, float z) { if (f.Gen < 2) return Item.Sand; int r = Field.Region(x, z); double k = rng.NextDouble(); return r == 1 && k < .035 ? Item.Crystal : r == 3 && k < .06 ? Item.Spice : r == 4 && k < .11 ? Item.Glass : Item.Sand; }
+
+        // ---------------- weather
+        void Sky(float dt)
+        {
+            if (ending > 0) { if (storm > 0) { storm = 0; E(EvKind.StormEnd); } return; }
+            if (storm > 0)
+            {
+                storm -= dt; if (storm <= 0) { storm = 0; stormIn = 560 + (float)rng.NextDouble() * 420; E(EvKind.StormEnd); return; }
+                for (int k = 0; k < 2; k++)   // the wind only moves sand, it never makes any
+                {
+                    float x = (float)rng.NextDouble() * 296 - 150, z = (float)rng.NextDouble() * 296 - 150; if (f.Height(x, z) - f.Rock(x, z) < .5f || Locked(Field.CellX(x), Field.CellX(z))) continue; float v = f.Dig(x, z, 1.8f, .55f, Locked); f.Spread(x + 5.5f, z + 4.1f, 2f, v);
+                }
+                return;
+            }
+            float b = stormIn; stormIn -= dt; if (b > 25 && stormIn <= 25) E(EvKind.StormWarn); if (stormIn <= 0) { storm = 85; E(EvKind.StormStart); }
+        }
+        public void ForceStorm() { stormIn = .01f; }
+
+        // ---------------- vehicles
+        public bool BuyCar(VKind k, float x, float z, float yaw)
+        {
+            int c = Rules.VCost[(int)k]; int e = LicenceLevel < Rules.VLicence[(int)k] ? 1 : money < c ? 2 : cars.Count >= 8 ? 3 : 0; if (e != 0) { E(EvKind.Denied, 0, 0, 0, e); return false; }
+            money -= c; cars.Add(new Vehicle { id = nextId++, kind = k, x = x, z = z, lx = x, lz = z, y = f.Height(x, z), yaw = yaw }); E(EvKind.Bought, x, f.Height(x, z), z, (int)k); return true;
+        }
+        public void SellCar(int id) { var c = cars.Find(o => o.id == id); if (c == null || c.driver != 0) return; money += Rules.VCost[(int)c.kind] / 2; cars.Remove(c); E(EvKind.Removed, c.x, c.y, c.z, id, -1); }
+        /// <summary>In or out. A free car next to you, or the one you sit in.</summary>
+        public void Board(Player p, int id)
+        {
+            if (p.veh != 0) { var o = cars.Find(q => q.id == p.veh); if (o != null) { o.driver = 0; o.blade = false; } p.veh = 0; return; }
+            var c = cars.Find(q => q.id == id); if (c == null || c.driver != 0 || p.ride != 0 || Dist(p.x, p.z, c.x, c.z) > 6.5f) return; c.driver = p.id; p.veh = id;
+        }
+        public void MoveCar(Player p, float x, float z, float yaw, float speed, bool blade) { var c = cars.Find(o => o.id == p.veh); if (c == null) return; c.x = x; c.z = z; c.yaw = yaw; c.speed = speed; c.blade = blade && c.kind == VKind.Dozer; }
+        void Drive()
+        {
+            foreach (var c in cars)
+            {
+                c.y = f.Height(c.x, c.z); if (c.driver != 0 && !players.ContainsKey(c.driver)) { c.driver = 0; c.blade = false; }
+                float dx = c.x - c.lx, dz = c.z - c.lz, sx = (float)Math.Sin(c.yaw * Math.PI / 180), sz = (float)Math.Cos(c.yaw * Math.PI / 180), ds = Math.Min(dx * sx + dz * sz, 2); if (c.blade) { if (ds < .25f) { if (ds < 0) { c.lx = c.x; c.lz = c.z; } continue; } }
+                c.lx = c.x; c.lz = c.z; if (!c.blade) continue; float px = -sz, pz = sx;
+                for (int k = -1; k <= 1; k++) { float bx = c.x + sx * 2.4f + px * k * 1.2f, bz = c.z + sz * 2.4f + pz * k * 1.2f; float v = f.Dig(bx, bz, 1.0f, ds * .32f, Locked); if (v > 0) f.Spread(bx + sx * 1.9f, bz + sz * 1.9f, 1.0f, v); }
+                E(EvKind.Spill, c.x + sx * 2.8f, c.y, c.z + sz * 2.8f);
+            }
+        }
+
+        // ---------------- riding a worm
+        public void Ride(Player p, int id)
+        {
+            if (p.ride != 0) { var o = worms.Find(q => q.id == p.ride); p.ride = 0; if (o != null) { o.rider = 0; Home(o); } return; }
+            var w = worms.Find(q => q.id == id); if (w == null || w.wild || w.rider != 0 || p.veh != 0 || Dist(p.x, p.z, w.x, w.z) > 14 || w.st == WormState.Unloading || w.st == WormState.Coming) return; w.rider = p.id; p.ride = id; w.st = WormState.Ridden; w.t = 0; w.frac = w.load;
+        }
+        void Home(Worm w) { if (byId.TryGetValue(w.dock, out var d)) Go(w, WormState.Back, d.CX + DX(d.rot + 2 & 3) * 11, d.CZ + DZ(d.rot + 2 & 3) * 11); w.frac = 0; }
+        public void Rename(int id, string n) { var w = worms.Find(q => q.id == id); if (w != null && !string.IsNullOrWhiteSpace(n)) w.name = n.Trim().Length > 16 ? n.Trim().Substring(0, 16) : n.Trim(); }
+        public int Cap(Worm w) => (int)(Rules.WormTripLoads * (1 + 0.35f * up[(int)Up.Worm]) * (float)Math.Pow(1.8, w.Level - 1));
+        void Fed(Worm w, int loads) { int l = w.Level; w.xp += loads; if (w.Level > l) E(EvKind.WormGrew, w.x, w.y, w.z, w.id, w.Level); }
+
+        // ---------------- wild worms
+        void Wild(float dt)
+        {
+            if (LicenceLevel < 3 || ending > 0 || storm > 0 || list.Count < 6) return; wildIn -= dt; if (wildIn > 0) return; wildIn = 700 + (float)rng.NextDouble() * 500; Raid();
+        }
+        public Worm Raid()
+        {
+            Building far = null; float best = -1; foreach (var b in list) if (b.kind != BKind.Belt && b.kind != BKind.TradePad && !b.broken) { float d = Dist(b.CX, b.CZ, 0, 8) * (.6f + (float)rng.NextDouble()); if (d > best) { best = d; far = b; } } if (far == null) return null;
+            float a = (float)Math.Atan2(far.CZ, far.CX), x = (float)Math.Cos(a) * 148, z = (float)Math.Sin(a) * 148; var w = new Worm { id = nextId++, wild = true, dock = far.id, st = WormState.Raid, x = x, z = z, tx = far.CX, tz = far.CZ, xp = 3000, yaw = (float)Math.Atan2(far.CX - x, far.CZ - z) }; w.y = f.Height(x, z) - 5; worms.Add(w); E(EvKind.WildComing, x, w.y, z, w.id, far.id); return w;
+        }
+        void RunWild(Worm w, float dt)
+        {
+            w.t += dt; w.hurt -= dt; bool flee = w.st == WormState.Flee; float g = f.Height(w.x, w.z), speed = flee ? 13 : 8.5f;
+            if (!flee)
+            {
+                foreach (var b in list) if (b.kind == BKind.Sonic && b.on && b.work > .3f && Dist(b.CX, b.CZ, w.x, w.z) < Rules.SonicReach) { Scare(w, 1); return; }
+                if (!byId.TryGetValue(w.dock, out var t) || t.broken) { Scare(w, 0); return; }
+                if (Dist(w.x, w.z, t.CX, t.CZ) < 4) { t.broken = true; t.on = false; t.sent = -1; E(EvKind.Broken, t.CX, t.y, t.CZ, t.id); E(EvKind.WormBurst, t.CX, t.y, t.CZ, w.id); Scare(w, 0); return; }
+            }
+            else if (Math.Abs(w.x) > 152 || Math.Abs(w.z) > 152 || w.t > 40) { worms.Remove(w); return; }
+            Steer(w, w.tx, w.tz, dt, 1.4f); w.x += (float)Math.Sin(w.yaw) * speed * dt; w.z += (float)Math.Cos(w.yaw) * speed * dt; float goal = g - 1.1f + 4.2f * (float)Math.Sin(w.t * 1.3f - 1), py = w.y; w.y += (goal - w.y) * Math.Min(1, dt * 3.5f); if (py < g && w.y >= g) E(EvKind.WormBurst, w.x, g, w.z, w.id);
+        }
+        void Scare(Worm w, int why) { float a = (float)Math.Atan2(w.z, w.x); w.st = WormState.Flee; w.t = 0; w.tx = (float)Math.Cos(a) * 230; w.tz = (float)Math.Sin(a) * 230; E(EvKind.WildGone, w.x, w.y, w.z, w.id, why); }
+        /// <summary>Any tool will do. Five hits and it has had enough.</summary>
+        public bool Hit(Player p)
+        {
+            foreach (var w in worms) if (w.wild && w.st == WormState.Raid && w.hurt <= 0 && Dist(p.x, p.z, w.x, w.z) < 8 && w.y > f.Height(w.x, w.z) - 1.5f) { w.hurt = .45f; w.hp--; E(EvKind.Dug, w.x, w.y, w.z, p.id, 0); if (w.hp <= 0) { long v = (long)(1500 * Deal); money += v; Earn(v); Scare(w, 2); } return true; }
+            return false;
+        }
+        public static int RepairCost(Building b) => Math.Max(5, b.Def.cost * 15 / 100);
+        public bool Repair(int id) { if (!byId.TryGetValue(id, out var b) || !b.broken) return false; int c = RepairCost(b); if (money < c) { E(EvKind.Denied, 0, 0, 0, 2); return false; } money -= c; b.broken = false; b.sent = -1; E(EvKind.Repaired, b.CX, b.y, b.CZ, id); return true; }
+
+        // ---------------- the end: no sand left
+        void Finish(float dt)
+        {
+            if (ending == 0) { if (time > 60 && f.Left > 0 && f.LeftPart < .01f) { ending = 1; endT = 0; E(EvKind.LastWind); } return; }
+            if (ending == 1)
+            {
+                endT += dt; for (int k = 0; k < Field.N * Field.N / 220; k++) { int i = rng.Next(Field.N * Field.N); if (f.h[i] > f.rock[i]) f.Set(i, f.rock[i], false); }
+                if (endT < 14) return; for (int i = 0; i < f.h.Length; i++) if (f.h[i] != f.rock[i]) f.Set(i, f.rock[i], false);
+                float x = 0, z = -6; for (int k = 0; k < 200; k++) { x = (float)rng.NextDouble() * 24 - 12; z = (float)rng.NextDouble() * 24 - 14; if (At((int)Math.Floor(x), (int)Math.Floor(z)) == null) break; } finds.Add(new Find { kind = FindKind.Grain, x = x, z = z, y = f.Rock(x, z) + .02f }); ending = 2; E(EvKind.LastWind, x, f.Rock(x, z), z, 1);
+            }
         }
 
         void RunDrone(Building b, float dt)
@@ -295,7 +424,7 @@ namespace SandBarons
             b.on = false; int n = b.Total; if (n < 30 || dt <= 0) return;
             Building pad = null; float best = 1e9f; foreach (var o in list) if (o.kind == BKind.TradePad) { float d = Dist(o.CX, o.CZ, b.CX, b.CZ); if (d < best) { best = d; pad = o; } }
             if (pad == null) return; int left = 30; b.cargo = 0; b.turn = pad.id;
-            for (int i = 4; i > 0 && left > 0; i--) { int t = Math.Min(left, b.stock[i]); b.stock[i] -= t; left -= t; sold[i] += t; b.cargo += (int)Math.Round(t * Rules.Price((Item)i) * Deal); }
+            for (int i = Rules.Items - 1; i > 0 && left > 0; i--) { int t = Math.Min(left, b.stock[i]); b.stock[i] -= t; left -= t; sold[i] += t; b.cargo += (int)Math.Round(t * Rules.Price((Item)i) * Deal); }
             b.work = 6 + best / 6; b.fly = b.work;
         }
 
@@ -303,7 +432,7 @@ namespace SandBarons
 
         void RunWorm(Worm w, float dt)
         {
-            if (!byId.TryGetValue(w.dock, out var d)) { worms.Remove(w); return; }
+            if (w.wild) { RunWild(w, dt); return; } if (!byId.TryGetValue(w.dock, out var d)) { foreach (var q in players.Values) if (q.ride == w.id) q.ride = 0; worms.Remove(w); return; }
             float ox = d.CX + DX(d.rot + 2 & 3) * 11, oz = d.CZ + DZ(d.rot + 2 & 3) * 11;     // waiting place behind the dock
             w.t += dt; float speed = 0, deep = -1.2f;
             switch (w.st)
@@ -311,28 +440,35 @@ namespace SandBarons
                 case WormState.Coming: speed = 13; deep = -1.0f; if (Dist(w.x, w.z, w.tx, w.tz) < 6) { E(EvKind.WormTamed, w.x, w.y, w.z, w.id); Go(w, WormState.Back, ox, oz); } break;
                 case WormState.Waiting:
                     speed = 0; deep = -2.6f;
-                    if (w.t > 2 && d.fed >= Rules.SpicePerTrip && d.stock[1] < d.Def.buffer - Rules.WormTripLoads) { d.fed -= Rules.SpicePerTrip; PickMeal(d, out float mx, out float mz); Go(w, WormState.Out, mx, mz); }
+                    if (w.t > 2 && d.fed >= Rules.SpicePerTrip && d.stock[1] < 500 && ending == 0) { d.fed -= Rules.SpicePerTrip; PickMeal(d, out float mx, out float mz); Go(w, WormState.Out, mx, mz); }
                     break;
                 case WormState.Out: speed = 11; if (Dist(w.x, w.z, w.tx, w.tz) < 5) { Go(w, WormState.Eating, w.tx, w.tz); w.load = 0; } break;
                 case WormState.Eating:
                     speed = 7; deep = -0.2f; float ang = w.t * 0.7f + w.phase; float R = 9 + 3 * (float)Math.Sin(w.t * 0.31f);
-                    int want = (int)(Rules.WormTripLoads * (1 + 0.35f * up[(int)Up.Worm]));
-                    float gx = w.tx, gz = w.tz; w.y += 0;
-                    Steer(w, gx + (float)Math.Cos(ang) * R, gz + (float)Math.Sin(ang) * R, dt, 2.2f); w.digs += dt;
-                    if (w.digs > 0.1f) { w.digs = 0; w.frac += f.Dig(w.x, w.z, 2.0f, 0.17f, Locked) / Rules.UnitVolume / Rules.UnitsPerLoad; w.load = (int)w.frac; }
+                    int want = Cap(w); float gx = w.tx, gz = w.tz; w.digs += dt; w.hurt -= dt;
+                    if (w.hurt <= 0) { w.hurt = 1.1f; float bs = .12f; w.ex = gx + (float)Math.Cos(ang) * R; w.ez = gz + (float)Math.Sin(ang) * R; if (f.Height(w.ex, w.ez) - f.Rock(w.ex, w.ez) < .4f) for (int k = 0; k < 14; k++) { float x = gx + (float)rng.NextDouble() * 26 - 13, z = gz + (float)rng.NextDouble() * 26 - 13, s = f.Height(x, z) - f.Rock(x, z); if (Math.Abs(x) < 156 && Math.Abs(z) < 156 && s > bs && !Locked(Field.CellX(x), Field.CellX(z))) { bs = s; w.ex = x; w.ez = z; } } }
+                    Steer(w, w.ex, w.ez, dt, 2.2f);
+                    if (w.digs > 0.1f) { w.digs = 0; w.frac += f.Dig(w.x, w.z, 2.0f * w.Size, 0.17f * want / Rules.WormTripLoads, Locked) / Rules.UnitVolume / Rules.UnitsPerLoad; w.load = (int)w.frac; }
                     if (w.load >= want || w.t > 45) { w.load = Math.Min(w.load, want); w.frac = 0; Go(w, WormState.Back, ox, oz); }
                     break;
                 case WormState.Back: speed = 11; if (Dist(w.x, w.z, w.tx, w.tz) < 5) Go(w, w.load > 0 ? WormState.Unloading : WormState.Waiting, ox, oz); break;
+                case WormState.Ridden:
+                {
+                    if (!players.TryGetValue(w.rider, out var p) || p.ride != w.id) { w.rider = 0; Home(w); break; }
+                    speed = 13; deep = .1f; Steer(w, w.x + (float)Math.Sin(p.yaw * Math.PI / 180) * 20, w.z + (float)Math.Cos(p.yaw * Math.PI / 180) * 20, dt, 1.5f); w.tx = w.x; w.tz = w.z; int cap = Cap(w); w.digs += dt;
+                    if (p.anim > 0 && w.digs > .1f && w.load < cap) { w.digs = 0; w.frac += f.Dig(w.x, w.z, 2.2f * w.Size, .45f * cap / Rules.WormTripLoads, Locked) / Rules.UnitVolume / Rules.UnitsPerLoad; w.load = Math.Min(cap, (int)w.frac); } if (w.digs > .1f) w.digs = 0; if (p.anim > 0) deep = -.5f;
+                    float mx2 = Math.Max(Math.Abs(w.x), Math.Abs(w.z)); if (mx2 > 148) { w.yaw += Wrap((float)Math.Atan2(-w.x, -w.z) - w.yaw) * Math.Min(1, dt * 4); } p.x = w.x; p.z = w.z; p.y = Math.Max(w.y, f.Height(w.x, w.z)) + 1.5f * w.Size; break;
+                }
                 case WormState.Unloading:
                     speed = 0; deep = 0.9f; w.digs += dt; if (w.t < 1.5f) break;
-                    while (w.digs > 0.03f && w.load > 0 && d.stock[1] < d.Def.buffer) { w.digs -= 0.03f; w.load--; d.stock[1]++; }
-                    if (w.digs > 0.03f) w.digs = 0; if (w.load <= 0) Go(w, WormState.Waiting, ox, oz); break;
+                    { float step = Math.Min(.012f, 7f / Cap(w)); while (w.digs > step && w.load > 0 && d.stock[1] < d.Def.buffer) { w.digs -= step; w.load--; d.stock[1]++; Fed(w, 1); } }
+                    if (w.digs > 0.012f) w.digs = 0; if (w.load <= 0) Go(w, WormState.Waiting, ox, oz); break;
             }
             if (w.st == WormState.Unloading || w.st == WormState.Waiting) { float want = (float)Math.Atan2(d.CX - w.x, d.CZ - w.z); w.yaw += Wrap(want - w.yaw) * Math.Min(1, dt * 2); }
-            else if (w.st != WormState.Eating) Steer(w, w.tx, w.tz, dt, 1.3f);
+            else if (w.st != WormState.Eating && w.st != WormState.Ridden) Steer(w, w.tx, w.tz, dt, 1.3f);
             w.x += (float)Math.Sin(w.yaw) * speed * dt; w.z += (float)Math.Cos(w.yaw) * speed * dt;
             // it swims like a dolphin: out of the sand and in again
-            float wave = speed > 0 && w.st != WormState.Eating ? 4.6f * (float)Math.Sin(w.t * 1.4f - 2.6f) : 0; if (speed > 0) foreach (var o in list) if (o.W * o.D > 1 && Dist(o.CX, o.CZ, w.x, w.z) < 7.5f) { wave = 0; deep = -4.2f; break; }   // under the machines, never through them
+            float wave = speed > 0 && w.st != WormState.Eating && w.st != WormState.Ridden ? 4.6f * (float)Math.Sin(w.t * 1.4f - 2.6f) : 0; if (speed > 0) if (w.st != WormState.Ridden) foreach (var o in list) if (o.W * o.D > 1 && Dist(o.CX, o.CZ, w.x, w.z) < 7.5f) { wave = 0; deep = -4.2f; break; }   // under the machines, never through them
             float goal = f.Height(w.x, w.z) + deep + wave;
             float py = w.y, g = f.Height(w.x, w.z); w.y += (goal - w.y) * Math.Min(1, dt * 3.5f);
             if (py < g && w.y >= g) E(EvKind.WormBurst, w.x, g, w.z, w.id);
@@ -342,7 +478,10 @@ namespace SandBarons
         static void Go(Worm w, WormState s, float x, float z) { w.st = s; w.t = 0; w.tx = x; w.tz = z; }
         void PickMeal(Building d, out float x, out float z)
         {
-            x = d.CX; z = d.CZ; float best = -1;
+            // by smell: the square with the most sand for its distance, then a good spot in it
+            x = d.CX; z = d.CZ; float best = -1; int bc = -1; float bv = 0;
+            for (int c = 0; c < f.left.Length; c++) { float X = (c % Field.CK + .5f) * 16 - 160, Z = (c / Field.CK + .5f) * 16 - 160, r = Dist(X, Z, d.CX, d.CZ); float v = f.left[c] / (60 + r) * (.6f + .8f * (float)rng.NextDouble()); if (f.left[c] < 3 || v < bv) continue; bool near = false; foreach (var b in list) if (b.kind != BKind.Belt && Dist(b.CX, b.CZ, X, Z) < 14) { near = true; break; } if (!near) { bv = v; bc = c; } }
+            if (bc >= 0) { for (int k = 0; k < 24; k++) { float X = (bc % Field.CK + (float)rng.NextDouble()) * 16 - 160, Z = (bc / Field.CK + (float)rng.NextDouble()) * 16 - 160, s = f.Height(X, Z) - f.Rock(X, Z); if (s > best && Math.Abs(X) < 152 && Math.Abs(Z) < 152) { best = s; x = X; z = Z; } } if (best > 0) return; } best = -1;
             for (int k = 0; k < 40; k++)
             {
                 double a = rng.NextDouble() * 6.283, r = 25 + rng.NextDouble() * 60; float X = d.CX + (float)(Math.Cos(a) * r), Z = d.CZ + (float)(Math.Sin(a) * r);
@@ -357,7 +496,7 @@ namespace SandBarons
         public int Tool => up[(int)Up.Tool];
         public bool DigBy(Player p, float x, float z)
         {
-            if (p.cool > 0.05f || Dist(p.x, p.z, x, z) > 4.6f) return false;
+            if (p.cool > 0.05f) return false; if (Hit(p)) { p.cool = .3f; return true; } if (Dist(p.x, p.z, x, z) > 4.6f || p.veh != 0 || p.ride != 0) return false;
             int room = Pack - p.sand; if (room <= 0) { return false; }
             p.cool = Rules.ToolTime[Tool]; float got = f.Dig(x, z, Rules.ToolRadius[Tool], Math.Min(room, Rules.ToolScoop[Tool]) * Rules.UnitVolume, Locked);
             p.digs += got / Rules.UnitVolume; int n = (int)(p.digs + 0.02f); if (n < 1) return got > 0; p.digs = Math.Max(0, p.digs - n); p.sand += n; E(EvKind.Dug, x, f.Height(x, z), z, p.id, n); return true;
@@ -372,7 +511,7 @@ namespace SandBarons
                 int n = p.sand; long v = (long)Math.Max(1, Math.Round(n * Rules.Price(Item.Sand) / (float)Rules.UnitsPerLoad * Deal)); money += v; Earn(v); sold[1] += n / 10; p.sand = 0;
                 E(EvKind.Sold, b.CX, b.y, b.CZ, p.id, (int)v); return n;
             }
-            if (b.kind != BKind.Hopper && b.kind != BKind.Silo && b.kind != BKind.Furnace && b.kind != BKind.Sifter) return 0;
+            if (b.broken || b.kind != BKind.Hopper && b.kind != BKind.Silo && b.kind != BKind.Furnace && b.kind != BKind.Sifter) return 0;
             int l = Math.Min(p.sand / Rules.UnitsPerLoad, Room(b, Item.Sand)); if (l < 1) return 0;
             b.stock[1] += l; p.sand -= l * Rules.UnitsPerLoad; E(EvKind.Dumped, b.CX, b.y, b.CZ, p.id, l * Rules.UnitsPerLoad); return l;
         }
@@ -381,7 +520,7 @@ namespace SandBarons
         public bool Take(Player p, int i)
         {
             if (i < 0 || i >= finds.Count) return false; var q = finds[i]; if (!Exposed(q) || Dist(p.x, p.z, q.x, q.z) > 4) return false;
-            q.taken = true; if (q.kind == FindKind.Relic) relics++; else { long v = (long)(q.value * Deal); money += v; Earn(v); }
+            q.taken = true; if (q.kind == FindKind.Grain) { ending = 3; E(EvKind.Found, q.x, q.y, q.z, i, 3); E(EvKind.End); return true; } if (q.kind == FindKind.Relic) relics++; else { long v = (long)(q.value * Deal); money += v; Earn(v); }
             E(EvKind.Found, q.x, q.y, q.z, i, (int)q.kind); return true;
         }
 
@@ -394,12 +533,13 @@ namespace SandBarons
         // ---------------- save file and joining players: the same bytes
         public void Write(BinaryWriter o)
         {
-            o.Write(Version); o.Write(f.Seed); o.Write(money); o.Write(earned); o.Write(relics); o.Write(time); o.Write(nextId); foreach (int u in up) o.Write((byte)u); foreach (int s in sold) o.Write(s);
-            o.Write(finds.Count); foreach (var q in finds) o.Write(q.taken);
+            o.Write(Version); o.Write(f.Seed); o.Write(money); o.Write(earned); o.Write(relics); o.Write(time); o.Write(nextId); foreach (int u in up) o.Write((byte)u); foreach (int s in sold) o.Write(s); o.Write((byte)f.Gen); o.Write(charge); o.Write(storm); o.Write(stormIn); o.Write(wildIn); o.Write(rockets); o.Write((byte)ending); o.Write(endT);
+            o.Write((byte)cars.Count); foreach (var c in cars) WriteV(o, c);
+            o.Write(finds.Count); foreach (var q in finds) o.Write(q.taken); var gr = finds.Find(q => q.kind == FindKind.Grain); o.Write(gr != null); if (gr != null) { o.Write(gr.x); o.Write(gr.y); o.Write(gr.z); }
             o.Write(list.Count); foreach (var b in list) WriteB(o, b);
-            o.Write(worms.Count); foreach (var w in worms) { o.Write(w.id); o.Write(w.dock); o.Write((byte)w.st); o.Write(w.x); o.Write(w.y); o.Write(w.z); o.Write(w.yaw); o.Write(w.t); o.Write(w.tx); o.Write(w.tz); o.Write(w.load); }
+            o.Write(worms.Count); foreach (var w in worms) { o.Write(w.name); o.Write(w.xp); o.Write(w.wild); o.Write(w.hp); o.Write(w.id); o.Write(w.dock); o.Write((byte)w.st); o.Write(w.x); o.Write(w.y); o.Write(w.z); o.Write(w.yaw); o.Write(w.t); o.Write(w.tx); o.Write(w.tz); o.Write(w.load); }
             // only the tiles that differ from the untouched desert
-            var g = new Field(); g.Generate(f.Seed); int cnt = 0; long pos = 0; var ms = new MemoryStream(); var mo = new BinaryWriter(ms);
+            var g = new Field(); g.Generate(f.Seed, f.Gen); int cnt = 0; long pos = 0; var ms = new MemoryStream(); var mo = new BinaryWriter(ms);
             for (int t = 0; t < Field.Tiles * Field.Tiles; t++)
             {
                 bool diff = false; ForTile(t, i => { if (f.h[i] != g.h[i]) diff = true; }); if (!diff) continue;
@@ -414,25 +554,30 @@ namespace SandBarons
         }
         public static void WriteB(BinaryWriter o, Building b)
         {
-            o.Write(b.id); o.Write((byte)b.kind); o.Write((short)b.x); o.Write((short)b.z); o.Write((byte)b.rot); o.Write(b.y); if (b.kind == BKind.Belt) foreach (var s in b.slot) o.Write((byte)s);
+            o.Write(b.id); o.Write((byte)b.kind); o.Write((short)b.x); o.Write((short)b.z); o.Write((byte)b.rot); o.Write(b.y); o.Write(b.broken); if (b.kind == BKind.Belt) foreach (var s in b.slot) o.Write((byte)s);
             else { foreach (int s in b.stock) o.Write((ushort)s); o.Write((byte)b.outItem); o.Write((ushort)b.outCount); o.Write(b.work); o.Write(b.on); o.Write(b.turn); o.Write((ushort)b.fed); o.Write(b.fly); o.Write(b.cargo); }
         }
-        public static Building ReadB(BinaryReader r)
+        public static void WriteV(BinaryWriter o, Vehicle c) { o.Write(c.id); o.Write((byte)c.kind); o.Write(c.x); o.Write(c.y); o.Write(c.z); o.Write(c.yaw); }
+        public static Vehicle ReadV(BinaryReader r) { var c = new Vehicle { id = r.ReadInt32(), kind = (VKind)r.ReadByte(), x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle() }; c.lx = c.x; c.lz = c.z; return c; }
+        public static Building ReadB(BinaryReader r, int ver = Version)
         {
-            var b = new Building { id = r.ReadInt32(), kind = (BKind)r.ReadByte(), x = r.ReadInt16(), z = r.ReadInt16(), rot = r.ReadByte(), y = r.ReadSingle(), sent = -1 };
+            var b = new Building { id = r.ReadInt32(), kind = (BKind)r.ReadByte(), x = r.ReadInt16(), z = r.ReadInt16(), rot = r.ReadByte(), y = r.ReadSingle(), sent = -1 }; if (ver > 1) b.broken = r.ReadBoolean();
             if (b.kind == BKind.Belt) { b.slot = new Item[Rules.BeltSlots]; for (int i = 0; i < 4; i++) b.slot[i] = (Item)r.ReadByte(); }
-            else { for (int i = 0; i < 5; i++) b.stock[i] = r.ReadUInt16(); b.outItem = (Item)r.ReadByte(); b.outCount = r.ReadUInt16(); b.work = r.ReadSingle(); b.on = r.ReadBoolean(); b.turn = r.ReadInt32(); b.fed = r.ReadUInt16(); b.fly = r.ReadSingle(); b.cargo = r.ReadInt32(); }
+            else { for (int i = 0; i < (ver > 1 ? Rules.Items : 5); i++) b.stock[i] = r.ReadUInt16(); b.outItem = (Item)r.ReadByte(); b.outCount = r.ReadUInt16(); b.work = r.ReadSingle(); b.on = r.ReadBoolean(); b.turn = r.ReadInt32(); b.fed = r.ReadUInt16(); b.fly = r.ReadSingle(); b.cargo = r.ReadInt32(); if (ver == 1 && b.kind == BKind.Digger) { b.stock[1] += b.outCount; b.outCount = 0; } }
             return b;
         }
         public bool Read(BinaryReader r)
         {
-            if (r.ReadInt32() != Version) return false; f.Generate(r.ReadInt32()); MakeFinds(f.Seed); money = r.ReadInt64(); earned = r.ReadInt64(); relics = r.ReadInt32(); time = r.ReadSingle(); int nid = r.ReadInt32();
-            for (int i = 0; i < up.Length; i++) up[i] = r.ReadByte(); for (int i = 0; i < 5; i++) sold[i] = r.ReadInt32();
+            int ver = r.ReadInt32(); if (ver < 1 || ver > Version) return false; int seed = r.ReadInt32(); money = r.ReadInt64(); earned = r.ReadInt64(); relics = r.ReadInt32(); time = r.ReadSingle(); int nid = r.ReadInt32();
+            for (int i = 0; i < (ver > 1 ? up.Length : 10); i++) up[i] = r.ReadByte(); for (int i = 0; i < (ver > 1 ? Rules.Items : 5); i++) sold[i] = r.ReadInt32(); int gen = 1;
+            if (ver > 1) { gen = r.ReadByte(); charge = r.ReadSingle(); storm = r.ReadSingle(); stormIn = r.ReadSingle(); wildIn = r.ReadSingle(); rockets = r.ReadInt32(); ending = r.ReadByte(); endT = r.ReadSingle(); for (int k = r.ReadByte(); k > 0; k--) cars.Add(ReadV(r)); }
+            f.Generate(seed, gen); MakeFinds(seed); MakeProps();
             int n = r.ReadInt32(); for (int i = 0; i < n; i++) { bool t = r.ReadBoolean(); if (i < finds.Count) finds[i].taken = t; }
-            n = r.ReadInt32(); for (int i = 0; i < n; i++) Add(ReadB(r));
-            n = r.ReadInt32(); for (int i = 0; i < n; i++) worms.Add(new Worm { id = r.ReadInt32(), dock = r.ReadInt32(), st = (WormState)r.ReadByte(), x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle(), t = r.ReadSingle(), tx = r.ReadSingle(), tz = r.ReadSingle(), load = r.ReadInt32() });
+            if (ver > 1 && r.ReadBoolean()) finds.Add(new Find { kind = FindKind.Grain, x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle(), taken = ending == 3 });
+            n = r.ReadInt32(); for (int i = 0; i < n; i++) Add(ReadB(r, ver));
+            n = r.ReadInt32(); for (int i = 0; i < n; i++) worms.Add(new Worm { name = ver > 1 ? r.ReadString() : Rules.WormNames[i % Rules.WormNames.Length], xp = ver > 1 ? r.ReadInt32() : 0, wild = ver > 1 && r.ReadBoolean(), hp = ver > 1 ? r.ReadInt32() : 5, id = r.ReadInt32(), dock = r.ReadInt32(), st = (WormState)r.ReadByte(), x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle(), t = r.ReadSingle(), tx = r.ReadSingle(), tz = r.ReadSingle(), load = r.ReadInt32() });
             n = r.ReadInt32(); for (int k = 0; k < n; k++) { int t = r.ReadUInt16(); ForTile(t, i => f.h[i] = Field.UQ(r.ReadUInt16())); }
-            nextId = Math.Max(nextId, nid); return true;
+            foreach (var w in worms) if (w.st == WormState.Ridden) Home(w); f.Count(true); nextId = Math.Max(nextId, nid); return true;
         }
     }
 }

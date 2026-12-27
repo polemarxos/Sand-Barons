@@ -1,0 +1,83 @@
+using System.Collections.Generic; using UnityEngine; using UnityEngine.Rendering;
+namespace SandBarons
+{
+    /// <summary>What a player can choose for the suit. Packed in one number: suit colour, trim colour, hat.</summary>
+    public static class Looks
+    {
+        public static readonly Color[] Trim = { H(0xE08A1E), H(0xC22F27), H(0x2F7FD0), H(0x3E9E4B), H(0x8A4BC2), H(0xE7C93A), H(0x2B2E33), H(0xF06FA8) }, Suit = { H(0xD2C5AC), H(0xF1EFEA), H(0x4A4F57), H(0x6E7F5A), H(0x9C5B3C), H(0x3F5C7A) };
+        public static readonly string[] HatEn = { "None", "Crown", "Cowboy", "Antenna", "Top hat" }, HatEl = { "Τίποτα", "Κορώνα", "Καουμπόικο", "Κεραία", "Ημίψηλο" };
+        static Color H(int h) => new Color((h >> 16) / 255f, (h >> 8 & 255) / 255f, (h & 255) / 255f);
+        public static int Pack(int trim, int suit, int hat) => trim | suit << 4 | hat << 8; public static int T(int l) => (l & 15) % Trim.Length; public static int S(int l) => (l >> 4 & 15) % Suit.Length; public static int Hat(int l) => (l >> 8 & 15) % HatEn.Length;
+        public static void Wear(Model suit, int l, int layer = 0)
+        {
+            suit.Dye("paint", Trim[T(l)]); suit.Dye("cloth", Suit[S(l)]); var head = suit.P("head"); for (int i = head.childCount - 1; i >= 0; i--) if (head.GetChild(i).name.StartsWith("hat")) Object.DestroyImmediate(head.GetChild(i).gameObject);
+            int h = Hat(l); if (h > 0) { var m = Model.Make("hat" + h, head, null, true, layer); m.transform.localPosition = new Vector3(0, h == 2 ? .285f : .335f, -.01f); m.transform.localRotation = Quaternion.Euler(-4, 0, h == 1 ? 6 : 0); m.transform.localScale = Vector3.one * (h == 2 ? 1.08f : 1); }
+        }
+    }
+
+    public partial class Views
+    {
+        class CarView { public Model m; public float roll, steer, lastYaw; public Vector3 pos; public Light lamp; public GameObject driver; public Quaternion rot; public int look = -1; }
+        readonly Dictionary<int, CarView> cars = new Dictionary<int, CarView>(); readonly List<Light> lights = new List<Light>(); readonly List<BView> lampAt = new List<BView>(); float lampT;
+        public static Quaternion Lie(Field f, float x, float z, float yaw, float len, float wid)
+        {
+            float s = Mathf.Sin(yaw * Mathf.Deg2Rad), c = Mathf.Cos(yaw * Mathf.Deg2Rad); float fr = f.Height(x + s * len, z + c * len), ba = f.Height(x - s * len, z - c * len), ri = f.Height(x + c * wid, z - s * wid), le = f.Height(x - c * wid, z + s * wid);
+            return Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(-Mathf.Atan2(fr - ba, 2 * len) * Mathf.Rad2Deg, 0, Mathf.Atan2(ri - le, 2 * wid) * Mathf.Rad2Deg);
+        }
+        void Cars(float dt, int me)
+        {
+            gone.Clear(); foreach (var k in cars.Keys) if (!w.cars.Exists(c => c.id == k)) gone.Add(k); foreach (int k in gone) { Destroy(cars[k].m.gameObject); if (cars[k].driver) Destroy(cars[k].driver); cars.Remove(k); }
+            foreach (var c in w.cars)
+            {
+                if (!cars.TryGetValue(c.id, out var v)) { v = new CarView { m = Model.Make(c.kind == VKind.Buggy ? "buggy" : "dozer", transform), pos = new Vector3(c.x, w.f.Height(c.x, c.z), c.z), lastYaw = c.yaw, rot = Quaternion.Euler(0, c.yaw, 0) }; v.lamp = Spot(v.m.transform, new Vector3(0, c.kind == VKind.Buggy ? 1.2f : 2.4f, c.kind == VKind.Buggy ? 1.9f : .4f), 8, 38, 72, 2.6f); cars[c.id] = v; }
+                bool mine = c.driver == me && me != 0, buggy = c.kind == VKind.Buggy; var to = new Vector3(c.x, 0, c.z); to.y = (w.f.Height(c.x + .4f, c.z) + w.f.Height(c.x - .4f, c.z) + w.f.Height(c.x, c.z + .4f) + w.f.Height(c.x, c.z - .4f)) / 4; var old = v.pos; v.pos = mine || (to - v.pos).sqrMagnitude > 60 ? new Vector3(to.x, Mathf.Lerp(v.pos.y, to.y, dt * 14), to.z) : Vector3.Lerp(v.pos, to, dt * 11);
+                float yaw = mine ? c.yaw : Mathf.LerpAngle(v.lastYaw, c.yaw, dt * 10), turn = Mathf.DeltaAngle(v.lastYaw, yaw) / Mathf.Max(dt, 1e-3f); v.lastYaw = yaw; v.rot = Quaternion.Slerp(v.rot, Lie(w.f, v.pos.x, v.pos.z, yaw, buggy ? 1.2f : 1.3f, 1f), dt * 9); v.m.transform.SetPositionAndRotation(v.pos, v.rot);
+                float sp = Vector3.Dot(v.pos - old, Quaternion.Euler(0, yaw, 0) * Vector3.forward) / Mathf.Max(dt, 1e-3f); v.lamp.enabled = c.driver != 0 && Env.Dark;
+                if (buggy) { v.roll += sp * dt / .46f * Mathf.Rad2Deg; v.steer = Mathf.Lerp(v.steer, Mathf.Clamp(turn / Mathf.Max(4, Mathf.Abs(sp)) * 4 * Mathf.Sign(sp + .01f), -28, 28), dt * 8); for (int i = 0; i < 4; i++) v.m.P("w" + i).localRotation = Quaternion.Euler(0, i < 2 ? v.steer : 0, 0) * Quaternion.Euler(v.roll, 0, 0); if (Mathf.Abs(sp) > 4 && Random.value < dt * Mathf.Abs(sp) * 1.6f) dust.Puff(v.pos - v.rot * new Vector3(Random.value < .5f ? 1 : -1, -.1f, 1.4f), .9f, 1, .7f); }
+                else { var b = v.m.P("blade"); b.localRotation = Quaternion.RotateTowards(b.localRotation, Quaternion.Euler(c.blade ? 7 : -9, 0, 0), dt * 40); if (c.blade && Mathf.Abs(sp) > .5f && Random.value < dt * 12) dust.Puff(v.pos + v.rot * new Vector3(Random.Range(-1.6f, 1.6f), .3f, 3), .7f, 1, .6f); if (c.driver != 0 && Random.value < dt * 4) dust.Smoke(v.pos + v.rot * new Vector3(.35f, 2.5f, 1)); }
+                Player d = null; if (c.driver != 0) w.players.TryGetValue(c.driver, out d);
+                if (d != null && !v.driver || d != null && v.look != d.look) { if (v.driver) Destroy(v.driver); v.look = d.look; var s = Model.Make("suit", v.m.transform); Looks.Wear(s, d.look); foreach (var a in new[] { ("fore", "arm"), ("shin", "leg") }) foreach (var q in new[] { "L", "R" }) s.P(a.Item1 + q).SetParent(s.P(a.Item2 + q), true); s.transform.localPosition = buggy ? new Vector3(-.3f, -.06f, -.32f) : new Vector3(0, .62f, -.55f); foreach (var q in new[] { "L", "R" }) { s.P("leg" + q).localRotation = Quaternion.Euler(-82, 0, 0); s.P("shin" + q).localRotation = Quaternion.Euler(62, 0, 0); s.P("arm" + q).localRotation = Quaternion.Euler(-52, 0, 0); s.P("fore" + q).localRotation = Quaternion.Euler(-28, 0, 0); } v.driver = s.gameObject; }
+                if (d == null && v.driver) { Destroy(v.driver); v.driver = null; }
+            }
+        }
+        public Transform CarAt(int id) => cars.TryGetValue(id, out var v) ? v.m.transform : null;
+        public static Light Spot(Transform p, Vector3 at, float down, float range, float angle, float power) { var l = new GameObject("lamp").AddComponent<Light>(); l.transform.SetParent(p, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(down, 0, 0); l.type = LightType.Spot; l.range = range; l.spotAngle = angle; l.innerSpotAngle = angle * .4f; l.intensity = power; l.color = new Color(1, .93f, .80f); l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; return l; }
+
+        /// <summary>Only the nearest few flood lights are real lights.</summary>
+        void Lamps(Vector3 cam, float dt)
+        {
+            lampT -= dt; if (lampT > 0) return; lampT = .5f; lampAt.Clear(); foreach (var v in b.Values) if (v.b.on && (v.b.kind == BKind.Lamp || Env.Dark && v.b.kind == BKind.Furnace)) lampAt.Add(v); lampAt.Sort((x, y) => (x.m.transform.position - cam).sqrMagnitude.CompareTo((y.m.transform.position - cam).sqrMagnitude));
+            int max = PostFx.quality == 0 ? 3 : 7; while (lights.Count < max) { var l = new GameObject("flood").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; lights.Add(l); }
+            for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count && w.PowerRatio > .2f; lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, 1, 1.7f)); lights[i].range = la ? 19 : 8; lights[i].intensity = la ? 2.3f : 1.7f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .42f, .14f); }
+        }
+
+        void More(BView v, float dt)
+        {
+            var o = v.b; var m = v.m; if (o.broken) { if (Random.value < dt * 7) dust.Smoke(m.transform.position + Vector3.up * 1.2f + Random.insideUnitSphere * .6f); m.transform.rotation = Quaternion.Euler(5, o.rot * 90, -7); return; }
+            switch (o.kind)
+            {
+                case BKind.Battery: m.P("gauge").localScale = new Vector3(1, Mathf.Max(.02f, w.Store > 0 ? w.charge / w.Store : 0), 1); break;
+                case BKind.Lamp: if (v.lampOn != (o.on ? 1 : 0)) { v.lampOn = o.on ? 1 : 0; foreach (var r in m.GetComponentsInChildren<MeshRenderer>()) if (r.name == "floodlamp") r.enabled = o.on; } break;
+                case BKind.Sonic: { var t = m.P("rings"); float k = 1 + .10f * Mathf.Sin(Time.time * 7) * v.pow; t.localScale = new Vector3(k, 1, k); break; }
+                case BKind.Polisher: m.P("disc").Rotate(0, dt * 260 * v.pow, 0); m.P("pads").Rotate(0, -dt * 80 * v.pow, 0); break;
+                case BKind.RocketWorks: { var c = m.P("crane"); c.localPosition = new Vector3(0, 3.8f, Mathf.Sin(v.spin * .6f) * 1.1f); m.P("piece").localScale = new Vector3(1, o.on ? Mathf.Clamp(.15f + o.work / 20f, .15f, 1) : .15f, 1); break; }
+                case BKind.MassDriver: { var g = m.P("gun"); if (w.byId.TryGetValue(o.turn, out _)) g.Rotate(0, Mathf.Sin(Time.time * .3f) * dt * 4, 0); if (v.pow > .3f && (v.shot -= dt) < 0) { v.shot = .55f; var d = g.rotation * new Vector3(0, .81f, .58f); dust.Shot(g.position + g.rotation * new Vector3(0, 5.9f, 3.0f), d); } g.localPosition = new Vector3(0, .7f - Mathf.Max(0, v.shot - .42f) * 1.2f, 0); break; }
+                case BKind.LaunchPad:
+                {
+                    if (!v.extra) { v.extra = Model.Make("rocket", transform); v.extra.transform.SetPositionAndRotation(m.transform.position + Vector3.up * .45f, m.transform.rotation); } var r = v.extra.transform; if (v.fly > 0) { v.fly += dt; float h = v.fly * v.fly * 4.5f; r.position = m.transform.position + Vector3.up * (.45f + h) + new Vector3(h * h * .0006f, 0, 0); if (h < 900) for (int i = 0; i < 3; i++) dust.Flame(r.position + Vector3.up * .5f, h < 25); if (v.fly > 17) v.fly = 0; }
+                    else { r.position = m.transform.position + Vector3.up * .45f; float k = o.fed / (float)Rules.RocketParts; r.localScale = new Vector3(1, Mathf.Max(.001f, k), 1); v.extra.gameObject.SetActive(k > .01f); if (o.on && Random.value < dt * 20) dust.Smoke(m.transform.position + Vector3.up); } break;
+                }
+            }
+        }
+        public void Launch(int id) { if (b.TryGetValue(id, out var v)) { v.fly = .01f; if (v.extra) { v.extra.gameObject.SetActive(true); v.extra.transform.localScale = Vector3.one; } for (int i = 0; i < 14; i++) dust.Puff(v.m.transform.position + new Vector3(Random.Range(-4, 4), .5f, Random.Range(-4, 4)), 4.5f, 4, 1.2f); } }
+
+        void Lands(System.Random r)
+        {
+            foreach (var p in w.props) { var m = Model.Make(p.kind == 0 ? "city_house" : p.kind == 1 ? "city_tower" : "city_dome", transform); m.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0)); scenery.Add(m.gameObject); }
+            if (w.f.Gen < 2) return; for (int i = 0, n = 0; i < 900 && n < 62; i++)
+            {
+                float x = (float)r.NextDouble() * 300 - 150, z = (float)r.NextDouble() * 300 - 150; bool c = Field.Land(x, z, 0) > .55f, g = Field.Land(x, z, 3) > .6f; if (!c && !g) continue; n++; var m = Model.Make(c ? "spire" : "fulgurite", transform); float k = c ? .55f + 1.1f * (float)r.NextDouble() : 1f + 1.6f * (float)r.NextDouble(); m.transform.SetPositionAndRotation(new Vector3(x, (c ? w.f.Rock(x, z) : w.f.Height(x, z) - .15f), z), Quaternion.Euler(r.Next(-12, 12), r.Next(360), r.Next(-12, 12))); m.transform.localScale = Vector3.one * k; scenery.Add(m.gameObject);
+            }
+        }
+    }
+}
