@@ -5,11 +5,11 @@ namespace SandBarons
     public class PlayerCtl : MonoBehaviour
     {
         public Camera cam; public Vector3 pos; public float yaw, pitch; float vy, bob, coolT, swing, footT; bool grounded; public Vector3 vel;
-        public BKind? ghost; public VKind? car; public int rot, lookCar, lookWorm; public bool lampOn = true; Light lamp; float cSpeed, cYaw; Vector3 camAt; bool camSet; Model carGhost; public bool removing; float removeHold; Model gm; BKind gk; bool gOk; readonly List<Model> line = new List<Model>(); Vector2Int? dragFrom;
+        public BKind? ghost; public VKind? car; public int rot, lookCar, lookWorm; public bool lampOn = true; Light lamp; float cSpeed, cYaw; Vector3 camAt; bool camSet; Model carGhost; public bool removing; float removeHold; Vector2Int? dragFrom;
         Model tool; int toolN = -1; public Building look; public int lookFind = -1; public Vector3 digAt; public bool canDig; public int err; GameObject ring; public static float Sens = 1.8f; public float RemoveHold => removeHold; public float TestSwing; public GameObject ToolView => tool ? tool.gameObject : null;
         Game G => Game.I; World W => G.world;
         public void Spawn(int id) { pos = new Vector3(-3 + id * 1.6f, 0, 1.5f); pos.y = Floor(pos.x, pos.z, 99); yaw = 12; pitch = 6; vel = Vector3.zero; vy = 0; Cancel(); }
-        public void Cancel() { ghost = null; car = null; if (carGhost) Destroy(carGhost.gameObject); carGhost = null; removing = false; dragFrom = null; if (gm) Destroy(gm.gameObject); gm = null; foreach (var m in line) if (m) Destroy(m.gameObject); line.Clear(); }
+        public void Cancel() { ghost = null; car = null; if (carGhost) Destroy(carGhost.gameObject); carGhost = null; removing = false; dragFrom = null; testTo = null; byHand = false; DragCount = 0; into = null; holo.Clear(); }
 
         static bool Inside(Building b, float x, float z, float r) { float k = b.kind == BKind.Turbine || b.kind == BKind.Solar ? .5f : 0; return x > b.x + k - r && x < b.x + b.W - k + r && z > b.z + k - r && z < b.z + b.D - k + r; }
         /// <summary>The highest thing to stand on at a spot, not above "head".</summary>
@@ -87,7 +87,7 @@ namespace SandBarons
             coolT -= dt; G.Me.anim = 0; bool lmb = Input.GetMouseButton(0);
             if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Q)) { Cancel(); return; }
             if (Input.GetKeyDown(KeyCode.X)) { bool r = !removing; Cancel(); removing = r; }
-            if (Input.GetKeyDown(KeyCode.R)) rot = (rot + (Key(KeyCode.LeftShift) ? 3 : 1)) & 3; float wh = Input.mouseScrollDelta.y; if (ghost != null && wh != 0) rot = (rot + (wh > 0 ? 1 : 3)) & 3;
+            if (Input.GetKeyDown(KeyCode.R)) Turn(Key(KeyCode.LeftShift) ? 3 : 1); float wh = Input.mouseScrollDelta.y; if (ghost != null && wh != 0) Turn(wh > 0 ? 1 : 3);
             if (ghost != null) { Ghost(); return; } if (car != null) { CarGhost(); return; }
             if (removing) { removeHold = (look != null || lookCar != 0) && lmb ? removeHold + dt : 0; if (removeHold > .45f) { removeHold = 0; if (lookCar != 0) G.AskSellCar(lookCar); else G.AskRemove(look.id); } return; }
             if (Input.GetKeyDown(KeyCode.N)) { var q = look != null && look.kind == BKind.WormDock ? W.worms.Find(v => v.dock == look.id && !v.wild) : W.worms.Find(v => v.id == lookWorm); if (q != null) G.hud.NameWorm(q); }
@@ -95,7 +95,7 @@ namespace SandBarons
             if (lmb) foreach (var q in W.worms) if (q.wild && q.st == WormState.Raid && (new Vector2(q.x - pos.x, q.z - pos.z)).magnitude < 8) { G.Me.anim = 1; if (coolT <= 0) { coolT = .45f; swing = 1; G.AskDig(pos.x, pos.z); G.sfx.Play("thump", 1); } return; }
             if (lmb && canDig && lookFind < 0)
             {
-                G.Me.anim = 1; if (coolT <= 0) { coolT = Rules.ToolTime[W.Tool]; if (G.Me.sand >= W.Pack) { G.hud.Full(); coolT = .5f; } else { swing = 1; G.AskDig(digAt.x, digAt.z); if (W.Tool >= 3) G.sfx.Vacuum(); else G.sfx.Play(W.Tool == 0 ? "spoon" : "dig", .8f); G.views.Puff(digAt, .1f + .08f * W.Tool, W.Tool >= 3 ? 2 : 1 + W.Tool, .5f); } }
+                G.Me.anim = 1; if (coolT <= 0) { coolT = Rules.ToolTime[W.Tool]; if (G.Me.sand >= W.Pack) { G.hud.Full(); coolT = .5f; } else { swing = 1; G.AskDig(digAt.x, digAt.z); if (W.Tool >= 3) { G.sfx.Vacuum(); G.views.Puff(digAt, .1f + .08f * W.Tool, 2, .5f); } else bite = true; } }
             }
         }
 
@@ -105,36 +105,35 @@ namespace SandBarons
         }
         void Ghost()
         {
-            var k = ghost.Value; var d = Rules.Def(k); int w = (rot & 1) == 0 ? d.w : d.d, l = (rot & 1) == 0 ? d.d : d.w; var p = aimEnd; int x = Mathf.RoundToInt(p.x - w * .5f), z = Mathf.RoundToInt(p.z - l * .5f); if (w == 1) { x = Mathf.FloorToInt(p.x); z = Mathf.FloorToInt(p.z); }
-            if (k == BKind.Belt && (dragFrom != null || Input.GetMouseButtonDown(0))) { Drag(x, z); return; }
-            err = W.Check(k, x, z, rot); if (gm == null || gk != k || gOk != (err == 0)) { if (gm) Destroy(gm.gameObject); gm = Model.Make(k.ToString().ToLower(), null, Mats.Ghost(err == 0)); gk = k; gOk = err == 0; Arrow(gm.transform, d); }
-            float y = W.f.Height(x + w * .5f, z + l * .5f); var t = new Building { kind = k, x = x, z = z, rot = rot, y = y }; Views.Pose(W, t, gm.transform); if (Input.GetMouseButtonDown(0)) { if (err == 0) G.AskBuild(k, x, z, rot); else G.hud.Deny(err); }
+            var k = ghost.Value; var d = Rules.Def(k); int w = (rot & 1) == 0 ? d.w : d.d, l = (rot & 1) == 0 ? d.d : d.w; var p = aimEnd; int x = Mathf.RoundToInt(p.x - w * .5f), z = Mathf.RoundToInt(p.z - l * .5f); if (w == 1 && l == 1) { x = Mathf.FloorToInt(p.x); z = Mathf.FloorToInt(p.z); } if (testTo != null) { x = testTo.Value.x; z = testTo.Value.y; }
+            if (k == BKind.Belt) { Belts(x, z); return; }
+            var tu = G.tutor; if (tu != null && tu.Snap(k, ref x, ref z)) { } err = W.Check(k, x, z, rot); var t = new Building { kind = k, x = x, z = z, rot = rot, y = W.f.Height(x + w * .5f, z + l * .5f) }; into = t.Def.output && k != BKind.Splitter ? W.Leads(t) : null; holo.Machine(W, t, err == 0 ? 0 : 1); if (Input.GetMouseButtonDown(0) && !AutoTest.Running) { if (err == 0) G.AskBuild(k, x, z, rot); else G.hud.Deny(err); }
         }
-        static Mesh arrow; void Arrow(Transform p, BDef d)
+        readonly Holo holo = new Holo(); bool flip, byHand; Vector2Int handAt; public Building into; public List<PlanCell> plan;
+        /// <summary>Belts: press at the start, drag, let go. R swaps the corner while dragging. Lines start at a machine's exit and end in what they reach.</summary>
+        void Belts(int x, int z)
         {
-            if (!d.output) return; if (!arrow) { arrow = new Mesh { vertices = new[] { new Vector3(-.28f, 0, 0), new Vector3(.28f, 0, 0), new Vector3(0, 0, .6f) }, triangles = new[] { 0, 2, 1, 0, 1, 2 } }; arrow.normals = new[] { Vector3.up, Vector3.up, Vector3.up }; }
-            var g = new GameObject("arrow"); g.transform.SetParent(p, false); g.transform.localPosition = new Vector3(0, .62f, d.d * .5f - (d.w == 1 ? .4f : -.1f)); g.AddComponent<MeshFilter>().sharedMesh = arrow; g.AddComponent<MeshRenderer>().sharedMaterial = Mats.Ghost(true);
+            if (Input.GetMouseButtonDown(0) && !AutoTest.Running) { dragFrom = new Vector2Int(x, z); flip = false; } var a = dragFrom ?? new Vector2Int(x, z); if (byHand && handAt != a) byHand = false; var here = W.At(a.x, a.y); int r = byHand || here != null && here.kind == BKind.Belt ? rot : W.Suggest(a.x, a.y, rot); if (!byHand && a.x == x && a.y == z) shown = r;
+            plan = W.Plan(a.x, a.y, x, z, r, flip, out into); holo.Line(W, plan, false); DragCount = 0; err = 0; foreach (var c in plan) { if (!c.old) DragCount++; if (c.err != 0 && err == 0) err = c.err; }
+            if (dragFrom != null && !Input.GetMouseButton(0) && !AutoTest.Running) { LayPlan(); dragFrom = null; byHand = false; }
         }
-        /// <summary>Belts: press at the start, drag, let go. The line goes along the longer side first, then turns.</summary>
-        void Drag(int x, int z)
-        {
-            if (dragFrom == null) { dragFrom = new Vector2Int(x, z); if (gm) Destroy(gm.gameObject); gm = null; } var a = dragFrom.Value; var cells = Path(a, new Vector2Int(x, z), rot); foreach (var m in line) if (m) Destroy(m.gameObject); line.Clear(); long left = W.money; bool all = true;
-            foreach (var c in cells) { int e = W.Check(BKind.Belt, c.x, c.y, c.z, false); if (left < Rules.Def(BKind.Belt).cost) e = 2; left -= Rules.Def(BKind.Belt).cost; var m = Model.Make("belt", null, Mats.Ghost(e == 0)); Arrow(m.transform, Rules.Def(BKind.Belt)); Views.Pose(W, new Building { kind = BKind.Belt, x = c.x, z = c.y, rot = c.z, y = 0 }, m.transform); line.Add(m); if (e != 0) { all = false; err = e; } } if (all) err = 0; DragCount = cells.Count;
-            if (!Input.GetMouseButton(0)) { foreach (var c in cells) if (W.Check(BKind.Belt, c.x, c.y, c.z) == 0) G.AskBuild(BKind.Belt, c.x, c.y, c.z); if (!all) G.hud.Deny(err); rot = cells[cells.Count - 1].z; foreach (var m in line) if (m) Destroy(m.gameObject); line.Clear(); dragFrom = null; DragCount = 0; }
-        }
+        int shown; public void LayPlan() { if (plan == null) return; foreach (var c in plan) { if (c.err != 0) { G.hud.Deny(c.err); break; } G.AskBuild(BKind.Belt, c.x, c.z, c.rot); rot = c.rot; } holo.Clear(); }
+        /// <summary>For the self-test: shows a line without a mouse.</summary>
+        public void TestPlan(int ax, int az, int bx, int bz) { ghost = BKind.Belt; dragFrom = new Vector2Int(ax, az); testTo = new Vector2Int(bx, bz); } Vector2Int? testTo;
+        void Turn(int by) { if (ghost == BKind.Belt) { if (dragFrom != null) { flip = !flip; return; } if (!byHand) { var p = aimEnd; handAt = new Vector2Int(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z)); var o = W.At(handAt.x, handAt.y); rot = o != null && o.kind == BKind.Belt ? o.rot : shown; byHand = true; } } rot = (rot + by) & 3; }
         public int DragCount;
-        public static List<Vector3Int> Path(Vector2Int a, Vector2Int b, int rot)
-        {
-            var l = new List<Vector3Int>(); int dx = Mathf.Clamp(b.x - a.x, -40, 40), dz = Mathf.Clamp(b.y - a.y, -40, 40); if (dx == 0 && dz == 0) { l.Add(new Vector3Int(a.x, a.y, rot)); return l; } bool xf = Mathf.Abs(dx) >= Mathf.Abs(dz); int rx = dx > 0 ? 1 : 3, rz = dz > 0 ? 0 : 2; var p = a;
-            int n1 = Mathf.Abs(xf ? dx : dz), n2 = Mathf.Abs(xf ? dz : dx), r1 = xf ? rx : rz, r2 = xf ? rz : rx; for (int i = 0; i < n1; i++) { l.Add(new Vector3Int(p.x, p.y, r1)); p += new Vector2Int(World.DX(r1), World.DZ(r1)); } for (int i = 0; i < n2; i++) { l.Add(new Vector3Int(p.x, p.y, r2)); p += new Vector2Int(World.DX(r2), World.DZ(r2)); } l.Add(new Vector3Int(p.x, p.y, n2 > 0 ? r2 : r1)); return l;
-        }
 
-        static readonly Vector3[] HoldPos = { new Vector3(.17f, -.15f, .36f), new Vector3(.20f, -.17f, .40f), new Vector3(.24f, -.24f, .34f), new Vector3(.22f, -.25f, .42f), new Vector3(.24f, -.26f, .42f) }; static readonly Vector3[] HoldRot = { new Vector3(-8, -38, 12), new Vector3(-4, -30, 10), new Vector3(8, -16, 8), new Vector3(1, -4, 0), new Vector3(1, -4, 0) };
+        static readonly Vector3[] HoldPos = { new Vector3(.150f, -.150f, .33f), new Vector3(.165f, -.165f, .34f), new Vector3(.200f, -.255f, .30f), new Vector3(.170f, -.205f, .34f), new Vector3(.170f, -.205f, .34f) }; static readonly Vector3[] HoldRot = { new Vector3(-10, -32, 0), new Vector3(-6, -26, 6), new Vector3(3, -20, 0), new Vector3(-2, -5, 0), new Vector3(-2, -5, 0) };
+        bool bite; float raise = 1, swayX, swayY; int lookN = -1;
         void Hold(float dt)
         {
-            int n = W.Tool; if (toolN != n) { if (tool) Destroy(tool.gameObject); tool = Model.Make("tool" + n, cam.transform, null, false); toolN = n; } bool hide = ghost != null || car != null || removing; tool.gameObject.SetActive(!hide && !G.hud.cinematic); swing = Mathf.Max(0, swing - dt / Mathf.Max(.12f, Rules.ToolTime[n] * .9f));
-            if (TestSwing > 0) swing = TestSwing; float s = Mathf.Sin((1 - swing) * Mathf.PI), sp = Mathf.Clamp01(vel.magnitude / 4); if (swing <= 0) s = 0; var p = HoldPos[n] + new Vector3(Mathf.Sin(bob) * .009f * sp, Mathf.Abs(Mathf.Cos(bob)) * -.009f * sp + Mathf.Sin(Time.time * 1.3f) * .002f, 0); var r = HoldRot[n];
-            if (n < 3) { p += new Vector3(-.05f, -.06f - n * .02f, .13f + n * .04f) * s; r += new Vector3(26 * s - 34 * Mathf.Clamp01(.55f - swing) * (swing > 0 ? 1 : 0), 0, 0); } else p += Random.insideUnitSphere * .002f * (swing > 0 ? 1 : 0) + Vector3.back * .012f * (swing > 0 ? 1 : 0); tool.transform.localPosition = p; tool.transform.localRotation = Quaternion.Euler(r);
+            int n = W.Tool; if (toolN != n || lookN != G.myLook) { if (tool) Destroy(tool.gameObject); tool = Model.Make("tool" + n, cam.transform, null, false); tool.Dye("cloth", Looks.Suit[Looks.S(G.myLook)]); tool.Dye("cuff", Looks.Trim[Looks.T(G.myLook)]); if (toolN != n) raise = 1; toolN = n; lookN = G.myLook; } bool hide = ghost != null || car != null || removing;
+            raise = Mathf.MoveTowards(raise, hide ? 1 : 0, dt * 5); tool.gameObject.SetActive(raise < .99f && !G.hud.cinematic); swing = Mathf.Max(0, swing - dt / Mathf.Max(.12f, Rules.ToolTime[n] * .96f)); if (TestSwing > 0) swing = 1 - TestSwing;
+            float u = swing > 0 ? 1 - swing : 0, sp = Mathf.Clamp01(vel.magnitude / 5), run = Mathf.Clamp01(vel.magnitude / 5 - 1); Swing.At(n, u, out var p, out var r, out bool load); if (bite && u >= Swing.Bite) { bite = false; G.sfx.Play(n == 0 ? "spoon" : "dig", .8f); G.views.Puff(digAt, .1f + .08f * n, 1 + n, .5f); }
+            var ld = tool.P("load"); if (n < 3) ld.gameObject.SetActive(load); else { float f = G.Me.sand / (float)W.Pack; ld.gameObject.SetActive(f > .01f); ld.localScale = new Vector3(1, Mathf.Max(.02f, f), 1); if (swing > 0 && canDig) G.views.Suck(digAt, tool.transform.TransformPoint(new Vector3(0, .07f, .62f))); }
+            swayX = Mathf.Lerp(swayX, Mathf.Clamp(Mathf.DeltaAngle(yaw, oldYaw) * .35f, -5, 5), dt * 9); swayY = Mathf.Lerp(swayY, Mathf.Clamp((pitch - oldPitch) * .35f, -5, 5), dt * 9); oldYaw = yaw; oldPitch = pitch;
+            float e = raise * raise * (3 - 2 * raise); tool.transform.localPosition = HoldPos[n] + p + new Vector3(Mathf.Sin(bob) * .010f * sp - run * .02f, Mathf.Abs(Mathf.Cos(bob)) * -.011f * sp + Mathf.Sin(Time.time * 1.3f) * .002f - e * .32f - run * .02f, -run * .03f); tool.transform.localRotation = Quaternion.Euler(HoldRot[n] + r + new Vector3(swayY + e * 35 + run * 6, swayX - run * 8, swayX * .8f + Mathf.Sin(bob) * 1.2f * sp));
         }
+        float oldYaw, oldPitch;
     }
 }

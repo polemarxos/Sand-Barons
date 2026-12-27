@@ -53,7 +53,7 @@ namespace SandBarons
         public static readonly BDef[] B =
         {
             D(BKind.Belt, "Conveyor belt", "Ιμάντας", "Moves loads in the direction of the arrow.", "Μεταφέρει φορτία προς τη φορά του βέλους.", 1,1, 4, 1, 0, 0, true),
-            D(BKind.Splitter, "Splitter", "Διαχωριστής", "Shares what comes in between front, left and right.", "Μοιράζει ό,τι έρχεται μπροστά, αριστερά και δεξιά.", 1,1, 40, 2, 0, 2, true),
+            D(BKind.Splitter, "Splitter", "Διαχωριστής", "Put it on a belt: it shares what comes between front, left and right.", "Βάλ' τον πάνω σε ιμάντα: μοιράζει ό,τι έρχεται μπροστά, αριστερά και δεξιά.", 1,1, 40, 2, 0, 2, true),
             D(BKind.TradePad, "Trade pad", "Πίστα εμπορίου", "Buys everything that reaches it.", "Αγοράζει ό,τι φτάσει πάνω της.", 5,5, 1200, 2, 0, 0, false),
             D(BKind.Hopper, "Hopper", "Χοάνη", "Empty your pack in it. It feeds a belt.", "Αδειάζεις μέσα το σακίδιό σου και τροφοδοτεί έναν ιμάντα.", 2,2, 60, 1, 0, 60, true),
             D(BKind.Digger, "Auto digger", "Αυτόματος εκσκαφέας", "Digs the sand around it, 8 m reach.", "Σκάβει μόνος του την άμμο γύρω του, ως 8 μ.", 3,3, 320, 1, 3, 8, true),

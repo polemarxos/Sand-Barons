@@ -10,7 +10,7 @@ namespace SandBarons
         public int W => (rot & 1) == 0 ? Def.w : Def.d;
         public int D => (rot & 1) == 0 ? Def.d : Def.w;
         public float CX => x + W * 0.5f; public float CZ => z + D * 0.5f;
-        public Item[] slot; public byte moved;                    // belts: 4 slots, moved bits for the drawing
+        public Item[] slot; public byte moved; public int bend;                    // belts: 4 slots, moved bits for the drawing
         public int[] stock = new int[Rules.Items]; public Item outItem; public int outCount;
         public float work; public bool on; public int turn, fed, next;
         public float dig;                                         // digger: sand not yet a full load
@@ -35,11 +35,11 @@ namespace SandBarons
     /// <summary>Old buildings under the sand: solid once dug out.</summary>
     public struct Prop { public int kind; public float x, z, y, h, r, yaw; }
 
-    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill }
+    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill, Turned }
     public struct Ev { public EvKind k; public int a, b; public float x, y, z; }
 
     /// <summary>All the rules. Runs only on the host; the other players get its state over the network. No Unity in here.</summary>
-    public class World
+    public partial class World
     {
         public const int Version = 2;
         public Field f = new Field();
@@ -106,9 +106,9 @@ namespace SandBarons
         public int Check(BKind k, int x, int z, int rot, bool pay = true)
         {
             var d = Rules.Def(k); int w = (rot & 1) == 0 ? d.w : d.d, l = (rot & 1) == 0 ? d.d : d.w;
-            if (LicenceLevel < d.licence) return 1;
+            if (LicenceLevel < d.licence) return 1; if (k == BKind.Belt && At(x, z) is Building o && o.kind == BKind.Belt) return 0;   // turns the one that is there
             if (pay && money < d.cost) return 2;
-            for (int i = 0; i < w; i++) for (int j = 0; j < l; j++) if (At(x + i, z + j) != null) return 3;
+            for (int i = 0; i < w; i++) for (int j = 0; j < l; j++) { var o3 = At(x + i, z + j); if (o3 != null && !(k == BKind.Splitter && o3.kind == BKind.Belt)) return 3; }
             foreach (var q in props) if (Dist(q.x, q.z, x + w * .5f, z + l * .5f) < q.r + (w + l) * .25f && q.y + q.h > f.Height(q.x, q.z) - .5f) return 3;
             if (!InReach(x + w * .5f, z + l * .5f) || Math.Abs(x) > 154 || Math.Abs(z) > 154) return 4;
             float lo = 99, hi = -99; for (int i = 0; i <= w; i++) for (int j = 0; j <= l; j++) { float v = f.Height(x + i, z + j); lo = Math.Min(lo, v); hi = Math.Max(hi, v); }
@@ -120,6 +120,8 @@ namespace SandBarons
         public int Build(BKind k, int x, int z, int rot)
         {
             int e = Check(k, x, z, rot); if (e != 0) { E(EvKind.Denied, x, 0, z, e); return e; }
+            if (k == BKind.Belt && At(x, z) is Building o) { if (o.rot != (rot & 3)) { o.rot = rot & 3; o.sent = -1; beltOrder = null; layout++; E(EvKind.Turned, o.CX, o.y, o.CZ, o.id); } return 0; }
+            if (k == BKind.Splitter && At(x, z) is Building under) Remove(under.id);   // it takes the place of the belt
             money -= Rules.Def(k).cost; var b = Put(k, x, z, rot); E(EvKind.Built, b.CX, b.y, b.CZ, b.id, (int)k); return 0;
         }
 
@@ -133,12 +135,12 @@ namespace SandBarons
         {
             list.Add(b); byId[b.id] = b; if (b.id >= nextId) nextId = b.id + 1;
             for (int i = 0; i < b.W; i++) for (int j = 0; j < b.D; j++) at[Key(b.x + i, b.z + j)] = b;
-            beltOrder = null;
+            beltOrder = null; layout++;
         }
         public void Drop(Building b)
         {
             list.Remove(b); byId.Remove(b.id); for (int i = 0; i < b.W; i++) for (int j = 0; j < b.D; j++) at.Remove(Key(b.x + i, b.z + j));
-            beltOrder = null;
+            beltOrder = null; layout++;
         }
         public bool Remove(int id)
         {
@@ -182,8 +184,8 @@ namespace SandBarons
             if (t.kind == BKind.Belt)
             {
                 if (((t.rot + 2) & 3) == rot) return false;                    // head on
-                int s = t.rot == rot ? 0 : 1; if (t.slot[s] != Item.None) return false;
-                t.slot[s] = it; t.moved |= (byte)(1 << s); return true;
+                bool join = t.rot != rot && t.bend == 0; int s = join ? 1 : 0; if (t.slot[s] != Item.None) return false;   // a corner takes loads at its start, a straight belt from the side a little further on
+                t.slot[s] = it; t.moved |= (byte)(1 << s); if (join) t.moved |= (byte)(rot == ((t.rot + 1) & 3) ? 16 : 32); return true;
             }
             if (t.kind == BKind.Splitter) { if (t.outCount >= 2) return false; if (t.outCount == 1 && t.outItem != it) return false; t.outItem = it; t.outCount++; t.fed = rot; return true; }
             if (t.broken || Room(t, it) < 1) return false;
@@ -236,6 +238,7 @@ namespace SandBarons
                     for (var c = b; c != null && c.kind == BKind.Belt && seen.Add(c); c = At(c.x + DX(c.rot), c.z + DZ(c.rot))) path.Add(c);
                     path.Reverse(); beltOrder.AddRange(path);
                 }
+                foreach (var b in beltOrder) { Inputs(b, At, out _, out _, out _, out b.bend); }
                 // a branch found later must still come after what it feeds: feeders of already listed belts are appended, so this holds
             }
             foreach (var b in beltOrder) b.moved = 0;

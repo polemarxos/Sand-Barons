@@ -2,14 +2,14 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 namespace SandBarons
 {
     public static class L { public static bool El; public static string T(string en, string el) => El ? el : en; }
-    public static class Proto { public const int Version = 2; }
+    public static class Proto { public const int Version = 3; }
     enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look }
 
     /// <summary>Boot, menu state, single player and online play. The host runs the rules; the others show what it sends.</summary>
     public partial class Game : MonoBehaviour
     {
         public static Game I; public World world; public Views views; public Ground ground; public Env env; public PlayerCtl ctl; public Hud hud; public Sfx sfx; public Camera cam; public bool playing, paused; public int myId = 1; public string myName = "Baron"; public int myLook = 0;
-        public ITransport net; public bool IsHost => net == null || net.IsHost; public bool InMenu => !playing; public Player Me => world != null && world.players.TryGetValue(myId, out var p) ? p : null; public string status = ""; float acc, saveT; int slot;
+        public ITransport net; public bool IsHost => net == null || net.IsHost; public bool InMenu => !playing; public Player Me => world != null && world.players.TryGetValue(myId, out var p) ? p : null; public string status = ""; float acc, saveT; int slot; public Tutorial tutor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { if (I) return; var g = new GameObject("Game"); DontDestroyOnLoad(g); g.AddComponent<Game>(); }
@@ -36,7 +36,10 @@ namespace SandBarons
             slot = s; var w = new World(); bool ok = false; if (!fresh && HasSave(s)) { try { using var f = File.OpenRead(SavePath(s)); using var z = new DeflateStream(f, CompressionMode.Decompress); using var r = new BinaryReader(z); ok = w.Read(r); } catch (Exception e) { Debug.LogWarning("save: " + e.Message); try { File.Copy(SavePath(s), SavePath(s) + ".bad", true); } catch { } } }
             if (!ok) { w = new World(); w.New(UnityEngine.Random.Range(1, 100000)); } net = t; myId = 1; Open(w);
         }
-        void Open(World w) { w.players.Clear(); w.players[myId] = new Player { id = myId, name = myName, look = myLook }; Show(w); playing = true; paused = false; ctl.Spawn(myId); saveT = 0; hud.Begin(); }
+        /// <summary>For the self-test: back into a world that is already there.</summary>
+        public void Resume(World w) { Show(w); playing = true; ctl.Spawn(myId); hud.Begin(); }
+        public void Lesson() { net = null; myId = 1; slot = -1; Open(Tutorial.Desert()); tutor = new Tutorial(); ctl.pos = new Vector3(-9, world.f.Height(-9, 6), 6); ctl.yaw = 315; ctl.pitch = 8; }
+        void Open(World w) { tutor?.End(); tutor = null; w.players.Clear(); w.players[myId] = new Player { id = myId, name = myName, look = myLook }; Show(w); playing = true; paused = false; ctl.Spawn(myId); saveT = 0; hud.Begin(); }
         public void HostSteam(int s, bool fresh) { SteamService.CreateLobby(Rules.MaxPlayers); Play(s, fresh, SteamTransport.Host()); }
         public void HostLan(int s, bool fresh) { try { Play(s, fresh, UdpTransport.Host(UdpTransport.DefaultPort)); } catch (Exception e) { status = e.Message; } }
         public void Join(ITransport t) { net = t; joining = true; status = L.T("Connecting...", "Σύνδεση..."); inbox.SetLength(0); }
@@ -45,7 +48,7 @@ namespace SandBarons
         {
             if (!IsHost || world == null || slot < 0 || AutoTest.Running) return; try { string p = SavePath(slot); using (var f = File.Create(p + ".new")) using (var z = new DeflateStream(f, System.IO.Compression.CompressionLevel.Fastest)) using (var o = new BinaryWriter(z)) world.Write(o); if (File.Exists(p)) File.Delete(p); File.Move(p + ".new", p); } catch (Exception e) { Debug.LogWarning("save: " + e.Message); }
         }
-        public void Leave(string why = "") { if (playing) Save(); CloseNet(); SteamService.LeaveLobby(); joining = false; playing = false; paused = false; status = why; ctl.Cancel(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; Backdrop(); }
+        public void Leave(string why = "") { tutor?.End(); tutor = null; if (playing) Save(); CloseNet(); SteamService.LeaveLobby(); joining = false; playing = false; paused = false; status = why; ctl.Cancel(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; Backdrop(); }
         void OnApplicationQuit() { if (playing) Save(); CloseNet(); SteamService.Shutdown(); }
 
         void Update()
@@ -54,15 +57,15 @@ namespace SandBarons
             if (IsHost) { bool stop = paused && net == null; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / Rules.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
             else views.beltFrac = Mathf.Clamp01((Time.time - beltAt) / Rules.BeltStep);
             if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) world.time += dt; Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
-            env.Tick(world, dt); ground.Tick(cam.transform.position); views.Tick(dt, cam.transform.position, playing ? myId : 0); sfx.Tick(world, cam.transform.position); if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); }
+            env.Tick(world, dt); ground.Tick(cam.transform.position); tutor?.Tick(dt); views.Tick(dt, cam.transform.position, playing ? myId : 0); sfx.Tick(world, cam.transform.position); if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); }
         }
 
-        public void OnEvent(Ev e)
+        float builtT; public void OnEvent(Ev e)
         {
             var p = new Vector3(e.x, e.y, e.z); switch (e.k)
             {
                 case EvKind.Sold: sfx.At("cash", p, .8f); if (e.a == myId) hud.Pop("+$" + Hud.N(e.b), 0); break; case EvKind.Dumped: sfx.At("pour", p, 1); break;
-                case EvKind.Built: sfx.At("build", p, .9f); views.Puff(p, 1.2f, 6, .4f); break; case EvKind.Removed: sfx.At("remove", p, .9f); views.Puff(p, 1.2f, 8, .5f); break;
+                case EvKind.Built: { bool small = e.b == (int)BKind.Belt; if (!small || Time.time - builtT > .05f) sfx.At("build", p, small ? .6f : .9f); builtT = Time.time; views.Puff(p, small ? .6f : 1.2f, small ? 2 : 6, .4f); break; } case EvKind.Turned: sfx.At("click", p, .7f); break; case EvKind.Removed: sfx.At("remove", p, .9f); views.Puff(p, 1.2f, 8, .5f); break;
                 case EvKind.Found: { if (!IsHost) world.finds[e.a].taken = true; sfx.At("find", p, 1); int v = world.finds[e.a].value; if (e.b == 3) break; hud.Pop(e.b == 2 ? L.T("Relic found: everything sells 3% higher", "Βρέθηκε κειμήλιο: όλα πουλιούνται 3% ακριβότερα") : (e.b == 1 ? L.T("Buried crate", "Θαμμένο κιβώτιο") : L.T("Desert crystal", "Κρύσταλλος της ερήμου")) + "  +$" + Hud.N((long)(v * world.Deal)), 1); break; }
                 case EvKind.Upgraded: sfx.Play("up", .9f); hud.Pop(L.T(Rules.UpEn[e.a], Rules.UpEl[e.a]) + (e.a == 0 ? ": " + L.T(Rules.ToolEn[e.b], Rules.ToolEl[e.b]) : "  " + (e.b + (e.a == 1 ? 1 : 0))), 1); break;
                 case EvKind.Licence: sfx.Play("rank", 1); hud.Rank(e.a); break; case EvKind.WormCalled: sfx.Play("rumble", 1); hud.Pop(L.T("Something big is coming through the sand...", "Κάτι μεγάλο έρχεται μέσα από την άμμο..."), 2); break;

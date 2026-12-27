@@ -17,17 +17,17 @@ Shader "SB/Machine"
         #pragma target 3.5
         #include "SB.cginc"
         fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean; float4 _Emit;
-        UNITY_INSTANCING_BUFFER_START(P) UNITY_DEFINE_INSTANCED_PROP(float4, _Tint) UNITY_INSTANCING_BUFFER_END(P)
+        UNITY_INSTANCING_BUFFER_START(P) UNITY_DEFINE_INSTANCED_PROP(float4, _Tint) UNITY_DEFINE_INSTANCED_PROP(float4, _Bend) UNITY_DEFINE_INSTANCED_PROP(float4, _Slope) UNITY_INSTANCING_BUFFER_END(P)
         struct Input { float3 op; float3 on; float3 wn; float4 color : COLOR; };
         void vert (inout appdata_full v, out Input o)
         {
-            UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; o.wn = UnityObjectToWorldNormal(v.normal);
-            float3 a = abs(v.normal); float3 t = a.y > a.x && a.y > a.z ? float3(1, 0, 0) : a.x > a.z ? float3(0, 0, 1) : float3(1, 0, 0); v.tangent = float4(normalize(t - v.normal * dot(t, v.normal)), -1);
+            UNITY_INITIALIZE_OUTPUT(Input, o); o.op = v.vertex.xyz; o.on = v.normal; float3 a = abs(v.normal); sb_belt(UNITY_ACCESS_INSTANCED_PROP(P, _Bend), UNITY_ACCESS_INSTANCED_PROP(P, _Slope), v.vertex, v.normal); o.wn = UnityObjectToWorldNormal(v.normal);
+            float3 t = a.y > a.x && a.y > a.z ? float3(1, 0, 0) : a.x > a.z ? float3(0, 0, 1) : float3(1, 0, 0); v.tangent = float4(normalize(t - v.normal * dot(t, v.normal)), -1);
         }
         float4 tri (sampler2D s, float3 p, float3 w) { return tex2D(s, p.zy) * w.x + tex2D(s, p.xz) * w.y + tex2D(s, p.xy) * w.z; }
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
-            float3 p = IN.op * _Scale; p.z -= _Scroll * _Time.y * _Scale; float3 w = pow(abs(IN.on), 6); w /= dot(w, 1);
+            float3 p = IN.op * _Scale; p.z -= _Scroll * _Time.y * _Scale * (UNITY_ACCESS_INSTANCED_PROP(P, _Slope).w > 0.5 ? UNITY_ACCESS_INSTANCED_PROP(P, _Bend).w : 1); float3 w = pow(abs(IN.on), 6); w /= dot(w, 1);
             float3 t = tri(_Tex, p, w).rgb; float g = saturate(dot(t, 0.333) / _Mean * 0.5); float3 n = UnpackNormal(tri(_Nor, p, w)); float r = tri(_Rgh, p, w).r;
             float3 base = lerp(_Color.rgb * lerp(1, saturate(g * 2.1), _Detail), t * _Color.rgb * 2, _TexCol);
             float worn = saturate((IN.color.g * 1.5 + (0.40 - g) * 1.1 - 0.20) * 3) * _Wear;

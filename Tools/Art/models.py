@@ -97,14 +97,34 @@ M = {}
 def model(f): M[f.__name__] = f; return f
 @model
 def belt():
+    """Many slices along y, because the game bends it round corners and over dunes (Shaders/SB.cginc). The legs go down into the sand."""
+    def long(x, z, w, h, mat, y0=-.5, y1=.5, n=12):
+        bm = bmesh.new(); c = .012 if min(w, h) > .03 else .003; pr = [(-w / 2 + c, -h / 2), (w / 2 - c, -h / 2), (w / 2, -h / 2 + c), (w / 2, h / 2 - c), (w / 2 - c, h / 2), (-w / 2 + c, h / 2), (-w / 2, h / 2 - c), (-w / 2, -h / 2 + c)]; rings = [[bm.verts.new((x + a, y0 + (y1 - y0) * k / n, z + b)) for a, b in pr] for k in range(n + 1)]
+        for A, B in zip(rings, rings[1:]): [bm.faces.new((A[q], A[(q + 1) % 8], B[(q + 1) % 8], B[q])) for q in range(8)]
+        if y0 > -.5 or y1 < .5: bm.faces.new(rings[0]); bm.faces.new(rings[-1])
+        return add(bm, mat, 0, False)
     part('body')
     for s in (-1, 1):
-        box((s * .43, 0, .3), (.07, 1.0, .16), 'paint', .012); box((s * .43, 0, .385), (.09, 1.0, .02), 'steel', .004)
-        for y in (-.3, .3): box((s * .4, y, .12), (.06, .07, .26), 'dark', .008); box((s * .4, y, .01), (.16, .16, .03), 'steel', .005)
-        bolts([(s * .468, y, .3) for y in (-.42, -.14, .14, .42)], .018, rot=(0, pi / 2, 0))
-    for k in range(5): cyl((0, -.4 + k * .2, .29), .05, .8, 'steel', (0, pi / 2, 0), n=12, bevel=0)
-    box((0, .3, .13), (.76, .035, .035), 'dark', .005)
-    part('band'); box((0, 0, .345), (.76, 1.0, .02), 'band', 0)
+        long(s * .37, .27, .05, .09, 'dark'); [box((s * .37, y, -.06), (.06, .06, .62), 'dark', .008) for y in (-.25, .25)]
+    [box((0, y, .1), (.7, .035, .05), 'dark', .005) for y in (-.25, .25)]
+    part('band'); bm = bmesh.new(); g = [[bm.verts.new((x, -.5 + k / 14, z)) for x, z in ((-.385, .33), (-.385, .355), (0, .355), (.385, .355), (.385, .33))] for k in range(15)]
+    for A, B in zip(g, g[1:]): [bm.faces.new((A[q], A[q + 1], B[q + 1], B[q])) for q in range(4)]
+    add(bm, 'band', 0, False)
+    for s, n in ((-1, 'L'), (1, 'R')):
+        part('rail' + n); long(s * .43, .335, .07, .17, 'paint'); long(s * .43, .425, .09, .018, 'steel'); bolts([(s * .468, y, .32) for y in (-.4, -.13, .13, .4)], .018, rot=(0, pi / 2, 0))
+        part('gap' + n)  # the same rail with a way in for a line that joins from this side
+        for y0, y1 in ((-.5, -.36), (.36, .5)): long(s * .43, .335, .07, .17, 'paint', y0, y1, 2); long(s * .43, .425, .09, .018, 'steel', y0, y1, 2)
+        box((s * .435, 0, .335), (.15, .72, .03), 'steel', .006); cyl((s * .47, 0, .335), .022, .7, 'steel', (pi / 2, 0, 0), n=12, bevel=0)
+    part('start'); cyl((0, -.5, .30), .055, .76, 'steel', (0, pi / 2, 0), n=20, bevel=.006); [box((s * .43, -.52, .335), (.1, .1, .2), 'dark', .02) for s in (-1, 1)]
+    part('stop'); cyl((0, .5, .30), .055, .76, 'steel', (0, pi / 2, 0), n=20, bevel=.006); [box((s * .43, .5, .4), (.1, .1, .32), 'dark', .02) for s in (-1, 1)]; box((0, .5, .47), (.8, .05, .12), 'rubber', .015); [lamp((s * .43, .5, .56), 'red', .03) for s in (-1, 1)]
+@model
+def inlet():
+    """The mouth on the side of a machine, where a belt goes in. y from 0 (the edge) to 1 (stretched to reach the body)."""
+    part('body'); W, B, T = .47, .2, .86
+    for s in (-1, 1): hull([(s * W, -.16, B), (s * (W - .05), -.16, B), (s * (W - .05), -.16, T), (s * W, -.16, T), (s * W, 1, B), (s * (W - .05), 1, B), (s * (W - .05), 1, T + .16), (s * W, 1, T + .16)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'paint', .012)
+    hull([(-W, -.16, T), (W, -.16, T), (W, -.16, T + .05), (-W, -.16, T + .05), (-W, 1, T + .16), (W, 1, T + .16), (W, 1, T + .21), (-W, 1, T + .21)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'paint', .015)
+    box((0, .4, .3), (.84, 1.2, .06), 'dark', .01); [cyl((0, .06 + k * .15, .315), .04, .82, 'steel', (0, pi / 2, 0), n=12, bevel=0) for k in range(4)]; [box((s * (W - .1), .5, .06), (.08, .08, .3), 'dark', .01) for s in (-1, 1)]
+    [box((-.36 + k * .12, -.12, .67), (.112, .012, .36), 'rubber', .003, (.05 * (k % 2), 0, 0)) for k in range(7)]; box((0, -.17, T + .02), (.5, .02, .05), 'cleanglow', .004)
 @model
 def splitter():
     part('body'); box((0, 0, .3), (.96, .96, .2), 'paint', .03); feet((-.35, .35), (-.35, .35), .16, .18)
@@ -119,8 +139,9 @@ def hopper():
     frustum((0, 0, .62), (.5, .5), (1.9, 1.9), .85, 'paint', .02, True); box((0, 0, .5), (.56, .56, .26), 'steel', .02)
     for s in (-1, 1): box((s * .95, 0, 1.5), (.09, 2.0, .09), 'steel', .012); box((0, s * .95, 1.5), (2.0, .09, .09), 'steel', .012)
     for k in range(6): cyl((-.75 + k * .3, 0, 1.44), .018, 1.8, 'steel', (pi / 2, 0, 0), n=8, bevel=0)
-    chute(1.0, .3); motor((.45, .35, .5), s=.8); tube((-.78, -.78, .3), (.78, -.78, .95), .025, 'steel'); tube((.78, -.78, .3), (-.78, -.78, .95), .025, 'steel'); panel((-.86, -.2, .95), .3, .4, (0, 0, -pi / 2))
+    motor((.45, .35, .5), s=.8); tube((-.78, -.78, .3), (.78, -.78, .95), .025, 'steel'); tube((.78, -.78, .3), (-.78, -.78, .95), .025, 'steel'); panel((-.86, -.2, .95), .3, .4, (0, 0, -pi / 2))
     part('fill', (0, 0, .75)); lathe([(0, .34), (.45, .2), (.82, 0), (0, 0)], 'sand', (0, 0, .75), n=20)
+    part('out'); chute(1.0, .3, .56)
 @model
 def digger():
     part('body')
@@ -220,7 +241,7 @@ def thumper():
     part('hammer', (0, 0, 1.0)); cyl((0, 0, 1.0), .42, .9, 'rust', n=28, bevel=.05); cyl((0, 0, 1.0), .44, .12, 'dark', n=28); cyl((0, 0, 2.4), .09, 2.2, 'steel')
 @model
 def wormdock():
-    part('body'); box((0, .6, .16), (5.8, 4.6, .32), 'concrete', .05); chute(3.0, .3, .8)
+    part('body'); box((0, .6, .16), (5.8, 4.6, .32), 'concrete', .05); pass
     for s in (-1, 1):
         for y in (-1.4, .2, 1.8):  # ribs the worm rests between
             P = [(s * (2.5 - .25 * t * t * 0 - 1.9 * (t ** 3)), y - .9 * (1 - t) * 0, .3 + 3.6 * sin(t * pi / 2)) for t in [k / 10 for k in range(11)]]
@@ -230,6 +251,7 @@ def wormdock():
     hull([(-1.9, -2.9, .02), (1.9, -2.9, .02), (1.9, -1.6, .34), (-1.9, -1.6, .34), (-1.9, -2.9, 0), (1.9, -2.9, 0), (1.9, -1.6, 0), (-1.9, -1.6, 0)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'steel', .01)
     frustum((0, 1.3, .4), (1.6, 1.0), (3.6, 2.2), 1.0, 'steel', .03, True); box((0, 2.5, .6), (1.4, .9, .6), 'paint', .05); cyl((2.4, 2.45, .95), .32, 1.3, 'spice', n=28); cyl((2.4, 2.45, 1.63), .35, .1, 'steel', n=28); panel((-2.3, 2.5, .9), .5, .7); motor((-1.1, 2.6, 1.0), s=1.2)
     for k in range(5): box((-1.5 + k * .75, -2.2, .2), (.5, .12, .02), 'glow', 0, (.24, 0, 0))
+    part('out'); chute(3.0, .3, .8)
 @model
 def droneport():
     part('body'); cyl((0, 0, .15), 1.45, .3, 'concrete', n=8, bevel=.04); cyl((0, 0, .34), 1.25, .08, 'dark', n=48); lathe([(.95, 0), (.95, .012), (1.08, .012), (1.08, 0)], 'glow', (0, 0, .375), n=48)
@@ -262,7 +284,8 @@ def outpost():
     for k in range(8): a = k * pi / 4 + pi / 8; pipe([(1.17 * cos(a), 1.17 * sin(a), .24)] + [(r * cos(a), r * sin(a), z) for r, z in ((1.2, .9), (1.14, 1.35), (.94, 1.8), (.57, 2.16), (.2, 2.29))], .035, 'grey')
     box((0, 1.15, .85), (.95, .5, 1.3), 'paint', .06); box((0, 1.41, .8), (.7, .03, 1.1), 'dark', .02); box((0, 1.43, 1.1), (.4, .02, .3), 'screen', .01)
     for a in (pi, 0): cyl((1.13 * cos(a), 1.13 * sin(a), 1.1), .24, .12, 'screen', (0, pi / 2, 0), n=24); lathe([(.24, 0), (.32, 0), (.32, .1), (.24, .1)], 'dark', (1.13 * cos(a), 0, 1.1), (0, pi / 2 if a == 0 else -pi / 2, 0), n=24)
-    cyl((-.5, -.6, 3.3), .03, 2.6, 'steel'); lamp((-.5, -.6, 4.6), 'red'); lathe([(.0, 0), (.3, .05), (.5, .18), (.52, .2), (.3, .07), (0, .02)], 'white', (.45, -.5, 2.5), (.6, .3, 0), n=28); cyl((.45, -.5, 2.3), .03, .5, 'steel'); lamp((.35, 1.3, 1.52), 'lamp', .04)
+    cyl((-.5, -.6, 3.3), .03, 2.6, 'steel'); lamp((-.5, -.6, 4.6), 'red'); cyl((.45, -.5, 2.3), .03, .5, 'steel'); lamp((.35, 1.3, 1.52), 'lamp', .04)
+    part('dish', (.45, -.5, 2.5)); lathe([(.0, 0), (.3, .05), (.5, .18), (.52, .2), (.3, .07), (0, .02)], 'white', (.45, -.5, 2.5), (.6, .3, 0), n=28); tube((.45, -.5, 2.5), (.45 + .1, -.5 - .2, 2.8), .012, 'steel'); lamp((.55, -.7, 2.78), 'red', .02)
 @model
 def lander():
     random.seed(3); part('body'); lathe([(0, 3.9), (.5, 3.8), (1.2, 3.1), (1.75, 1.9), (1.95, 1.2), (1.9, .95), (0, .85)], 'white', n=48); lathe([(1.97, 1.1), (2.02, 1.15), (2.02, 1.35), (1.95, 1.4)], 'rust', n=48); lathe([(.7, .9), (.95, .3), (.9, .3), (.6, .9)], 'dark', n=32)
@@ -318,39 +341,76 @@ def suit():
     for s, n in ((-1, 'L'), (1, 'R')):
         part('arm' + n, (s * .26, 0, 1.44)); capsule((s * .26, 0, 1.42), (s * .3, 0, 1.18), .075, 'cloth', .065); part('fore' + n, (s * .3, 0, 1.16)); capsule((s * .3, 0, 1.15), (s * .3, .02, .94), .065, 'cloth', .055); cyl((s * .3, .02, .95), .065, .05, 'dark', n=18); capsule((s * .3, .03, .87), (s * .3, .04, .83), .055, 'rubber')
         part('leg' + n, (s * .11, 0, .92)); capsule((s * .11, 0, .88), (s * .12, 0, .54), .1, 'cloth', .08); part('shin' + n, (s * .12, 0, .5)); capsule((s * .12, 0, .5), (s * .12, 0, .16), .078, 'cloth', .07); box((s * .12, .06, .52), (.12, .06, .16), 'paint', .03); box((s * .12, .04, .06), (.14, .32, .12), 'rubber', .04); cyl((s * .12, 0, .17), .085, .08, 'dark', n=18)
-def glove():
-    """right hand closed round a handle running along y at the origin, forearm back and down"""
-    capsule((.0, -.055, -.042), (.0, .025, -.042), .034, 'glove', .032)
-    for k in range(4): y = -.052 + k * .031; pipe(bend([(.038, y, -.05), (.042, y, .010), (.0, y, .031), (-.030, y, .010), (-.028, y, -.010)], .022, 4), .0125, 'glove', 12)
-    pipe(bend([(-.036, -.05, -.05), (-.045, -.01, -.005), (-.02, .03, .032)], .02, 4), .0135, 'glove', 12); box((.004, -.01, -.088), (.07, .1, .02), 'paint', .008); cyl((.01, -.11, -.075), .05, .05, 'dark', (1.1, 0, 0), n=20); capsule((.015, -.13, -.085), (.06, -.42, -.22), .05, 'cloth', .075)
+def flesh(bones, mat, voxel=.0032):
+    """One smooth skin over a set of bones (a, b, radius a, radius b)"""
+    bm = bmesh.new()
+    for a, b, ra, rb in bones:
+        a, b = Vector(a), Vector(b); n = max(2, int((b - a).length / (min(ra, rb) * .35)) + 1)
+        for k in range(n): t = k / (n - 1); q = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=ra + (rb - ra) * t); bmesh.ops.translate(bm, vec=a.lerp(b, t), verts=q['verts'])
+    me = bpy.data.meshes.new('f'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('f', me); bpy.context.scene.collection.objects.link(o)
+    r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; r.use_smooth_shade = True; q = o.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = 5; d = o.modifiers.new('d', 'DECIMATE'); d.ratio = .55; cur['objs'].append((o, mat))
+def hand(M4, r, pose, arm, side=1):
+    """A gloved hand closed round a handle of radius r that runs along the local y. pose 'along': trowel grip, thumb on top pointing ahead; 'across': pistol grip. arm: where the forearm goes, in tool space"""
+    R = r + .0125; part('hand' + ('R' if side > 0 else 'L')); T = lambda p: tuple(M4 @ Vector((p[0] * side, p[1], p[2]))); on = lambda a, d, y: (d * cos(math.radians(a)), y, d * sin(math.radians(a)))
+    al = pose == 'along'; ys = (.036, .0125, -.0115, -.034); rad = (.0118, .0124, .0118, .0106); ang = ((24, -42, -118, -196) if al else (52, -14, -92, -170)); B = []; wr = (.034, -.092, .034) if al else (.026, -.010, .100)
+    for k, (y, q) in enumerate(zip(ys, rad)):
+        m = on(ang[0] - (k * 5 if al else 0), R + .017, y - (.004 if al else 0)); p = on(ang[1], R + .009, y + (.007 if al else 0)); d = on(ang[2], R + .002, y + (.007 if al else .001)); t = on(ang[3], R + .0005, y + (.004 if al else .001))
+        B += [(m, p, q * 1.12, q * 1.02), (p, d, q * 1.02, q * .96), (d, t, q * .96, q * .86), (tuple(Vector(wr).lerp(Vector(m), .12)), m, .0205, q * 1.28)]
+    if al: B += [((.022, -.066, .034), (.004, -.022, R + .013), .0185, .0165), ((.004, -.022, R + .013), (-.003, .012, R + .006), .0145, .0125), ((-.003, .012, R + .006), (-.004, .040, R + .0015), .0125, .0108), (wr, (.034, -.03, .012), .022, .018)]
+    else: B += [((.012, .006, .076), (-.018, .026, .044), .0195, .0160), ((-.018, .026, .044), (-R - .008, .034, .012), .0145, .0125), ((-R - .008, .034, .012), (-R - .001, .034, -.018), .0125, .0106), (wr, (.024, -.02, .048), .022, .019)]
+    flesh([(T(a), T(b), ra, rb) for a, b, ra, rb in B], 'glove'); w = Vector(T(wr)); d = Vector(arm).normalized(); q = d.to_track_quat('Z', 'Y').to_euler()
+    flesh([(tuple(w - d * .008), tuple(w + d * .045), .0235, .030)], 'glove', .004); lathe([(.030, 0), (.0415, .002), (.0435, .010), (.0435, .026), (.041, .034), (.034, .036)], 'cuff', w + d * .036, q, 32)
+    lathe([(.036, 0), (.041, .02), (.044, .05), (.0425, .062), (.047, .085), (.050, .13), (.0485, .145), (.053, .18), (.056, .26), (.058, .42)], 'cloth', w + d * .064, q, 32); lathe([(.0452, 0), (.0475, .003), (.0475, .012), (.0452, .015)], 'cuff', w + d * .150, q, 32)
+def heap(at, r, h, ry=None):
+    part('load', at); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1); random.seed(5)
+    for v in bm.verts: k = 1 + .10 * math.sin(v.co.x * 7 + v.co.y * 5) + .06 * math.sin(v.co.y * 13 - v.co.x * 9); v.co = Vector((v.co.x * r * k, v.co.y * (ry or r) * k, max(v.co.z, -.35) * h * k))
+    place(bm, at); add(bm, 'sand', 0, True)
+UP = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 @model
-def tool0():  # the tiny spoon, held like a pen of steel
-    part('body'); glove(); pipe([(0, -.07, 0), (0, .03, .002), (0, .12, .010), (0, .185, .004)], .0046, 'steel'); bm = bmesh.new(); n = 20; m = 7; g = []
+def tool0():  # the tiny spoon
+    part('body'); lathe([(0, -.086), (.0062, -.084), (.0068, -.06), (.0052, -.02), (.0042, .03), (.0040, .075), (.0050, .098), (.003, .104)], 'steel', (0, 0, 0), (-pi / 2, 0, 0), 16); bm = bmesh.new(); n = 28; m = 9; g = []; c = .134
     for j in range(m):
-        for i in range(n): t = j / (m - 1); a = 2 * pi * i / n; g.append(bm.verts.new((.023 * t * cos(a) * (1 - .16 * sin(a)), .214 + .032 * t * sin(a), .004 - .011 * (1 - t * t))))
+        for i in range(n): t = j / (m - 1); a = 2 * pi * i / n; g.append(bm.verts.new((.0275 * t * cos(a) * (1 - .18 * sin(a)), c + .040 * t * sin(a), .003 - .0145 * (1 - t * t))))
     for j in range(m - 1):
-        for i in range(n): a, b, c, d = g[j * n + i], g[j * n + (i + 1) % n], g[j * n + n + (i + 1) % n], g[j * n + n + i]; bm.faces.new((a, b, c, d))
-    o = add(bm, 'steel', 0, True); o.modifiers.new('s', 'SOLIDIFY').thickness = .0016
+        for i in range(n): a, b, e, d = g[j * n + i], g[j * n + (i + 1) % n], g[j * n + n + (i + 1) % n], g[j * n + n + i]; bm.faces.new((a, b, e, d)) if j else bm.faces.new((a, e, d))
+    o = add(bm, 'steel', 0, True); o.modifiers.new('s', 'SOLIDIFY').thickness = .0018
+    heap((0, .134, .001), .022, .013, .031); hand(Matrix(), .0055, 'along', (.30, -.80, -.42))
 @model
 def tool1():
-    part('body'); glove(); lathe([(.0, -.085), (.014, -.08), (.017, -.04), (.014, 0), (.017, .04), (.012, .065), (0, .066)], 'wood', (0, 0, 0), (-pi / 2, 0, 0), 18); pipe(bend([(0, .06, 0), (0, .1, 0), (0, .115, -.03), (0, .16, -.035)], .015), .006, 'steel')
-    prism([(-.045, 0), (.045, 0), (.05, .03), (.0, .19), (-.05, .03)], .0035, 'steel', (0, .13, -.04), bevel=.001)
-@model
-def tool2():
-    part('body'); glove(); cyl((0, .1, 0), .017, 1.0, 'wood', (pi / 2, 0, 0), n=18); cyl((0, .62, 0), .024, .16, 'steel', (pi / 2, 0, 0), n=18)
-    v = []; nx, ny = 8, 10
-    for th in (0, .006):
+    part('body'); lathe([(.0, -.080), (.013, -.077), (.0165, -.05), (.0145, -.01), (.0165, .035), (.0125, .060), (0, .062)], 'wood', (0, 0, 0), (-pi / 2, 0, 0), 24); lathe([(.0125, .055), (.0135, .057), (.0125, .072), (.008, .074)], 'steel', (0, 0, 0), (-pi / 2, 0, 0), 20); pipe(bend([(0, .06, 0), (0, .105, 0), (0, .118, -.028), (0, .165, -.033)], .015), .0058, 'steel')
+    v = []; nx, ny = 6, 10
+    for th in (0, .003):
         for j in range(ny + 1):
-            for i in range(nx + 1): x = (i / nx - .5); y = j / ny; w = .24 * (1 if y < .5 else max(.1, cos((y - .5) / .5 * pi / 2) ** .65)); v.append((x * w, .66 + y * .32, -.03 + th + .22 * x * x + .05 * (y - .5) ** 2 - .05 * y))
+            for i in range(nx + 1): x = i / nx - .5; y = j / ny; w = .105 * (y / .18 if y < .18 else 1) ** .4 * max(0, 1 - max(0, y - .18) / .82) ** .75 + .004; v.append((x * w, .142 + y * .20, -.0385 + th + .8 * (x * w) ** 2 * 4))
     S = (nx + 1) * (ny + 1); f = []
     for j in range(ny):
         for i in range(nx): q = j * (nx + 1) + i; f += [(q, q + 1, q + nx + 2, q + nx + 1), (S + q, S + q + nx + 1, S + q + nx + 2, S + q + 1)]
     ed = [i for i in range(nx + 1)] + [j * (nx + 1) + nx for j in range(1, ny + 1)] + [ny * (nx + 1) + i for i in range(nx - 1, -1, -1)] + [j * (nx + 1) for j in range(ny - 1, 0, -1)]
     f += [(ed[k], S + ed[k], S + ed[(k + 1) % len(ed)], ed[(k + 1) % len(ed)]) for k in range(len(ed))]; hull(v, f, 'steel', 0, True)
+    heap((0, .215, -.032), .038, .030, .062); hand(Matrix(), .0145, 'along', (.30, -.80, -.42))
+@model
+def tool2():  # the spade: right hand at the back, left hand on the shaft
+    part('body'); cyl((0, .17, 0), .0155, 1.06, 'wood', (pi / 2, 0, 0), n=20); lathe([(.0165, 0), (.0215, .01), (.0235, .12), (.0265, .17), (.012, .20)], 'steel', (0, .60, 0), (-pi / 2, 0, 0), 24); cyl((0, -.36, 0), .019, .05, 'steel', (pi / 2, 0, 0), n=20); cyl((0, -.39, 0), .014, .13, 'wood', (0, pi / 2, 0), n=18)
+    v = []; nx, ny = 10, 14
+    for th in (0, .005):
+        for j in range(ny + 1):
+            for i in range(nx + 1): x = (i / nx - .5); y = j / ny; w = .235 * (1 if y < .45 else max(.16, cos((y - .45) / .55 * pi / 2) ** .6)); v.append((x * w, .72 + y * .32, -.012 + th + 1.35 * (x * w) ** 2 * 1.6 - .055 * y + .05 * (y - .3) ** 2))
+    S = (nx + 1) * (ny + 1); f = []
+    for j in range(ny):
+        for i in range(nx): q = j * (nx + 1) + i; f += [(q, q + 1, q + nx + 2, q + nx + 1), (S + q, S + q + nx + 1, S + q + nx + 2, S + q + 1)]
+    ed = [i for i in range(nx + 1)] + [j * (nx + 1) + nx for j in range(1, ny + 1)] + [ny * (nx + 1) + i for i in range(nx - 1, -1, -1)] + [j * (nx + 1) for j in range(ny - 1, 0, -1)]
+    f += [(ed[k], S + ed[k], S + ed[(k + 1) % len(ed)], ed[(k + 1) % len(ed)]) for k in range(len(ed))]; hull(v, f, 'steel', 0, True); [box((s * .082, .717, .004), (.07, .012, .012), 'steel', .004) for s in (-1, 1)]
+    heap((0, .87, -.005), .095, .085, .125); hand(Matrix(), .0155, 'along', (.25, -.85, -.40)); hand(Matrix.Translation((0, .33, 0)), .0155, 'along', (-.62, -.55, -.50), -1)
 def vac(two):
-    part('body'); glove(); box((0, 0, 0), (.032, .13, .04), 'dark', .012); box((0, .02, .075), (.12, .42, .1), 'paint', .03); box((0, -.12, .085), (.14, .16, .13), 'grey', .035); cyl((.0, -.02, .15), .04, .16, 'tubeglass', (pi / 2, 0, 0), n=20)
-    for x in ((-.045, .045) if two else (0,)): cyl((x, .36, .07), .036, .32, 'steel', (pi / 2, 0, 0), n=20); lathe([(.036, 0), (.075, .1), (.07, .1), (.03, 0)], 'dark', (x, .5, .07), (-pi / 2, 0, 0), 22); lathe([(.04, 0), (.047, .01), (.04, .02)], 'glow', (x, .42, .07), (-pi / 2, 0, 0), 20)
-    pipe(bend([(.03, -.2, .09), (.05, -.3, .08), (.14, -.42, -.05), (.2, -.6, -.25)], .06), .026, 'rubber'); box((-.064, .02, .085), (.01, .09, .04), 'screen', .003)
+    part('body')
+    for y, h in ((0, .125), (.235, .105)): cyl((0, y, .018 - h / 2), .0165, h, 'rubber', (.10 if y == 0 else -.08, 0, 0), n=18, bevel=.006); [cyl((0, y + (.10 if y == 0 else -.08) * 0, -.012 - k * .02), .0185, .006, 'dark', (.10 if y == 0 else -.08, 0, 0), n=18, bevel=.002) for k in range(4)]
+    box((0, .11, .075), (.105, .46, .085), 'paint', .028); box((0, -.10, .085), (.125, .13, .115), 'grey', .035); cyl((.0, .06, .135), .036, .20, 'tubeglass', (pi / 2, 0, 0), n=24); [cyl((0, y, .135), .040, .02, 'dark', (pi / 2, 0, 0), n=24, bevel=.004) for y in (-.045, .165)]
+    pipe(bend([(0, .03, .03), (0, .055, .022), (0, .06, -.008), (0, .045, -.022)], .012), .0035, 'dark'); box((0, .03, .012), (.008, .012, .035), 'red', .003, (.3, 0, 0))
+    for x in ((-.042, .042) if two else (0,)):
+        cyl((x, .43, .07), .033, .22, 'steel', (pi / 2, 0, 0), n=24); lathe([(.033, 0), (.070, .10), (.066, .10), (.029, 0)], 'dark', (x, .52, .07), (-pi / 2, 0, 0), 28); lathe([(.036, 0), (.043, .008), (.043, .016), (.036, .024)], 'glow', (x, .47, .07), (-pi / 2, 0, 0), 24); [lathe([(.0335, 0), (.0365, .004), (.0335, .008)], 'dark', (x, .36 + k * .03, .07), (-pi / 2, 0, 0), 24) for k in range(3)]
+    pipe(bend([(.03, -.15, .10), (.04, -.24, .10), (.12, -.38, -.02), (.2, -.6, -.25)], .06), .024, 'rubber'); box((-.054, .02, .085), (.008, .09, .04), 'screen', .003); [box((.054, .0 + k * .035, .085), (.006, .018, .05), 'dark', .002) for k in range(4)]
+    part('load', (0, .06, .135)); cyl((0, .06, .135), .031, .17, 'sand', (pi / 2, 0, 0), n=20)
+    hand(Matrix.Translation((0, 0, -.042)) @ Matrix.Rotation(-.10, 4, 'X') @ UP, .0165, 'across', (.32, -.80, -.42)); hand(Matrix.Translation((0, .235, -.040)) @ Matrix.Rotation(.08, 4, 'X') @ UP, .0165, 'across', (-.60, -.62, -.42), -1)
 @model
 def tool3(): vac(False)
 @model
@@ -416,7 +476,10 @@ def sonic():
 def intake():
     part('body'); box((0, 0, .02), (3.0, 3.0, .3), 'concrete', .04); chute(1.5, .3)
     for s in (-1, 1): box((s * 1.36, 0, .24), (.2, 2.9, .16), 'paint', .03); box((0, s * 1.36, .24), (2.9, .2, .16), 'paint', .03)
-    box((0, 0, .19), (2.5, 2.5, .03), 'dark', 0); [box((-1.15 + k * .23, 0, .25), (.05, 2.5, .1), 'steel', .01) for k in range(11)]; [cyl((0, -1.0 + k * .5, .24), .02, 2.5, 'steel', (0, pi / 2, 0), n=8, bevel=0) for k in range(5)]; box((1.2, 1.1, .75), (.3, .3, .9), 'grey', .04); lamp((1.2, 1.1, 1.2))
+    box((0, 0, .19), (2.5, 2.5, .03), 'dark', 0); [box((-1.15 + k * .23, 0, .25), (.05, 2.5, .1), 'steel', .01) for k in range(11)]; box((1.2, 1.1, .75), (.3, .3, .9), 'grey', .04); lamp((1.2, 1.1, 1.2))
+    for i, y in enumerate((-.62, .62)):
+        part('roll%d' % i, (0, y, .2)); cyl((0, y, .2), .13, 2.4, 'dark', (0, pi / 2, 0), n=20)
+        for k in range(24): q = k * pi / 4; box((-1.13 + k * .098, y + .2 * cos(q), .2 + .2 * sin(q)), (.09, .06, .16), 'steel', .008, (q - pi / 2, 0, 0))
 @model
 def polisher():
     part('body'); box((0, 0, .1), (2.9, 2.9, .2), 'concrete', .03); box((0, -.1, .62), (2.3, 2.1, .9), 'white', .06); box((0, -.1, 1.1), (2.4, 2.2, .08), 'dark', .02); chute(1.5, .3); pipe(bend([(-1.0, .9, .6), (-1.0, .9, 2.35), (0, 0, 2.35), (0, 0, 2.1)], .2), .08, 'paint'); panel((1.0, 1.0, 1.0), .4, .6); frustum((0, -1.1, 1.1), (.6, .4), (1.2, .7), .4, 'paint', .02, True); lamp((-1.0, .9, 2.42))
@@ -425,12 +488,14 @@ def polisher():
     part('pads', (0, 0, 1.7)); cyl((0, 0, 1.95), .09, .5, 'steel'); box((0, 0, 1.7), (1.4, .12, .1), 'paint', .02); [(cyl((s * .55, 0, 1.5), .05, .35, 'steel'), cyl((s * .55, 0, 1.31), .24, .1, 'cloth', n=28, bevel=.02)) for s in (-1, 1)]
 @model
 def chipfab():
-    part('body'); box((0, 0, .1), (3.9, 2.9, .2), 'concrete', .03); box((0, -.1, 1.2), (3.6, 2.4, 2.0), 'white', .1); box((0, -.1, .4), (3.66, 2.46, .3), 'dark', .03); chute(1.5, .3); box((0, 1.12, 1.45), (2.6, .05, .8), 'cleanglow', .01); [box((-1.3 + k * .65, 1.15, 1.45), (.05, .04, .84), 'white', .008) for k in range(5)]
-    for x in (-1.1, 0, 1.1): cyl((x, -.3, 2.35), .36, .3, 'grey', n=32); cyl((x, -.3, 2.52), .3, .04, 'dark', n=28)
+    part('body'); box((0, 0, .1), (3.9, 2.9, .2), 'concrete', .03); box((0, -.1, 1.2), (3.6, 2.4, 2.0), 'white', .1); box((0, -.1, .4), (3.66, 2.46, .3), 'dark', .03); box((0, 1.12, 1.45), (2.6, .05, .8), 'cleanglow', .01); [box((-1.3 + k * .65, 1.15, 1.45), (.05, .04, .84), 'white', .008) for k in range(5)]
+    for x in (-1.1, 0, 1.1): lathe([(.30, 0), (.36, 0), (.36, .3), (.30, .3), (.30, 0)], 'grey', (x, -.3, 2.2), n=32); cyl((x, -.3, 2.24), .3, .03, 'dark', n=28)
     pipe(bend([(1.84, -.8, .5), (2.0, -.8, .5), (2.0, -.8, 2.5), (1.2, -.8, 2.5), (1.2, -.8, 2.2)], .15), .08, 'copper'); pipe(bend([(-1.84, -.5, .6), (-1.98, -.5, .6), (-1.98, -.5, 2.45), (-1.2, -.9, 2.45), (-1.2, -.9, 2.2)], .15), .06, 'copper'); panel((1.5, 1.2, .95), .4, .6); lamp((1.6, .9, 2.2), 'cleanglow'); box((-1.4, -.9, 2.5), (.5, .5, .6), 'paint', .05)
+    part('out'); chute(1.5, .3, .62)
+    for i, x in enumerate((-1.1, 0, 1.1)): part('fan%d' % i, (x, -.3, 2.42)); cyl((x, -.3, 2.42), .06, .08, 'paint', n=16); [box((x + .16 * cos(q), -.3 + .16 * sin(q), 2.42), (.24, .1, .012), 'steel', .003, (.5, 0, q)) for q in [k * pi / 2.5 for k in range(5)]]
 @model
 def rocketworks():
-    part('body'); box((0, 0, .1), (3.9, 3.9, .2), 'concrete', .04); chute(2.0, .3, .8)
+    part('body'); box((0, 0, .1), (3.9, 3.9, .2), 'concrete', .04); pass
     for s in (-1, 1):
         for y in (-1.6, 1.4): box((s * 1.7, y, 2.0), (.22, .22, 3.7), 'dark', .03); box((s * 1.7, y, .3), (.5, .5, .25), 'steel', .03)
         box((s * 1.7, -.1, 3.8), (.26, 3.5, .3), 'paint', .03); tube((s * 1.7, -1.6, .5), (s * 1.7, 1.4, 3.6), .05, 'steel'); tube((s * 1.7, 1.4, .5), (s * 1.7, -1.6, 3.6), .05, 'steel')
@@ -439,6 +504,7 @@ def rocketworks():
     part('crane', (0, 0, 3.8)); box((0, -.3, 3.92), (3.5, .34, .26), 'paint', .03); box((0, -.3, 3.65), (.5, .5, .3), 'dark', .04); tube((0, -.3, 3.5), (0, -.3, 2.9), .03, 'steel'); box((0, -.3, 2.85), (.7, .12, .12), 'steel', .02)
 def rocket_stage(at, r, h):
     x, y, z = at; lathe([(r, 0), (r, h)], 'white', at, n=48); [lathe([(r - .02, k), (r + .025, k), (r + .025, k + .1), (r - .02, k + .1)], 'paint', at, n=48) for k in (.05, h - .15)]; cyl((x, y, z + h - .02), r * .97, .04, 'dark', n=40); [box((x + (r + .02) * cos(a), y + (r + .02) * sin(a), z + h / 2), (.06, .1, h * .6), 'grey', .015, (0, 0, a)) for a in (0, pi)]
+    part('out'); chute(2.0, .3, .8)
 @model
 def launchpad():
     part('body'); prism([(2.98 * cos(a + pi / 8) * 1.05, 2.98 * sin(a + pi / 8) * 1.05) for a in [k * pi / 4 for k in range(8)]], .45, 'concrete', bevel=.06); cyl((0, 0, .5), 1.5, .12, 'dark', n=48); lathe([(1.9, .45), (1.9, .47), (2.05, .47), (2.05, .45)], 'glow', n=56)
@@ -505,11 +571,11 @@ def bake(name):
     global parts
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
-    parts = []; random.seed(1); M[name](); dg = bpy.context.evaluated_depsgraph_get(); allv, allf, data = [], [], []
+    parts = []; random.seed(1); M[name](); dg = bpy.context.evaluated_depsgraph_get(); allv, allf, data, odd = [], [], [], []
     for p in parts:
         mats = {}
         for o, mat in p['objs']:
-            e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); W = o.matrix_world; off = len(allv); allv += [W @ v.co for v in me.vertices]
+            e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); W = o.matrix_world; off = len(allv); odd += [p['name'][:3] in ('gap', 'sta', 'sto')] * len(me.vertices); allv += [W @ v.co for v in me.vertices]
             conv = [0.] * len(me.vertices); cnt = [0] * len(me.vertices)
             for ed in me.edges:
                 a, b = ed.vertices; d = me.vertices[b].co - me.vertices[a].co; L = d.length
@@ -519,7 +585,7 @@ def bake(name):
             for t in me.loop_triangles: allf.append([off + i for i in t.vertices]); mats.setdefault(mat, []).append([(W @ me.vertices[me.loops[l].vertex_index].co, cn[l].vector.copy(), max(0, min(1, conv[me.loops[l].vertex_index] / max(1, cnt[me.loops[l].vertex_index]) * 1.9 - .25))) for l in t.loops])
             e.to_mesh_clear()
         data.append((p, mats))
-    bvh = BVHTree.FromPolygons(allv, allf); dirs = []
+    bvh = BVHTree.FromPolygons(allv, allf if name != 'belt' else [f for f in allf if not odd[f[0]]]); dirs = []  # ends and openings of a belt are not always there
     for k in range(20): z = (k + .5) / 20; r = math.sqrt(1 - z * z); a = k * 2.39996; dirs.append(Vector((r * cos(a), r * sin(a), z)))
     grounded = not name.startswith(('tool', 'suit', 'drone', 'find', 'hat', 'buggy', 'dozer', 'rocket')) or name in ('droneport', 'rocketworks'); cache = {}
     def ao(p, n):
