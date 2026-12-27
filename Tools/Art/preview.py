@@ -4,7 +4,7 @@ from mathutils import Vector
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/SandBarons/Resources/Models')
 C = dict(paint=('d98a1c', .45, .0), steel=('9a9c9e', .35, 1), dark=('2b2d30', .5, .6), rubber=('1b1b1c', .8, 0), grey=('74797d', .5, .3), white=('d5d0c4', .45, 0), rust=('8a4f2c', .75, .4), concrete=('9b9387', .9, 0), copper=('b8683c', .3, 1), red=('b02318', .4, 0), green=('4d5a34', .6, 0), glass=('24383f', .05, 0), screen=('0f2a35', .1, 0), solar=('0b1836', .15, .3), glow=('ff9a20', .4, 0, 4), lamp=('fff0d0', .3, 0, 5), heat=('ff5a10', .4, 0, 9), crystal=('62d6ff', .08, 0, .5), tubeglass=('b8e6ee', .03, 0), sand=('cf9d5f', .95, 0), spice=('c2410f', .7, 0), gold=('d9a53a', .25, 1), relicglow=('52ffd0', .3, 0, 4), stone=('b59a77', .9, 0), band=('1f1f20', .8, 0), sign=('ffb347', .4, 0, 1), cloth=('cdbfa4', .9, 0), wood=('7c5130', .6, 0), glove=('a07a4c', .8, 0), visor=('d08a2a', .05, 1))
 def lin(h): return [((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (0, 2, 4)] + [1]
-mats = {}
+VIEW = ('AgX', 'AgX - Punchy'); mats = {}
 def mat(n):
     if n in mats: return mats[n]
     c = C[n]; m = mats[n] = bpy.data.materials.new(n); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; b.inputs['Roughness'].default_value = c[1]; b.inputs['Metallic'].default_value = c[2]
@@ -33,7 +33,7 @@ def scene(sky=1):
         d = max(0, v.co.length - 22); v.co.z = min(1, d / 30) * (3 + 3 * math.sin(v.co.x * .11 + v.co.y * .16 + math.sin(v.co.y * .05) * 2))
     g.data.shade_smooth()
 def shoot(cam, to, lens, out, w=1600, h=900, smp=40):
-    S = bpy.context.scene; c = bpy.data.cameras.new('c'); c.lens = lens; c.clip_start = .01; o = bpy.data.objects.new('c', c); S.collection.objects.link(o); o.location = cam; o.rotation_euler = (Vector(to) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); S.camera = o; S.render.engine = 'CYCLES'; S.cycles.samples = smp; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.render.resolution_x = w; S.render.resolution_y = h; S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Punchy'; S.render.filepath = out; S.render.image_settings.file_format = 'JPEG'; bpy.ops.render.render(write_still=True)
+    S = bpy.context.scene; c = bpy.data.cameras.new('c'); c.lens = lens; c.clip_start = .01; o = bpy.data.objects.new('c', c); S.collection.objects.link(o); o.location = cam; o.rotation_euler = (Vector(to) - Vector(cam)).to_track_quat('-Z', 'Y').to_euler(); S.camera = o; S.render.engine = 'CYCLES'; S.cycles.samples = smp; S.cycles.use_denoising = True; S.cycles.max_bounces = 4; S.render.resolution_x = w; S.render.resolution_y = h; S.view_settings.view_transform, S.view_settings.look = VIEW; S.render.filepath = out; S.render.image_settings.file_format = 'JPEG'; bpy.ops.render.render(write_still=True)
 if __name__ == '__main__':
     out, kind = sys.argv[1:3]; scene()
     if kind == 'all':
