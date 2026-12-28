@@ -47,6 +47,8 @@ namespace SandBarons
             float a = o.rot * 90; Vector3 p = new Vector3(o.CX, o.y, o.CZ);
             t.SetPositionAndRotation(p, Quaternion.Euler(0, a, 0));
         }
+        /// <summary>Nothing that lies about in the desert is near.</summary>
+        public bool Room(float x, float z, float r) { foreach (var g in scenery) if (g && (new Vector2(g.transform.position.x - x, g.transform.position.z - z)).sqrMagnitude < r * r) return false; return true; }
         readonly List<int> gone = new List<int>(); float slow; bool filled;
         public void Tick(float dt, Vector3 cam, int me)
         {

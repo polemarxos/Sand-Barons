@@ -54,7 +54,7 @@ namespace SandBarons
             }
             // the hips come down until both feet can reach the sand
             float low = 0; for (int i = 0; i < 2; i++) { var a = AnkleOf(i); var hip = pos + Quaternion.Euler(0, yaw, 0) * new Vector3(i == 0 ? -.11f : .11f, Hip, 0); float hx = new Vector2(a.x - hip.x, a.z - hip.z).magnitude, max = Thigh + Shin - .006f; low = Mathf.Max(low, hip.y - (a.y + Mathf.Sqrt(Mathf.Max(.02f, max * max - hx * hx)))); }
-            float bob = Mathf.Cos(cycle * 12.566f + .6f) * (.014f + .016f * run) * k; drop = Mathf.Lerp(drop, Mathf.Max(Mathf.Min(low, .34f), .022f + .035f * run + .40f * kneel), 1 - Mathf.Exp(-dt * (low > drop ? 30 : 10))) ; hipBob = bob;
+            float bob = Mathf.Cos(cycle * 12.566f + .6f) * (.014f + .016f * run) * k; drop = Mathf.Lerp(drop, Mathf.Max(Mathf.Min(low, .34f), .022f + .035f * run + .40f * kneel), 1 - Mathf.Exp(-dt * (low > drop ? 18 : 9))) ; hipBob = bob;
         }
         float hipBob; public float Down => Mathf.Max(0, drop + hipBob - Mathf.Min(0, land.x.y));
         /// <summary>The ankle: the foot rolls over its toes or its heel.</summary>
