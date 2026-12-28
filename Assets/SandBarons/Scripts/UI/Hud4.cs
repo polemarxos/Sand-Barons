@@ -6,7 +6,7 @@ namespace SandBarons
     {
         public bool Marked => marks.Count > 0; public bool Typing => page == Page.Name;
         public static string CallText(int m) => m == World.MPlane ? L.T("\"We went down in the dunes. Our three crates are under the sand!\"", "«Πέσαμε στους αμμόλοφους. Τα τρία κιβώτιά μας θάφτηκαν στην άμμο!»") : m == World.MLost ? L.T("\"I have lost my way. Can anybody hear me?\"", "«Χάθηκα στην έρημο. Με ακούει κανείς;»") : L.T("\"Our satellite came down near you. Please dig it out.\"", "«Ο δορυφόρος μας έπεσε κοντά σας. Ξεθάψτε τον, παρακαλούμε.»");
-        static string MisText(int m) => m == World.MPlane ? L.T("Find the plane and dig out its 3 crates", "Βρες το αεροπλάνο και ξέθαψε τα 3 κιβώτια") : m == World.MLost ? L.T("Find the lost traveller and bring him to your tent", "Βρες τον χαμένο ταξιδιώτη και φέρ' τον στη σκηνή σου") : L.T("Dig out the satellite, 2 m under the sand", "Ξέθαψε τον δορυφόρο, 2 μ. κάτω από την άμμο");
+        static string MisText(int m) => m == World.MPlane ? L.T("Find the plane and dig out its 3 crates", "Βρες το αεροπλάνο και ξέθαψε τα 3 κιβώτια") : m == World.MLost ? L.T("Find the lost traveller and bring him to your tent", "Βρες τον χαμένο ταξιδιώτη και φέρ' τον στη σκηνή σου") : L.T("Dig out the satellite, a metre under the sand", "Ξέθαψε τον δορυφόρο, ένα μέτρο κάτω από την άμμο");
         static string Clock(float t) { int s = Mathf.CeilToInt(Mathf.Max(0, t)); return s / 60 + ":" + (s % 60).ToString("00"); }
         /// <summary>The box of the radio, at the right.</summary>
         float Calls(Player me, float y)

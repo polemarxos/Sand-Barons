@@ -68,7 +68,7 @@ namespace SandBarons
         // ---------------- everybody who walks
         class BeastView { public Beast o; public Model m; public Avatar a; public Player p; public Vector3 pos; public float yaw, ph, lie, bite; public GameObject sack, lamp; public Light light; public bool dyed; public Transform[] leg, shin; } readonly Dictionary<int, BeastView> beasts = new Dictionary<int, BeastView>(); static readonly string[] L4 = { "FL", "BL", "FR", "BR" };
         void KillBeast(BeastView v) { if (v.m) Destroy(v.m.gameObject); if (v.a) Destroy(v.a.gameObject); }
-        public Vector3 BeastAt(int id) => beasts.TryGetValue(id, out var v) ? v.pos : Vector3.zero;
+        public Vector3 MouthOf(int id) => lines.TryGetValue(id, out var l) ? l.mouth : Vector3.zero; public Vector3 BeastAt(int id) => beasts.TryGetValue(id, out var v) ? v.pos : Vector3.zero;
         void Beasts(Vector3 cam, float dt)
         {
             foreach (var o in w.beasts) if (!beasts.ContainsKey(o.id))
@@ -133,7 +133,7 @@ namespace SandBarons
         // ---------------- ropes
         class RopeV { public GameObject g; public float t; public Vector3 a, b; } readonly List<RopeV> ropes = new List<RopeV>();
         /// <summary>Shows a rope between two points for a moment. Call it again and again while it holds.</summary>
-        public void Rope(int slot, Vector3 a, Vector3 b) { while (ropes.Count <= slot) ropes.Add(new RopeV()); var r = ropes[slot]; if (!r.g) r.g = Pipe("rope", "canvas"); r.t = .35f; r.a = a; r.b = b; }
+        public void Rope(int slot, Vector3 a, Vector3 b, float keep = .35f) { while (ropes.Count <= slot) ropes.Add(new RopeV()); var r = ropes[slot]; if (!r.g) r.g = Pipe("rope", "canvas"); r.t = keep; r.a = a; r.b = b; }
         void Ropes(float dt) { foreach (var r in ropes) { if (!r.g) continue; r.t -= dt; r.g.SetActive(r.t > 0); if (r.t <= 0) continue; var p = new List<Vector3>(); for (int i = 0; i <= 14; i++) { float t = i / 14f; p.Add(Vector3.Lerp(r.a, r.b, t) - Vector3.up * (.14f * Mathf.Sin(t * Mathf.PI) + .02f * Mathf.Sin(Time.time * 22 + t * 9))); } var mf = r.g.GetComponent<MeshFilter>(); mf.sharedMesh = Tube(p, .022f, mf.sharedMesh, 6); } }
         void Tick7(Vector3 cam, float dt) { Pumps(dt); Beasts(cam, dt); Mission(dt); RadioTick(); Hawks(cam, dt); Ropes(dt); if (Time.frameCount % 10 == 0) Quick(); for (int i = flashes.Count - 1; i >= 0; i--) { var f = flashes[i]; f.t += dt; f.l.intensity = 9 * Mathf.Exp(-f.t * 9); if (f.t > .7f) { Destroy(f.l.gameObject); flashes.RemoveAt(i); } } }
         void End7() { foreach (var l in lines.Values) KillLine(l); lines.Clear(); foreach (var v in beasts.Values) KillBeast(v); beasts.Clear(); foreach (var h in hawks) if (h.m) Destroy(h.m.gameObject); hawks.Clear(); if (wreck) { scenery.Remove(wreck); Destroy(wreck); wreck = null; } for (int i = 0; i < 3; i++) if (helps[i]) { Destroy(helps[i]); helps[i] = null; } radio = null; foreach (var f in flashes) if (f.l) Destroy(f.l.gameObject); flashes.Clear(); foreach (var r in ropes) if (r.g) r.g.SetActive(false); }
