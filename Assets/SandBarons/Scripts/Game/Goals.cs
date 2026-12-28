@@ -38,6 +38,10 @@ namespace SandBarons
             G("robots", "Many small hands", "Πολλά μικρά χέρια", "Have 9 robots", "Απόκτησε 9 ρομπότ", 9, w => w.bots.Count);
             G("mother", "Mother's day", "Γιορτή της μητέρας", "Beat the mother of the worms", "Νίκησε τη μάνα των σκουληκιών", 1, w => N("mother"), 10);
             G("rocket", "Let it blow", "Ας φυσάει", "Have 10 sand walls and 20 desert trees", "Απόκτησε 10 τοίχους άμμου και 20 δέντρα", 30, w => Mathf.Min(10, Count(w, BKind.Wall)) + Mathf.Min(20, Count(w, BKind.Tree)), 7);
+            G("camel", "Ship of the desert", "Το καράβι της ερήμου", "Tame a camel", "Ημέρωσε μια καμήλα", 1, w => N("camel"));
+            G("radio", "Somebody out there", "Σε ακούμε", "Answer 5 calls for help", "Βοήθησε 5 φορές όποιον καλεί στον ασύρματο", 5, w => N("radio"));
+            G("bandit", "Night watch", "Νυχτοφύλακας", "Make 10 bandits drop their sack", "Κάνε 10 ληστές να παρατήσουν το σακί τους", 10, w => N("bandit"));
+            G("boom", "Bigger spoon", "Μεγαλύτερο κουτάλι", "Set off 10 sticks of dynamite", "Ανατίναξε 10 δυναμίτες", 10, w => N("boom"));
             G("crew", "Company", "Παρέα", "Play with a friend", "Παίξε με έναν φίλο", 2, w => w.players.Count);
             G("half", "Half a desert", "Μισή έρημος", "Remove half of all the sand", "Βγάλε τη μισή άμμο της ερήμου", 50, w => 100 * (1 - Mathf.Clamp01(w.LeftShown)));
             G("end", "Every last grain", "Ως τον τελευταίο κόκκο", "Take the last grain of sand", "Πάρε τον τελευταίο κόκκο άμμου", 3, w => w.ending, 9);

@@ -5,7 +5,7 @@ namespace SandBarons
     public class Rig
     {
         public class Foot { public Vector3 at; public float comp, spin, om, load, slip, vel, side, drop; public bool ground, front, rear; public Vector3 point; }
-        public readonly VKind kind; public Vector3 p, v, w; public Quaternion q = Quaternion.Identity; public readonly Foot[] feet; public float gas, turn, drag, steer, trackL, trackR; public bool brake, asleep, idle;
+        public readonly VKind kind; public Vector3 p, v, w; public Quaternion q = Quaternion.Identity; public readonly Foot[] feet; public float gas, turn, drag, steer, trackL, trackR; public bool brake, asleep, idle; public float power = 1, hold = 1, mud;
         public Func<float, float, float, float> ground; public Func<Vector3, bool> inside; public float hit; public Vector3 hitAt; public float Mass => kind == VKind.Buggy ? 780 : kind == VKind.Truck ? 4600 : 9000;
         readonly Vector3 com, inertia; readonly float k, c, rest, rad; readonly Vector3[] hull; float calm, over; public const float Step = 1 / 240f, G = 9.81f; public static readonly float[] SteerMax = { .56f, 0, .50f, 0 };
         public Rig(VKind kind)
@@ -36,23 +36,23 @@ namespace SandBarons
         {
             if (asleep) return; bool b = kind != VKind.Dozer; float big = kind == VKind.Truck ? 3.6f : 1; F = new Vector3(0, -Mass * G, 0); T = Vector3.Zero; Vector3 up = Up, fwd = Fwd; float sp = Speed, va = Math.Abs(sp); int on = 0;
             float want = b ? turn * SteerMax[(int)kind] / (1 + va * .085f) : 0; steer += Math.Max(-2.6f * dt, Math.Min(2.6f * dt, want - steer)); float g = gas; bool stop = brake || idle; if (g * sp < 0 && va > .7f) { stop = true; g = 0; } if (g == 0 && !stop && va < 1.2f) stop = true;
-            if (!b) { float max = Rules.VSpeed[1] * (g < 0 ? .6f : 1) * Math.Max(.12f, 1 - drag / 72000f), a = 5 * dt, l = g * max + turn * 1.9f, r = g * max - turn * 1.9f; trackL += Math.Max(-a, Math.Min(a, l - trackL)); trackR += Math.Max(-a, Math.Min(a, r - trackR)); }
+            if (!b) { float max = Rules.VSpeed[1] * (.4f + .6f * power) * (g < 0 ? .6f : 1) * Math.Max(.12f, 1 - drag / (72000f * power)), a = 5 * dt, l = g * max + turn * 1.9f, r = g * max - turn * 1.9f; trackL += Math.Max(-a, Math.Min(a, l - trackL)); trackR += Math.Max(-a, Math.Min(a, r - trackR)); }
             for (int i = 0; i < feet.Length; i++)
             {
                 var f = feet[i]; var m = p + Turn(f.at); float top = rest + rad, t = top; for (int n = 0; n < 2; n++) { var e = m - up * t; float gy = ground(e.X, e.Z, m.Y + .1f); t += (e.Y - gy) / Math.Max(.35f, up.Y); t = Math.Max(-.2f, Math.Min(top + .01f, t)); }
                 float comp = top - t, cv = (comp - f.comp) / dt; f.comp = comp; f.drop = Math.Max(0, t) - rad; f.point = m - up * t; f.ground = comp > 0 && up.Y > .2f; if (!f.ground) { f.load = 0; f.slip = 0; if (b) f.om += ((stop && !(brake && f.front) ? 0 : g * (big > 1 ? 24 : 46)) - f.om) * Math.Min(1, dt * (g != 0 ? 5 : 1)); f.spin += f.om * dt; continue; }
                 on++; float x = f.point.X, z = f.point.Z, y = m.Y + .1f; const float s = .3f; var nr = Vector3.Normalize(new Vector3(ground(x - s, z, y) - ground(x + s, z, y), 2 * s, ground(x, z - s, y) - ground(x, z + s, y))); if (nr.Y < .55f) nr = Vector3.Normalize(new Vector3(nr.X * .6f, .55f, nr.Z * .6f));
                 float N = Math.Max(0, k * comp + c * Math.Max(-3, Math.Min(3, cv))); if (comp > rest * .85f) N += (comp - rest * .85f) * k * 4; N = Math.Min(N, Mass * G * 1.6f); f.load = N;
-                var hd = f.front ? fwd * (float)Math.Cos(steer) + Turn(Vector3.UnitX) * (float)Math.Sin(steer) : fwd; hd = Vector3.Normalize(hd - nr * Vector3.Dot(hd, nr)); var sd = Vector3.Cross(nr, hd); var vp = VelAt(f.point); float vl = Vector3.Dot(vp, hd), vs = Vector3.Dot(vp, sd), sc = (idle && va < 1 ? .11f : .22f) + .13f * va, mu = idle ? 1.12f : b ? .96f : .92f, belt = b ? f.om * rad : i < 4 ? trackL : trackR; f.vel = vl; f.side = vs;
+                var hd = f.front ? fwd * (float)Math.Cos(steer) + Turn(Vector3.UnitX) * (float)Math.Sin(steer) : fwd; hd = Vector3.Normalize(hd - nr * Vector3.Dot(hd, nr)); var sd = Vector3.Cross(nr, hd); var vp = VelAt(f.point); float vl = Vector3.Dot(vp, hd), vs = Vector3.Dot(vp, sd), sc = (idle && va < 1 ? .11f : .22f) + .13f * va, mu = (idle ? 1.12f : b ? .96f : .92f) * hold, belt = b ? f.om * rad : i < 4 ? trackL : trackR; f.vel = vl; f.side = vs;
                 float sx = (vl - belt) / sc, sy = vs / sc * (b ? 1 : .7f), mag = (float)Math.Sqrt(sx * sx + sy * sy), grip = mag < 1 ? 2 - mag : (1 - .2f * Math.Min(1, (mag - 1) / 6)) / mag; float fx = -mu * N * grip * sx, fy = -mu * N * grip * sy; f.slip = (float)Math.Sqrt((vl - belt) * (vl - belt) + vs * vs);
                 if (b)
                 {
                     // engine: pulls hard from standing, then what the power gives; sand drags on every wheel
-                    float pull = g == 0 ? 0 : g > 0 ? (big > 1 ? Math.Min(4800, 42000 / Math.Max(1, Math.Abs(belt))) : Math.Min(1500, 15500 / Math.Max(1, Math.Abs(belt)))) : sp > -6 ? -1100 * big : 0; float I = 1.5f * big, K = mu * N * 2 / sc * rad * rad, tq = pull * rad - fx * rad; float om = f.om + dt * tq / I / (1 + dt * K / I); bool hold = stop && !(brake && !idle && f.front); if (hold) { float d = 1100 * big * dt / I; om = Math.Abs(om) < d ? 0 : om - Math.Sign(om) * d; } f.om = Math.Max(-60, Math.Min(60, om));
+                    float pull = g == 0 ? 0 : g > 0 ? (big > 1 ? Math.Min(4800 * power, 42000 * power / Math.Max(1, Math.Abs(belt))) : Math.Min(1500 * power, 15500 * power / Math.Max(1, Math.Abs(belt)))) : sp > -6 ? -1100 * big : 0; float I = 1.5f * big, K = mu * N * 2 / sc * rad * rad, tq = pull * rad - fx * rad; float om = f.om + dt * tq / I / (1 + dt * K / I); bool hold = stop && !(brake && !idle && f.front); if (hold) { float d = 1100 * big * dt / I; om = Math.Abs(om) < d ? 0 : om - Math.Sign(om) * d; } f.om = Math.Max(-60, Math.Min(60, om));
                 }
-                f.spin += (b ? f.om : belt) * dt; Push(nr * N + hd * (fx - Math.Sign(vl) * Math.Min(1, Math.Abs(vl) * 3) * N * (b ? .055f : .03f)) + sd * fy, f.point);
+                f.spin += (b ? f.om : belt) * dt; Push(nr * N + hd * (fx - Math.Sign(vl) * Math.Min(1, Math.Abs(vl) * 3) * N * (b ? .055f : .03f) / hold) + sd * fy, f.point);
             }
-            Push(-v * (b ? 6.2f * big * big * v.Length() : 60 * v.Length()) , p); if (drag > 0 && sp > .02f) Push(-fwd * Math.Min(drag, sp * 90000), p + fwd * 2.2f - up * .5f);
+            Push(-v * (b ? 6.2f * big * big / power * v.Length() : 60 * v.Length()) , p); if (mud > 0) Push(new Vector3(-v.X, 0, -v.Z) * Mass * mud * 1.7f, p); if (drag > 0 && sp > .02f) Push(-fwd * Math.Min(drag, sp * 90000), p + fwd * 2.2f - up * .5f);
             // the body itself against the ground
             foreach (var h in hull) { var a = p + Turn(h); float gy = ground(a.X, a.Z, a.Y + .8f), d = gy - a.Y; if (d <= 0) continue; var va2 = VelAt(a); float N = Math.Min(Mass * 90, d * Mass * 90) - va2.Y * Mass * 2.2f; if (N <= 0) continue; var ta = new Vector3(va2.X, 0, va2.Z); float tl = ta.Length(); Push(new Vector3(0, N, 0) - (tl > .01f ? ta / tl * N * .5f * Math.Min(1, tl * 2) : Vector3.Zero), a); }
             v += F / Mass * dt; w += Spin(T) * dt; w *= 1 - dt * (on > 0 ? .5f : .9f); if (on > 1) { var tilt = Vector3.Cross(up, Vector3.UnitY); w += tilt * dt * (b ? 1.6f : 1); }

@@ -29,7 +29,7 @@ namespace SandBarons
             if (calm) speed *= .65f; if (w.st == WormState.Raid && Math.Max(Math.Abs(w.x), Math.Abs(w.z)) > 148) { w.tx = 0; w.tz = 0; turn = 2; }
             Steer(w, w.tx, w.tz, dt, turn); w.x += (float)Math.Sin(w.yaw) * speed * dt; w.z += (float)Math.Cos(w.yaw) * speed * dt; float py = w.y; w.y += (goal - w.y) * Math.Min(1, dt * 2.2f); if (py < g && w.y >= g) E(EvKind.WormBurst, w.x, g, w.z, w.id); if (w.st == WormState.Raid && w.life > Rules.MotherTime) Leave(w, 0);
         }
-        void Pick(Worm w) { Building r = null; float best = -1; foreach (var b in list) { if (b.kind == BKind.Belt || b.kind == BKind.TradePad || b.broken || Split(b.kind) || b.kind == BKind.Lamp || b.kind == BKind.Wall || b.kind == BKind.Tree || b.kind == BKind.Battery) continue; float v = (float)rng.NextDouble() * (b.kind == BKind.Harpoon || b.kind == BKind.Cannon ? 1.5f : b.kind == BKind.Drum ? .3f : 1) / (1 + Dist(b.CX, b.CZ, w.x, w.z) * .01f); if (v > best) { best = v; r = b; } } if (r != null) w.dock = r.id; else w.dock = 0; }
+        void Pick(Worm w) { Building r = null; float best = -1; foreach (var b in list) { if (b.kind == BKind.Belt || b.kind == BKind.TradePad || b.broken || Split(b.kind) || b.kind == BKind.Lamp || b.kind == BKind.Charge || b.kind == BKind.Wall || b.kind == BKind.Tree || b.kind == BKind.Battery) continue; float v = (float)rng.NextDouble() * (b.kind == BKind.Harpoon || b.kind == BKind.Cannon ? 1.5f : b.kind == BKind.Drum ? .3f : 1) / (1 + Dist(b.CX, b.CZ, w.x, w.z) * .01f); if (v > best) { best = v; r = b; } } if (r != null) w.dock = r.id; else w.dock = 0; }
         void Leave(Worm w, int won) { float a = (float)Math.Atan2(w.z, w.x); w.st = WormState.Flee; w.t = 0; w.tx = (float)Math.Cos(a) * 230; w.tz = (float)Math.Sin(a) * 230; if (won == 0) E(EvKind.MotherGone, w.x, w.y, w.z, w.id); }
         /// <summary>Hurts a wild worm or the mother.</summary>
         void Damage(Worm w, int d)
@@ -41,7 +41,7 @@ namespace SandBarons
         }
         void RunGun(Building b, float dt, float pr)
         {
-            bool can = b.kind == BKind.Cannon; b.on = false; b.work = Math.Max(0, b.work - dt * Math.Max(.3f, pr)); if (pr <= 0 || can && b.Total < 1) return; float reach = can ? Rules.CannonReach : Rules.HarpoonReach, bd = reach; Worm t = null; foreach (var w in worms) { if (!w.wild || w.st != WormState.Raid) continue; float d = Dist(w.x, w.z, b.CX, b.CZ); if (d < bd && w.y > f.Height(w.x, w.z) - (w.boss ? 2f : 1.2f)) { bd = d; t = w; } } if (t == null) return;
+            bool can = b.kind == BKind.Cannon; b.on = false; b.work = Math.Max(0, b.work - dt * Math.Max(.3f, pr)); if (pr <= 0 || can && b.Total < 1) return; float reach = can ? Rules.CannonReach : Rules.HarpoonReach, bd = reach; Worm t = null; foreach (var w in worms) { if (!w.wild || w.st != WormState.Raid) continue; float d = Dist(w.x, w.z, b.CX, b.CZ); if (d < bd && w.y > f.Height(w.x, w.z) - (w.boss ? 2f : 1.2f)) { bd = d; t = w; } } if (t == null) { if (!can) GunBeast(b, dt); return; }
             b.on = true; b.turn = (int)((Math.Atan2(t.x - b.CX, t.z - b.CZ) * 180 / Math.PI + 360) % 360); if (b.work > 0) return; b.work = can ? Rules.CannonTime : Rules.HarpoonTime; if (can) for (int k = 1; k < Rules.Items; k++) if (b.stock[k] > 0) { b.stock[k]--; break; } E(EvKind.Shot, t.x, t.y + 1, t.z, b.id, t.id); Damage(t, can ? Rules.CannonHit : Rules.HarpoonHit);
         }
     }

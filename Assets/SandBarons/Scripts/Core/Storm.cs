@@ -17,7 +17,7 @@ namespace SandBarons
         }
         /// <summary>How well a machine still works: storm sand in it slows it down to a fifth.</summary>
         public static float Clear(Building b) => 1 - .8f * b.silt;
-        public static bool Fills(BKind k) => k != BKind.Belt && !Split(k) && k != BKind.Wall && k != BKind.Tree && k != BKind.Blower && k != BKind.TradePad && k != BKind.Outpost && k != BKind.Lamp && k != BKind.Battery && k != BKind.Turbine && k != BKind.Silo && k != BKind.Hopper && k != BKind.Station;
+        public static bool Fills(BKind k) => k != BKind.Belt && !Split(k) && k != BKind.Wall && k != BKind.Tree && k != BKind.Blower && k != BKind.TradePad && k != BKind.Outpost && k != BKind.Lamp && k != BKind.Battery && k != BKind.Turbine && k != BKind.Silo && k != BKind.Hopper && k != BKind.Station && k != BKind.Outlet && k != BKind.Charge;
         bool Dusty(Building b) { foreach (var o in list) if (o.silt > .02f && Dist(o.CX, o.CZ, b.CX, b.CZ) < Rules.BlowReach + 1) return true; return false; }
         public bool Clean(int id) { if (!byId.TryGetValue(id, out var b) || b.silt < .02f) return false; b.silt = 0; b.sent = -1; E(EvKind.Cleaned, b.CX, b.y, b.CZ, id); return true; }
         float dustT; void SettleDust(float dt)

@@ -12,7 +12,7 @@ namespace SandBarons
         /// <summary>Level ground with one long dune across it, all machines but the last ones, no storms, no worms.</summary>
         public static World Desert()
         {
-            var w = new World(); w.New(4242); w.money = 60000; w.earned = Rules.Licence[4]; w.stormIn = w.wildIn = 1e9f; w.time = Rules.DayLength * .06f; w.finds.Clear(); float h0 = w.f.Height(0, 8);
+            var w = new World(); w.New(4242); w.money = 60000; w.earned = Rules.Licence[4]; w.stormIn = w.wildIn = 1e9f; w.misIn = 1e9f; w.time = Rules.DayLength * .06f; w.finds.Clear(); float h0 = w.f.Height(0, 8);
             for (int j = 0; j < Field.N; j++) for (int i = 0; i < Field.N; i++)
             {
                 float x = i * Field.Size - Field.Half, z = j * Field.Size - Field.Half, d = Mathf.Max(Mathf.Max(-30 - x, x - 12), Mathf.Max(-18 - z, z - 28)); if (d > 12) continue; int c = j * Field.N + i;

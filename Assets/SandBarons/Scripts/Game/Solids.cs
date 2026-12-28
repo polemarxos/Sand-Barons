@@ -62,7 +62,7 @@ namespace SandBarons
         }
         void Move(Car c, Vehicle v, float dt)
         {
-            var r = c.r; c.near.At(W, v.x, v.z); float yw = v.yaw * Mathf.Deg2Rad, s = Mathf.Sin(yw), q = Mathf.Cos(yw); r.drag = 0; if (v.blade && r.Speed > -.2f) { float edge = v.y - Mathf.Sin(v.pitch * Mathf.Deg2Rad) * 2.2f - .07f; r.drag = Mathf.Min(48000, W.f.Heap(v.x + s * 2.4f, v.z + q * 2.4f, s, q, edge, World.BladeHalf, 1.8f) * 8900); }
+            var r = c.r; c.near.At(W, v.x, v.z); float yw = v.yaw * Mathf.Deg2Rad, s = Mathf.Sin(yw), q = Mathf.Cos(yw); r.drag = 0; r.power = W.Engine; r.hold = W.Tyres; r.mud = W.Quick(v.x, v.z); if (v.blade && r.Speed > -.2f) { float edge = v.y - Mathf.Sin(v.pitch * Mathf.Deg2Rad) * 2.2f - .07f; r.drag = Mathf.Min(48000, W.f.Heap(v.x + s * 2.4f, v.z + q * 2.4f, s, q, edge, W.BladeHalf, 1.8f) * 8900); }
             r.Run(Mathf.Min(dt, .1f)); foreach (var o in W.cars) if (o.id != v.id && o.kind != VKind.Titan) Touch(c, v, o); var p = r.Origin; v.x = p.X; v.y = p.Y; v.z = p.Z; v.yaw = r.Yaw; v.pitch = r.Pitch; v.roll = r.Roll; v.speed = r.Speed; v.steer = r.steer * Mathf.Rad2Deg; v.phys = true;
             c.clang -= dt; if (r.hit > 1.2f && c.clang <= 0) { c.clang = .25f; var a = U(r.hitAt); Game.I.sfx.At(r.hit > 4 ? "clang" : "thump", a, Mathf.Clamp01(r.hit / 9) * .9f + .1f); Game.I.views.Puff(a, .6f, 2, .4f); } r.hit = 0;
         }

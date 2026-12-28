@@ -4,10 +4,10 @@ namespace SandBarons
     /// <summary>What travels on belts. One belt item is a "load": 10 units of sand, or one piece of a product.</summary>
     public enum Item : byte { None, Sand, Red, Black }
 
-    public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Wall, Tree, Blower, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, MassDriver, Filter, Station, Well, RobotHub, Harpoon, Cannon, Drum, Count }
+    public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Wall, Tree, Blower, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, MassDriver, Filter, Station, Well, RobotHub, Harpoon, Cannon, Drum, Pump, Outlet, Crane, Charge, Count }
     public enum VKind : byte { Buggy, Dozer, Truck, Titan, Count }
 
-    public enum Up : byte { Tool, Pack, Boots, Digger, Worm, Power, Deals, Seal, Count }
+    public enum Up : byte { Tool, Pack, Boots, Digger, Worm, Power, Deals, Seal, Engine, Tyres, Blade, Cargo, Count }
 
     public class BDef
     {
@@ -74,6 +74,10 @@ namespace SandBarons
             D(BKind.Harpoon, "Harpoon tower", "Πύργος με καμάκι", "Shoots wild worms within 45 m.", "Χτυπάει άγρια σκουλήκια ως 45 μ.", 2,2, 6500, 3, 6, 0, false),
             D(BKind.Cannon, "Sand cannon", "Κανόνι άμμου", "Fires molten sand 60 m far. Needs sand by belt or robot.", "Εκτοξεύει λιωμένη άμμο ως 60 μ. Θέλει άμμο με ιμάντα ή ρομπότ.", 3,3, 32000, 4, 12, 30, false),
             D(BKind.Drum, "Great drum", "Μεγάλο τύμπανο", "40 black sand and one beat wake the mother of the worms. Have harpoons and cannons ready.", "Με 40 μαύρη άμμο κι ένα χτύπημα ξυπνάει η μάνα των σκουληκιών. Να έχεις έτοιμα καμάκια και κανόνια.", 4,4, 150000, 5, 0, 40, false),
+            D(BKind.Pump, "Sand pump", "Αντλία άμμου", "Sucks up the sand within 13 m, six diggers' worth, and sends it through a pipe to a pipe end up to 120 m away.", "Ρουφάει την άμμο ως 13 μ. γύρω, όσο έξι εκσκαφείς, και τη στέλνει με σωλήνα σε έξοδο ως 120 μ. μακριά.", 3,3, 14000, 3, 14, 0, false),
+            D(BKind.Outlet, "Pipe end", "Έξοδος σωλήνα", "What the pumps send comes out here. Put it before a belt or right by a trade pad.", "Εδώ βγαίνει ό,τι στέλνουν οι αντλίες. Βάλ' την μπροστά σε ιμάντα ή κολλητά σε πίστα εμπορίου.", 2,2, 2500, 3, 0, 120, true),
+            D(BKind.Crane, "Crane", "Γερανός", "Takes 40 loads at a time from what stands 6 m behind it and sets them down 6 m in front: trucks, trains, silos, trade pads.", "Παίρνει 40 φορτία τη φορά από ό,τι στέκεται 6 μ. πίσω του και τα αφήνει 6 μ. μπροστά: φορτηγά, τρένα, σιλό, πίστες.", 2,2, 5500, 3, 8, 0, false),
+            D(BKind.Charge, "Dynamite", "Δυναμίτης", "E lights the fuse, then you have 5 seconds. Blows a dune apart. It also breaks machines within 5 m. Works far from the base too.", "Με E ανάβει το φιτίλι και έχεις 5 δευτερόλεπτα. Διαλύει έναν αμμόλοφο. Χαλάει και μηχανές ως 5 μ. Μπαίνει και μακριά από τη βάση.", 1,1, 250, 2, 0, 0, false),
         };
         static BDef D(BKind k, string en, string el, string ie, string il, int w, int d, int cost, int lic, int pow, int buf, bool o) =>
             new BDef { kind = k, en = en, el = el, infoEn = ie, infoEl = il, w = w, d = d, cost = cost, licence = lic, power = pow, buffer = buf, output = o };
@@ -88,12 +92,13 @@ namespace SandBarons
         public static readonly float[] ToolRadius = { 0.45f, 0.6f, 0.8f, 1.1f, 1.6f };
         public static readonly int[] PackSize = { 20, 60, 200, 600, 2000 };
 
-        public static readonly string[] UpEn = { "Tool", "Backpack", "Boots", "Diggers", "Worm appetite", "Power plants", "Trade deals", "Storm seals" };
-        public static readonly string[] UpEl = { "Εργαλείο", "Σακίδιο", "Μπότες", "Εκσκαφείς", "Όρεξη σκουληκιών", "Ρεύμα", "Συμφωνίες", "Στεγανά για θύελλα" };
+        public static readonly string[] UpEn = { "Tool", "Backpack", "Boots", "Diggers", "Worm appetite", "Power plants", "Trade deals", "Storm seals", "Vehicles: engine", "Vehicles: tyres and tracks", "Bulldozer blade", "Truck box" };
+        public static readonly string[] UpEl = { "Εργαλείο", "Σακίδιο", "Μπότες", "Εκσκαφείς", "Όρεξη σκουληκιών", "Ρεύμα", "Συμφωνίες", "Στεγανά για θύελλα", "Οχήματα: μηχανή", "Οχήματα: λάστιχα", "Λεπίδα μπουλντόζας", "Καρότσα φορτηγού" };
         static readonly int[][] upCost =
         {
             new[]{ 45, 220, 2400, 18000 }, new[]{ 60, 300, 2200, 15000 }, new[]{ 120, 900, 6000 },
             new[]{ 500, 2000, 8000, 30000 }, new[]{ 12000, 40000, 120000, 300000 }, new[]{ 700, 3500, 14000, 45000 }, new[]{ 1500, 8000, 35000, 120000 }, new[]{ 600, 3000, 12000, 40000 },
+            new[]{ 1500, 9000, 45000 }, new[]{ 1200, 7000, 35000 }, new[]{ 4000, 18000, 70000 }, new[]{ 6000, 25000, 90000 },
         };
         public static int UpMax(Up u) => upCost[(int)u].Length;
         public static int UpCost(Up u, int level) => level < UpMax(u) ? upCost[(int)u][level] : -1;

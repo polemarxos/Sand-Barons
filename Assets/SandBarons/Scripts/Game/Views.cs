@@ -6,7 +6,7 @@ namespace SandBarons
     {
         public World w; public float beltFrac; readonly Dictionary<int, BView> b = new Dictionary<int, BView>(); readonly Dictionary<int, WormView> worms = new Dictionary<int, WormView>(); readonly Dictionary<int, Avatar> av = new Dictionary<int, Avatar>(); Model[] finds; GameObject grain; readonly List<GameObject> scenery = new List<GameObject>();
         class BView {  public float born = 1, yawV, baseY;  public Building b; public Model m; public float spin, pow, shot, fly; public Vector3 aim, rest; public bool set; public int lampOn = -1; public float silt; public Transform heap; public Transform drone; public Model extra; public BeltShape shape; public MeshRenderer[] all; }
-        public static readonly float[] Solid = { .4f, .8f, .36f, 1.7f, 2.1f, 1.25f, 2.6f, 3f, 1.5f, 1.9f, 3.9f, 4f, .34f, .38f, 2.2f, 1.6f, 4.4f, 1.2f, .36f, 1.2f, 1.05f, .37f, .52f, 1.7f, 2.1f, 1.1f, 1.5f };
+        public static readonly float[] Solid = { .4f, .8f, .36f, 1.7f, 2.1f, 1.25f, 2.6f, 3f, 1.5f, 1.9f, 3.9f, 4f, .34f, .38f, 2.2f, 1.6f, 4.4f, 1.2f, .36f, 1.2f, 1.05f, .37f, .52f, 1.7f, 2.1f, 1.1f, 1.5f, 2.6f, 1.7f, 4.8f, .42f };
         static string ModelName(BKind k) => k.ToString().ToLower();
         Dust dust; Mesh[] im; Material[] mm; readonly List<Matrix4x4>[] inst = { null, new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() }; readonly Matrix4x4[] buf = new Matrix4x4[1023];
 
@@ -40,7 +40,7 @@ namespace SandBarons
         {
             var q = w.finds[i]; bool deep = World.Below(q.y); var m = finds[i] = Model.Make(q.kind == FindKind.Crystal ? "find_crystal" : q.kind == FindKind.Crate ? "find_crate" : q.kind == FindKind.Gem ? "find_gem" : q.kind == FindKind.Egg ? "find_egg" : q.kind == FindKind.Piece ? "find_piece" : q.kind == FindKind.Gold ? "find_gold" : "find_relic", transform); m.transform.position = new Vector3(q.x, q.y - (q.kind == FindKind.Gold ? 0 : q.kind == FindKind.Piece ? .10f : deep ? q.kind == FindKind.Relic ? .16f : .12f : q.kind == FindKind.Crystal ? .42f : q.kind == FindKind.Crate ? .47f : .52f), q.z); m.transform.rotation = q.kind == FindKind.Gold ? Quaternion.Euler(0, (w.CaveAt(q.x, q.z)?.Dir ?? 0) + 180, 0) : Quaternion.Euler(deep ? 0 : q.kind == FindKind.Relic ? 14 : 5, i * 77, deep ? 0 : 6); m.gameObject.SetActive(false);
         }
-        public void End() { End4(); End5(); End6(); foreach (var v in trains.Values) KillTrack(v); trains.Clear(); if (caveGo) { Destroy(caveGo); Destroy(caveM); caveGo = null; } cave = null; foreach (var l in caveL) l.enabled = false; foreach (var v in b.Values) { Destroy(v.m.gameObject); if (v.drone) Destroy(v.drone.gameObject); if (v.extra) Destroy(v.extra.gameObject); } b.Clear(); sit.Clear(); foreach (var v in cars.Values) Destroy(v.m.gameObject); cars.Clear(); foreach (var v in worms.Values) v.Kill(); worms.Clear(); foreach (var a in av.Values) Destroy(a.gameObject); av.Clear(); if (finds != null) foreach (var m in finds) if (m) Destroy(m.gameObject); finds = null; if (grain) { Destroy(grain); grain = null; } foreach (var g in scenery) Destroy(g); scenery.Clear(); w = null; }
+        public void End() { End4(); End5(); End6(); End7(); foreach (var v in trains.Values) KillTrack(v); trains.Clear(); if (caveGo) { Destroy(caveGo); Destroy(caveM); caveGo = null; } cave = null; foreach (var l in caveL) l.enabled = false; foreach (var v in b.Values) { Destroy(v.m.gameObject); if (v.drone) Destroy(v.drone.gameObject); if (v.extra) Destroy(v.extra.gameObject); } b.Clear(); sit.Clear(); foreach (var v in cars.Values) Destroy(v.m.gameObject); cars.Clear(); foreach (var v in worms.Values) v.Kill(); worms.Clear(); foreach (var a in av.Values) Destroy(a.gameObject); av.Clear(); if (finds != null) foreach (var m in finds) if (m) Destroy(m.gameObject); finds = null; if (grain) { Destroy(grain); grain = null; } foreach (var g in scenery) Destroy(g); scenery.Clear(); w = null; }
 
         public static void Pose(World w, Building o, Transform t)
         {
@@ -66,7 +66,7 @@ namespace SandBarons
             if (s && finds != null) Sink(); for (int i = 1; i < 4; i++) mm[i].SetColor("_Emit", new Color(mm[i].color.r, mm[i].color.g, mm[i].color.b, .16f * (1 - Env.DayK))); if (s && finds != null) for (int i = 0; i < finds.Length; i++) { var q = w.finds[i]; if (!finds[i]) { if (q.kind == FindKind.Egg && !q.taken) MakeFind(i); continue; } if (q.taken) { Destroy(finds[i].gameObject); finds[i] = null; } else finds[i].gameObject.SetActive(World.Below(q.y) ? cave != null && cave.In(q.x, q.z) : w.f.Height(q.x, q.z) < q.y + .7f); }
             foreach (var o in w.worms) if (!worms.ContainsKey(o.id)) worms[o.id] = new WormView(transform, o, dust); gone.Clear(); foreach (var k in worms.Keys) if (!w.worms.Exists(o => o.id == k)) gone.Add(k); foreach (int k in gone) { worms[k].Kill(); worms.Remove(k); } foreach (var o in w.worms) worms[o.id].Tick(o, dt, w.f);
             foreach (var p in w.players.Values) if ((p.id != me || p.ride != 0 || p.veh < 0) && !av.ContainsKey(p.id)) { var a = new GameObject("player " + p.name).AddComponent<Avatar>(); a.transform.SetParent(transform, false); a.w = w; a.dust = dust; a.Init(p); av[p.id] = a; } gone.Clear(); foreach (var k in av.Keys) if (!w.players.ContainsKey(k) || k == me && w.players[k].ride == 0 && w.players[k].veh >= 0) gone.Add(k); foreach (int k in gone) { Destroy(av[k].gameObject); av.Remove(k); } foreach (var a in av.Values) { a.p = w.players[a.p.id]; a.seat = a.p.ride != 0 && worms.TryGetValue(a.p.ride, out var wv) ? wv.Seat : a.p.veh < 0 ? TrainSeat(a.p) : null; a.Tick(dt); }
-            dust.Wind(cam, w.f); DrawLinks(); TentTick(); Slides(cam, dt); Trails(dt); Tick6(cam, dt); foreach (var a in av.Values) a.gameObject.SetActive(a.p.veh <= 0);
+            dust.Wind(cam, w.f); DrawLinks(); TentTick(); Slides(cam, dt); Trails(dt); Tick6(cam, dt); Tick7(cam, dt); foreach (var a in av.Values) a.gameObject.SetActive(a.p.veh <= 0);
         }
         /// <summary>A new machine comes up out of the sand and settles.</summary>
         void Rise(BView v, float dt)
@@ -90,6 +90,7 @@ namespace SandBarons
             var o = v.b; var m = v.m;
             switch (o.kind)
             {
+                case BKind.Crane: Cranes(v, dt); break; case BKind.Charge: Fuses(v, dt); break;
                 case BKind.Digger:
                     DigArm(v, dt); break;
                 case BKind.Turbine: m.P("rotor").Rotate(0, 0, dt * (95 + 190 * Env.Storm), Space.Self); break;
@@ -120,7 +121,7 @@ namespace SandBarons
             }
         }
         /// <summary>Grains that fly from the ground into the vacuum.</summary>
-        public void Suck(Vector3 from, Vector3 to) => dust.Suck(from, to);
+        public void Suck(Vector3 from, Vector3 to) => dust.Suck(from, to); public void Emote(int id, int what) { if (av.TryGetValue(id, out var a)) { a.emote = what; a.emoteT = what == 2 ? 2.6f : 3.6f; } }
         public void Puff(Vector3 p, float size, int n, float up) => dust.Puff(p, size, n, up); public void Grains(Vector3 p, int n, float speed, Vector3 dir, float wide = .06f) => dust.Grains(p, n, speed, dir, wide);
     }
 
@@ -210,12 +211,28 @@ namespace SandBarons
 
     public class Avatar : MonoBehaviour
     {
-        public Player p; public Vector3? seat; public World w; public Dust dust; public bool plain, wave; public readonly Gait gait = new Gait(); public float Miss; Model m, tool; int toolN = -1, look = -1; Light lamp; Vector3 pos; float yaw, pitch, swing, kneel, work, suck, hy; Spring hand;
+        public Player p; public Vector3? seat; public World w; public Dust dust; public bool plain, wave; public readonly Gait gait = new Gait(); public float Miss, emoteT; public int emote; Model m, tool; int toolN = -1, look = -1; Light lamp; Vector3 pos; float yaw, pitch, swing, kneel, work, suck, hy; Spring hand;
         static readonly string[] Side = { "L", "R" };
         public void Init(Player q)
         {
             p = q; m = Model.Make("suit", transform); foreach (var s in Side) { m.P("foot" + s).SetParent(m.P("shin" + s), true); m.P("shin" + s).SetParent(m.P("leg" + s), true); m.P("fore" + s).SetParent(m.P("arm" + s), true); m.P("arm" + s).SetParent(m.P("chest"), true); m.P("leg" + s).SetParent(m.P("hips"), true); } m.P("head").SetParent(m.P("chest"), true); m.P("chest").SetParent(m.P("hips"), true); hy = m.P("hips").localPosition.y;
             pos = new Vector3(p.x, p.y, p.z); yaw = p.yaw; gait.Ground = (x, z, y) => { if (w == null || World.Below(y)) return p.y; float g = w.f.Height(x, z), here = w.f.Height(pos.x, pos.z); return p.y - here > .3f && w.At(Mathf.FloorToInt(pos.x), Mathf.FloorToInt(pos.z)) != null ? p.y : g; }; gait.Step = q2 => { if (dust && gait.k > .5f) dust.Puff(q2, .22f + .2f * gait.k, 1, .15f); };
+        }
+        /// <summary>Hangs something on a part of the body.</summary>
+        public GameObject Hang(string model, string on, Vector3 at) { var q = Model.Make(model, transform); q.transform.localPosition = at; q.transform.SetParent(m.P(on), true); return q.gameObject; }
+        /// <summary>0 wave, 1 come here, 2 over there, 3 hurray, 4 busy hands, 5 dance, 6 clap.</summary>
+        void Pose(float t)
+        {
+            var aR = m.P("armR"); var fR = m.P("foreR"); var aL = m.P("armL"); var fL = m.P("foreL"); float T = Time.time; Quaternion E(float x, float y, float z) => Quaternion.Euler(x, y, z); switch (emote)
+            {
+                case 0: aR.localRotation = E(-150, 0, 18 + 10 * Mathf.Sin(T * 8)); fR.localRotation = E(-18, 0, 24 * Mathf.Sin(T * 8)); break;
+                case 1: { float s = Mathf.Sin(T * 7) * .5f + .5f; aR.localRotation = E(-78, 0, 6); fR.localRotation = E(-20 - 85 * s, 0, 0); break; }
+                case 2: aR.localRotation = E(-88 + pitch * .8f, 0, 0); fR.localRotation = E(-2, 0, 0); break;
+                case 3: { float s = Mathf.Abs(Mathf.Sin(T * 7)); aR.localRotation = E(-165, 0, 14 + 8 * s); aL.localRotation = E(-165, 0, -14 - 8 * s); fR.localRotation = E(-24 + 20 * s, 0, 0); fL.localRotation = E(-24 + 20 * s, 0, 0); m.P("hips").localPosition += Vector3.up * .02f * s; break; }
+                case 4: { float s = Mathf.Sin(T * 9); aR.localRotation = E(-46 + 16 * s, -14, 0); aL.localRotation = E(-46 - 16 * s, 14, 0); fR.localRotation = E(-38, 0, 0); fL.localRotation = E(-38, 0, 0); m.P("chest").localRotation *= E(20, 0, 0); break; }
+                case 5: { float s = Mathf.Sin(T * 6.3f), c = Mathf.Cos(T * 6.3f); m.P("chest").localRotation *= E(0, s * 24, c * 7); aR.localRotation = E(-70 + 50 * s, 0, 34); aL.localRotation = E(-70 - 50 * s, 0, -34); fR.localRotation = E(-70, 0, 0); fL.localRotation = E(-70, 0, 0); m.P("head").localRotation *= E(8 * c, 0, 8 * s); break; }
+                default: { float s = Mathf.Abs(Mathf.Sin(T * 11)); aR.localRotation = E(-62, -20 - 14 * s, 0); aL.localRotation = E(-62, 20 + 14 * s, 0); fR.localRotation = E(-46, -22, 0); fL.localRotation = E(-46, 22, 0); break; }
+            }
         }
         public void Tick(float dt)
         {
@@ -228,7 +245,7 @@ namespace SandBarons
             hips.localPosition = new Vector3(sway, hy - gait.Down, -.05f * kn); hips.localRotation = Quaternion.Euler(ln.x * .35f, -tw, ln.z * .5f + Mathf.Sin(cy + .6f) * 2.2f * k);
             Swing.At(n, n >= 3 ? suck : swing, out var sp3, out var sr, out bool load); float dig = n < 3 && swing > 0 ? Mathf.Sin(Mathf.Clamp01(swing / .72f) * Mathf.PI) : 0; chest.localRotation = Quaternion.Euler(ln.x * .65f + wk * (n == 2 ? 12 + 12 * dig : n >= 3 ? 6 : 14 + 12 * dig) + Mathf.Sin(br) * .9f, turn + tw * 1.7f + wk * (n == 2 ? 14 - 20 * dig : 0), ln.z * .5f - Mathf.Sin(cy + .6f) * 1.6f * k);
             var see = Quaternion.Euler(Mathf.Clamp(pitch + wk * 8, -50, 48) + Mathf.Sin(br * .37f) * 1.2f * (1 - k), yaw + Mathf.Sin(br * .23f) * 2.5f * (1 - k) * (1 - wk), 0); head.rotation = Quaternion.Slerp(chest.rotation, see, .92f);
-            if (plain) { Swim(fL, k, br); Feet(); return; }
+            emoteT -= dt; if (emoteT > 0) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Pose(br); return; } if (plain) { Swim(fL, k, br); Feet(); return; }
             if (toolN != n) { if (tool) Destroy(tool.gameObject); toolN = n; tool = Model.Make("tool" + n, chest); foreach (var q in new[] { "handR", "handL" }) if (tool.P(q)) tool.P(q).gameObject.SetActive(false); hand.v += new Vector3(0, -2.2f, -.6f); } var ld = tool.P("load"); if (ld) ld.gameObject.SetActive(load || n >= 3);
             float down = Mathf.Clamp(pitch, -30, 60) * .45f; var h = hand.To(new Vector3(0, Mathf.Clamp(gait.Dip * .5f, -.1f, .05f) + Mathf.Sin(cy * 2) * .010f * k, 0), dt, 2.6f, .6f);
             tool.transform.localPosition = (n == 2 ? new Vector3(.21f, .05f, .20f) : n >= 3 ? new Vector3(.11f, .09f, .21f) : new Vector3(.19f, .02f, .30f)) + sp3 * (n == 2 ? 1.1f : 1.5f) + h; tool.transform.localRotation = Quaternion.Euler((n == 2 ? new Vector3(14 + down * .4f, -38, 0) : n >= 3 ? new Vector3(8 + down, -20, 0) : new Vector3(6 + down * .5f, -18, 0)) + sr);
