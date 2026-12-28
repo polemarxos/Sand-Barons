@@ -21,7 +21,7 @@ namespace SandBarons
         /// <summary>Rails, sleepers and the posts that carry them over the hollows.</summary>
         void Lay(TrackView v)
         {
-            var t = v.t; if (v.mesh != null) foreach (var m in v.mesh) Destroy(m); if (!v.rails) { v.rails = new GameObject("rails"); v.rails.transform.SetParent(transform, false); foreach (var n in new[] { "steel", "wood", "dark" }) { var g = new GameObject(n); g.transform.SetParent(v.rails.transform, false); g.AddComponent<MeshFilter>(); g.AddComponent<MeshRenderer>().sharedMaterial = Mats.Get(n); } }
+            var t = v.t; if (v.mesh != null) foreach (var m in v.mesh) Destroy(m); if (!v.rails) { v.rails = new GameObject("rails"); v.rails.transform.SetParent(transform, false); foreach (var n in new[] { "rail", "wood", "dark" }) { var g = new GameObject(n); g.transform.SetParent(v.rails.transform, false); g.AddComponent<MeshFilter>(); g.AddComponent<MeshRenderer>().sharedMaterial = Mats.Get(n); } }
             v.da = t.da; v.db = t.db; Bits rail = new Bits(), wood = new Bits(), post = new Bits(); int N = t.x.Length; Vector3 P(int i) => new Vector3(t.x[i], t.Y(i), t.z[i]); Vector3 S(int i) { var d = P(Mathf.Min(N - 1, i + 1)) - P(Mathf.Max(0, i - 1)); return new Vector3(d.z, 0, -d.x).normalized; }
             for (int i = 0; i < N - 1; i++) { Vector3 a = P(i), b = P(i + 1), sa = S(i), sb = S(i + 1); foreach (float o in new[] { -.55f, .55f }) { rail.Bar(a + sa * o, b + sb * o, (sa + sb).normalized, .07f, .10f); rail.Bar(a + sa * o - Vector3.up * .09f, b + sb * o - Vector3.up * .09f, (sa + sb).normalized, .16f, .03f); } }
             for (int i = 0; i < N; i++)
