@@ -67,7 +67,7 @@ namespace SandBarons
         {
             var c = World.Below(cam.y) ? w.CaveAt(cam.x, cam.z) : null; if (c != cave) { cave = c; if (caveGo) { Destroy(caveGo); Destroy(caveM); caveGo = null; } foreach (var l in caveL) l.enabled = false; if (c != null) Hollow(c); } if (c == null) return;
             // only the nearest things that glow are real lights
-            caveT -= dt; if (caveT < 0) { caveT = .25f; glow.Clear(); glow.Add((Ladder + new Vector3(.9f, 1.7f, 0), new Color(1, .86f, .62f), 11, 2.0f)); for (int i = 0; i < w.finds.Count; i++) { var q = w.finds[i]; if (q.taken || !World.Below(q.y) || !c.In(q.x, q.z)) continue; if (q.kind == FindKind.Gem) glow.Add((new Vector3(q.x, q.y + .7f, q.z), new Color(.62f, .25f, 1), 6.5f, 1.7f)); else if (q.kind == FindKind.Egg) glow.Add((new Vector3(q.x, q.y + 1.3f, q.z), new Color(1, .62f, .2f), 7, 1.6f)); else glow.Add((new Vector3(q.x, q.y + .8f, q.z), new Color(.3f, 1, .8f), 6, 1.4f)); } foreach (var s in shrooms) glow.Add((s + Vector3.up * .8f, new Color(.2f, .95f, .8f), 5, .9f)); glow.Sort((a, b) => (a.p - cam).sqrMagnitude.CompareTo((b.p - cam).sqrMagnitude)); }
+            caveT -= dt; if (caveT < 0) { caveT = .25f; glow.Clear(); glow.Add((Ladder + new Vector3(.9f, 1.7f, 0), new Color(1, .86f, .62f), 11, 2.0f)); for (int i = 0; i < w.finds.Count; i++) { var q = w.finds[i]; if (q.taken || !World.Below(q.y) || !c.In(q.x, q.z)) continue; if (q.kind == FindKind.Gem) glow.Add((new Vector3(q.x, q.y + .7f, q.z), new Color(.72f, .50f, 1), 6f, 1.0f)); else if (q.kind == FindKind.Egg) glow.Add((new Vector3(q.x, q.y + 1.3f, q.z), new Color(1, .70f, .38f), 7, 1.1f)); else glow.Add((new Vector3(q.x, q.y + .8f, q.z), new Color(.45f, 1, .85f), 6, 1.0f)); } foreach (var s in shrooms) glow.Add((s + Vector3.up * .8f, new Color(.40f, .95f, .85f), 5, .6f)); glow.Sort((a, b) => (a.p - cam).sqrMagnitude.CompareTo((b.p - cam).sqrMagnitude)); }
             int max = PostFx.quality == 0 ? 2 : 6; while (caveL.Count < max) { var l = new GameObject("glow").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; caveL.Add(l); }
             for (int i = 0; i < caveL.Count; i++) { bool on = i < max && i < glow.Count; caveL[i].enabled = on; if (!on) continue; var g = glow[i]; caveL[i].transform.position = g.p; caveL[i].range = g.r; caveL[i].color = g.c; caveL[i].intensity = g.i * (.92f + .08f * Mathf.Sin(Time.time * 1.7f + i)); }
         }
@@ -91,17 +91,17 @@ namespace SandBarons
             for (int k = 0, a = 0; a < 900 && k < 70; a++)
             {
                 float x = c.x + ((float)r.NextDouble() * 2 - 1) * Cave.Half, z = c.z + ((float)r.NextDouble() * 2 - 1) * Cave.Half, d = c.Wall(x, z); int kind = r.Next(10); if (d < .15f || new Vector2(x - c.SX, z - c.SZ).magnitude < 1.8f) continue; float fl = c.Floor(x, z), ro = c.Roof(x, z); if (ro - fl < 1.2f) continue; k++; Model m; float sz;
-                if (kind < 5) { m = Model.Make("cavespike", caveGo.transform); sz = .35f + (float)r.NextDouble() * .8f; if (ro - fl - 1.5f * sz < 2.0f && d > .8f) sz = Mathf.Max(.25f, (ro - fl - 2.0f) / 1.5f); m.transform.SetPositionAndRotation(new Vector3(x, ro + .12f, z), Quaternion.Euler(180, r.Next(360), 0)); }
-                else if (kind < 8) { if (d > .8f) continue; m = Model.Make("cavespike", caveGo.transform); sz = .3f + (float)r.NextDouble() * .5f; m.transform.SetPositionAndRotation(new Vector3(x, fl - .05f, z), Quaternion.Euler(0, r.Next(360), 0)); }
+                if (kind < 5) { m = Model.Make("cavespike", caveGo.transform, Mats.Get("cave")); sz = .35f + (float)r.NextDouble() * .8f; if (ro - fl - 1.5f * sz < 2.0f && d > .8f) sz = Mathf.Max(.25f, (ro - fl - 2.0f) / 1.5f); m.transform.SetPositionAndRotation(new Vector3(x, ro + .12f, z), Quaternion.Euler(180, r.Next(360), 0)); }
+                else if (kind < 8) { if (d > .8f) continue; m = Model.Make("cavespike", caveGo.transform, Mats.Get("cave")); sz = .3f + (float)r.NextDouble() * .5f; m.transform.SetPositionAndRotation(new Vector3(x, fl - .05f, z), Quaternion.Euler(0, r.Next(360), 0)); }
                 else { if (d > 1.6f) continue; m = Model.Make("caveshroom", caveGo.transform); sz = .7f + (float)r.NextDouble() * .9f; m.transform.SetPositionAndRotation(new Vector3(x, fl - .03f, z), Quaternion.Euler(0, r.Next(360), 0)); if (shrooms.Count < 12) shrooms.Add(m.transform.position); }
-                m.transform.localScale = Vector3.one * sz; if (kind < 8) m.Dye("stone", new Color(.52f, .43f, .35f));
+                m.transform.localScale = Vector3.one * sz;
             }
         }
         /// <summary>Stones and dust from the roof while the cave shakes.</summary>
         public void Crumble(Vector3 near) { if (cave == null) return; var q = Random.insideUnitCircle * 5; float x = near.x + q.x, z = near.z + q.y; if (!cave.Free(x, z)) return; var p = new Vector3(x, cave.Roof(x, z) - .1f, z); dust.Puff(p, .7f, 1, -.6f); dust.Grains(p, 10, .6f, Vector3.down, .25f); }
 
         /// <summary>What travels on belts, as a picture for the menus.</summary>
-        public GameObject ItemPic(int i, int layer) { var g = new GameObject("item") { layer = layer }; g.AddComponent<MeshFilter>().sharedMesh = im[i]; g.AddComponent<MeshRenderer>().sharedMaterial = mm[i]; return g; }
+        public GameObject ItemPic(int i, int layer) { var g = new GameObject("item") { layer = layer }; g.AddComponent<MeshFilter>().sharedMesh = im[i]; var m = mm[i]; if (i > 4) { m = new Material(m); m.SetFloat("_Metal", 0); m.SetFloat("_Dust", 0); if (i < 7) m.SetColor("_Color", i == 5 ? new Color(.80f, .90f, .98f) : new Color(.36f, .55f, .44f)); } g.AddComponent<MeshRenderer>().sharedMaterial = m; return g; }
         public bool HasItems => im != null;
     }
 }

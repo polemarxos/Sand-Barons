@@ -27,7 +27,7 @@ namespace SandBarons
         public void Tick(float dt, bool control)
         {
             if (!enabled) { return; }
-            var me = G.Me; if (me == null) return; Vector3 wish = Vector3.zero; if (!lamp) lamp = Views.Spot(cam.transform, new Vector3(.15f, .1f, 0), 4, 34, 74, 1.9f); if (control && Input.GetKeyDown(KeyCode.F)) { lampOn = !lampOn; G.sfx.Play("click", .5f); } lamp.enabled = lampOn && (Env.Dark || Down) && me.veh == 0; lamp.intensity = Down ? 2.7f : 1.9f; lamp.range = Down ? 26 : 34; Dim(dt, me); if (fadeTo > 0) control = false;
+            var me = G.Me; if (me == null) return; Vector3 wish = Vector3.zero; if (!lamp) lamp = Views.Spot(cam.transform, new Vector3(.15f, .1f, .5f), 4, 34, 74, 1.9f); if (!lamp.cookie) lamp.cookie = Beam(); if (control && Input.GetKeyDown(KeyCode.F)) { lampOn = !lampOn; G.sfx.Play("click", .5f); } lamp.enabled = lampOn && (Env.Dark || Down) && me.veh == 0; lamp.intensity = Down ? 1.5f : 1.9f; lamp.range = Down ? 24 : 34; lamp.spotAngle = Down ? 104 : 80; Dim(dt, me); if (fadeTo > 0) control = false;
             if (me.veh != 0 || me.ride != 0) { Mounted(me, dt, control); return; } camSet = false;
             if (control)
             {
@@ -50,8 +50,10 @@ namespace SandBarons
             if (quake <= 0) return; quake -= dt; if (!Down) { quake = 0; Goals.Add("egg"); G.hud.Pop(L.T("Out! Now put the egg in a free worm dock", "Έξω! Βάλε τώρα το αυγό σε ελεύθερη αποβάθρα σκουληκιού"), 1); return; }
             if (Random.value < dt * 9) G.views.Crumble(pos); if (Random.value < dt * .5f) G.sfx.Play("rumble", .7f); if (Random.value < dt * .22f) G.sfx.Play("roar", .55f); if (quake > 0) return; int egg = quakeEgg; G.sfx.Play("roar", 1); Go(() => { G.AskLoseEgg(egg); var c = W.CaveAt(pos.x, pos.z); ClimbOut(c); G.hud.Pop(L.T("Too slow: the mother worm took her egg back", "Άργησες: η μάνα πήρε πίσω το αυγό της"), 2); });
         }
+        static Texture2D beam; /// <summary>A soft round beam: bright in the middle, no hard edge.</summary>
+        static Texture2D Beam() { if (beam) return beam; beam = new Texture2D(128, 128, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) { float a = x / 63.5f - 1, b = y / 63.5f - 1, r = Mathf.Clamp01(Mathf.Sqrt(a * a + b * b) * 1.04f), v = Mathf.Pow(1 - r * r, 1.6f) * (.55f + .45f * Mathf.Exp(-r * r * 9)); if (x == 0 || y == 0 || x == 127 || y == 127) v = 0; beam.SetPixel(x, y, new Color(v, v, v, v)); } beam.Apply(); return beam; }
         void Go(System.Action a) { if (fadeTo > 0) return; Cancel(); fadeTo = 1; atDark = a; }
-        public void Enter(Cave c) => Go(() => { Goals.Add("cave"); pos = new Vector3(c.SX, 0, c.SZ) + Quaternion.Euler(0, c.yaw, 0) * new Vector3(0, 0, -1.3f); pos.y = c.Floor(pos.x, pos.z); yaw = c.yaw + 180; pitch = 4; vel = Vector3.zero; vy = 0; G.sfx.Play("step", 1); });
+        public void Enter(Cave c) => Go(() => { Goals.Add("cave"); float to = c.rooms.Count > 1 ? Mathf.Atan2(c.rooms[1].x - c.rooms[0].x, c.rooms[1].z - c.rooms[0].z) * Mathf.Rad2Deg : c.yaw; pos = new Vector3(c.SX, 0, c.SZ) + Quaternion.Euler(0, to, 0) * new Vector3(0, 0, 1.0f); pos.y = c.Floor(pos.x, pos.z); yaw = to; pitch = 4; vel = Vector3.zero; vy = 0; G.sfx.Play("step", 1); });
         void ClimbOut(Cave c) { for (int i = 0; i < 12; i++) { var p = new Vector3(c.x, 0, c.z) + Quaternion.Euler(0, c.yaw + i * 30, 0) * new Vector3(0, 0, 2.7f); float y = W.f.Height(p.x, p.z); if (Blocked(p.x, p.z, y) && i < 11) continue; pos = new Vector3(p.x, y + .1f, p.z); yaw = c.yaw + i * 30; pitch = 0; break; } vel = Vector3.zero; vy = 0; }
         public void Leave(Cave c) => Go(() => ClimbOut(c));
         /// <summary>An egg was taken in this cave.</summary>

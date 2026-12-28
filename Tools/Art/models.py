@@ -618,8 +618,8 @@ def wagon():
 def cavemouth():
     part('body'); random.seed(9)
     for k in range(15):
-        a = k * 2 * pi / 15; h = .75 + random.uniform(-.12, .22); hull([(q * cos(a + d), q * sin(a + d), z) for z, w in ((-.5, 1.15), (h, .8)) for q, d in ((1.42, -.20 * w), (1.95, -.19 * w), (2.0, .19 * w), (1.42, .20 * w))], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'stone', .06)
-    lathe([(1.5, .72), (1.44, .3), (1.40, .10)], 'stone', n=36); lathe([(1.45, .12), (0, .10)], 'hole', n=36)
+        a = k * 2 * pi / 15; h = .75 + random.uniform(-.12, .22); hull([(q * cos(a + d), q * sin(a + d), z) for z, w in ((-.5, 1.15), (h, .8)) for q, d in ((1.42, -.20 * w), (1.95, -.19 * w), (2.0, .19 * w), (1.42, .20 * w))], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'rock', .06)
+    lathe([(1.5, .72), (1.44, .4), (1.40, .28)], 'rock', n=36); lathe([(1.45, .30), (0, .28)], 'hole', n=36)
     for s in (-1, 1): tube((s * .26, 1.25, .12), (s * .26, 1.25, 1.75), .032, 'steel'); pipe(bend([(s * .26, 1.25, 1.75), (s * .26, 1.3, 1.95), (s * .26, 1.6, 1.95), (s * .26, 1.75, 1.2)], .1), .032, 'steel')
     for k in range(5): cyl((0, 1.25, .3 + k * .3), .02, .52, 'steel', (0, pi / 2, 0), n=8, bevel=0)
     tube((-1.6, -.9, .7), (-1.6, -.9, 1.9), .03, 'dark'); lamp((-1.6, -.9, 1.88), 'cleanglow', .07)
@@ -631,11 +631,11 @@ def caveladder():
     lathe([(.30, 0), (.27, .05), (.05, .06), (0, .06)], 'dark', (.9, 0, 0), n=20); tube((.9, 0, 0), (.9, 0, 1.6), .025, 'dark'); lamp((.9, 0, 1.58), 'lamp', .08)
 @model
 def find_gem():
-    part('body'); random.seed(3); lathe([(0, .10), (.2, .08), (.32, -.05), (.3, -.2)], 'stone', n=12); cluster((0, 0, .02), .42, 9, 5, 'gem')
+    part('body'); random.seed(3); lathe([(0, .10), (.2, .08), (.32, -.05), (.3, -.2)], 'rock', n=12); cluster((0, 0, .02), .42, 9, 5, 'gem')
 @model
 def find_egg():
     part('body'); random.seed(6)
-    for k in range(13): a = k * 2 * pi / 13; r = .55 + random.uniform(-.05, .06); lathe([(0, .16), (.13, .10), (.2, -.03), (.16, -.12)], 'stone', (r * cos(a), r * sin(a), .02), (random.uniform(-.3, .3), random.uniform(-.3, .3), a), 9)
+    for k in range(13): a = k * 2 * pi / 13; r = .55 + random.uniform(-.05, .06); lathe([(0, .16), (.13, .10), (.2, -.03), (.16, -.12)], 'rock', (r * cos(a), r * sin(a), .02), (random.uniform(-.3, .3), random.uniform(-.3, .3), a), 9)
     for k in range(7): a = k * .9; pipe(bend([(.62 * cos(a), .62 * sin(a), -.1), (.6 * cos(a + .15), .6 * sin(a + .15), .45), (.38 * cos(a + .3), .38 * sin(a + .3), .72)], .18), .035, 'bone')
     part('egg', (0, 0, .05)); lathe([(.0, 0), (.16, .03), (.27, .14), (.31, .30), (.28, .48), (.19, .64), (.08, .73), (0, .75)], 'egg', (0, 0, .02), n=36)
     for k in range(22): a = k * 2.4; h = .1 + .6 * (k / 22); r = .31 * math.sin(math.acos(max(-1, min(1, (h - .33) / .42)))) + .003; lathe([(0, .012), (.02 + .02 * (k % 3) / 2, 0)], 'eggspot', (r * cos(a), r * sin(a), h + .02), Vector((cos(a), sin(a), (h - .33) * 1.6)).to_track_quat('Z', 'Y').to_euler(), 10)
@@ -643,7 +643,7 @@ def find_egg():
 def cavespike():
     part('body'); random.seed(8)
     for x, y, r, h in ((0, 0, .34, 1.5), (.38, .2, .2, .8), (-.3, .28, .16, .55), (.1, -.36, .14, .42)):
-        n = 8; lathe([(r * (1 - t) ** .8 * (1 + .16 * sin(t * 23 + r * 40)) + .012, h * t - .15) for t in [k / n for k in range(n + 1)]], 'stone', (x, y, 0), (random.uniform(-.06, .06), random.uniform(-.06, .06), 0), 14)
+        n = 8; lathe([(r * (1 - t) ** .8 * (1 + .16 * sin(t * 23 + r * 40)) + .012, h * t - .15) for t in [k / n for k in range(n + 1)]], 'rock', (x, y, 0), (random.uniform(-.06, .06), random.uniform(-.06, .06), 0), 14)
 @model
 def caveshroom():
     part('body'); random.seed(2)

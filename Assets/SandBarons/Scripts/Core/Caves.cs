@@ -58,7 +58,7 @@ namespace SandBarons
         /// <summary>The mouth has a rim of 0.9 m: the sand has to be lower than that.</summary>
         public bool Open(Cave c) => f.Height(c.x, c.z) < c.y + .95f;
         /// <summary>Once the rim is free, what lies in the hole falls down it, so the way in stays open.</summary>
-        void Drain(Cave c) { if (Open(c) && f.Height(c.x, c.z) > c.y + .12f) f.Dig(c.x, c.z, 1.5f, .5f, Locked); }
+        void Drain(Cave c) { if (Open(c) && f.Height(c.x, c.z) > c.y + .05f) f.Dig(c.x, c.z, 1.7f, .6f, Locked); }
         /// <summary>Too slow with an egg: the mother takes it back to the nest.</summary>
         public void LoseEgg(int find) { if (find < 0 || find >= finds.Count || eggs < 1 || finds[find].kind != FindKind.Egg || !finds[find].taken) return; eggs--; finds[find].taken = false; E(EvKind.LostEgg, finds[find].x, finds[find].y, finds[find].z, find); }
         public Cave CaveAt(float x, float z) { Cave r = null; float d = 1e9f; foreach (var c in caves) { float q = Math.Max(Math.Abs(c.x - x), Math.Abs(c.z - z)); if (q < d) { d = q; r = c; } } return r; }
