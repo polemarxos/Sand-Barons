@@ -34,8 +34,8 @@ namespace SandBarons
                 }
                 if (sum > 0) { at /= sum; var p = new Vector3(at.x * Field.Size - Field.Half, 0, at.z * Field.Size - Field.Half); p.y = w.f.Height(p.x, p.z); RunAt = p; Running = Mathf.Max(Running, Mathf.Clamp01(.12f + sum * 1.6f)); }
             }
-            if (run.Count == 0) return; float want = Mathf.Min(16, 2 + run.Count * .16f) * dt * 60 * (PostFx.quality == 0 ? .3f : 1); int n = (int)want + (Random.value < want % 1 ? 1 : 0);
-            for (int k = 0; k < n; k++) { var (i, d) = run[Random.Range(0, run.Count)]; if (Random.value > .25f + d * 40) continue; float x = i % Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f), z = i / Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f); var p = new Vector3(x, w.f.Height(x, z), z); if ((p - cam).sqrMagnitude > 700) continue; var q = new Vector3(w.f.Height(x - .4f, z) - w.f.Height(x + .4f, z), 0, w.f.Height(x, z - .4f) - w.f.Height(x, z + .4f)) / .8f; dust.Run(p, new Vector3(q.x, -q.sqrMagnitude, q.z), Mathf.Clamp01(d * 25)); }
+            if (run.Count == 0) return; float want = Mathf.Min(26, 3 + run.Count * .35f) * dt * 60 * (PostFx.quality == 0 ? .3f : 1); int n = (int)want + (Random.value < want % 1 ? 1 : 0);
+            for (int k = 0; k < n; k++) { var (i, d) = run[Random.Range(0, run.Count)]; if (Random.value > .45f + d * 40) continue; float x = i % Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f), z = i / Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f); var p = new Vector3(x, w.f.Height(x, z), z); if ((p - cam).sqrMagnitude > 700) continue; var q = new Vector3(w.f.Height(x - .4f, z) - w.f.Height(x + .4f, z), 0, w.f.Height(x, z - .4f) - w.f.Height(x, z + .4f)) / .8f; dust.Run(p, new Vector3(q.x, -q.sqrMagnitude, q.z), Mathf.Clamp01(d * 25)); }
         }
 
         // ---------------- tracks in the sand

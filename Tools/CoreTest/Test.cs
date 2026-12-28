@@ -8,8 +8,8 @@ static class T
     static void Line(World w, int x, int z, int r, int n) { for (int i = 0; i < n; i++) { int e = w.Build(BKind.Belt, x + World.DX(r) * i, z + World.DZ(r) * i, r); if (e != 0) Ok(false, $"belt {i} at {x},{z}: {e}"); } }
     static int Main(string[] args)
     { if (args.Length > 0 && args[0] == "balance") { Balance.Run(args); return 0; }
-        var w = W(0, false); double v0 = Vol(w); for (int i = 0; i < 641 * 641; i++) w.f.Wake(i); for (int i = 0; i < 400 && w.f.ActiveCount > 0; i++) w.f.Relax(500000);
-        Ok(Math.Abs(Vol(w) - v0) < 25, $"sliding keeps the sand: {Vol(w) - v0:0.00} m3 of {v0:0}"); Ok(w.f.ActiveCount == 0, "the untouched desert comes to rest"); Ok(w.finds.All(q => !(!World.Below(q.y) && w.Exposed(q))), "nothing is uncovered at the start");
+        var w = W(0, false); double v0 = Vol(w); for (int i = 0; i < 641 * 641; i++) w.f.Wake(i); for (int i = 0; i < 1500 && w.f.ActiveCount > 0; i++) w.f.Relax(500000);
+        Ok(Math.Abs(Vol(w) - v0) < 25, $"sliding keeps the sand: {Vol(w) - v0:0.00} m3 of {v0:0}"); Ok(w.f.ActiveCount == 0, $"the untouched desert comes to rest, still moving: {w.f.ActiveCount}"); Ok(w.finds.All(q => !(!World.Below(q.y) && w.Exposed(q))), "nothing is uncovered at the start");
         // by hand with the spoon until the first licence, the way a player would
         w = W(0, false); var p = new Player { id = 1, x = 0, z = 3 }; w.players[1] = p; p.y = w.f.Height(0, 3); int pad = w.list[0].id; double t = 0, tl = 0, tr = 0; float ang = 0; var log = "";
         while (w.LicenceLevel < 1 && t < 3600) { ang += 0.37f; float dx = (float)Math.Cos(ang) * 2.5f, dz = (float)Math.Sin(ang) * 1.5f - 1.5f; w.DigBy(p, p.x + dx, p.z + dz); w.Tick(0.05f); t += 0.05; if (p.sand >= w.Pack) { w.Dump(p, pad); for (int i = 0; i < 80; i++) { w.Tick(0.05f); t += 0.05; } }

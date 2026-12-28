@@ -146,20 +146,23 @@ namespace SandBarons
         }
         public float LeftPart => (float)(Left / Math.Max(1, Sum0 * Size * Size));
 
+        static readonly int[] DX8 = { 1, -1, 0, 0, 1, -1, 1, -1 }, DZ8 = { 0, 0, 1, -1, 1, -1, -1, 1 }; static float[] gives; /// <summary>Sand is not the same everywhere: here it stands a little steeper, there it runs a little further.</summary>
+        static float[] Give { get { if (gives != null) return gives; var g = new float[N * N]; for (int z = 0, i = 0; z < N; z++) for (int x = 0; x < N; x++, i++) g[i] = (Noise(x / 7f, z / 7f, 91) - .5f) * .05f + (Noise(x / 2.3f, z / 2.3f, 92) - .5f) * .02f; return gives = g; } }
+
         /// <summary>One step of sliding sand. Returns the cells handled.</summary>
         public int Relax(int budget)
         {
             int n = Math.Min(budget, active.Count);
             for (int k = 0; k < n; k++)
             {
-                int i = active.Dequeue(); queued[i] = false; int x = i % N, z = i / N; bool moved = false; float hold = loose[i] ? Repose + .004f : Break;
-                for (int d = 0; d < 4; d++)
+                int i = active.Dequeue(); queued[i] = false; int x = i % N, z = i / N; bool moved = false; float give = Give[i];
+                for (int d = 0; d < 8; d++)
                 {
-                    int X = x + (d == 0 ? 1 : d == 1 ? -1 : 0), Z = z + (d == 2 ? 1 : d == 3 ? -1 : 0); if (!In(X, Z)) continue;
+                    int X = x + DX8[d], Z = z + DZ8[d]; float far = d < 4 ? 1 : 1.41421f; if (!In(X, Z)) continue;
                     int j = Z * N + X; float diff = h[i] - h[j]; int hi = diff > 0 ? i : j, lo = diff > 0 ? j : i; diff = Math.Abs(diff);
-                    if (diff <= (loose[j] ? Repose + .004f : hold)) continue;
-                    float t = Math.Min((diff - Repose) * 0.3f, h[hi] - rock[hi]); if (t < 0.0008f) continue;
-                    h[hi] -= t; h[lo] += t; Touch(hi); Touch(lo); loose[i] = loose[j] = true; hold = Repose + .004f; Wake(j); moved = true;
+                    float rest = (Repose + give) * far; if (diff <= (loose[j] || loose[i] ? rest + .004f : (Break + give) * far)) continue;
+                    float t = Math.Min((diff - rest) * (d < 4 ? .2f : .12f), h[hi] - rock[hi]); if (t < 0.0008f) continue;
+                    h[hi] -= t; h[lo] += t; Touch(hi); Touch(lo); loose[i] = loose[j] = true; Wake(j); moved = true;
                 }
                 if (moved) Wake(i); else loose[i] = false;
             }
