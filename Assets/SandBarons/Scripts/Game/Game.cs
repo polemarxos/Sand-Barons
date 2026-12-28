@@ -27,7 +27,7 @@ namespace SandBarons
             void Line(int x, int z, int r, int n) { for (int i = 0; i < n; i++) w.Build(BKind.Belt, x + World.DX(r) * i, z + World.DZ(r) * i, r); }
             w.Build(BKind.Digger, -18, 7, 1); w.Build(BKind.Digger, -18, 1, 1); Line(-15, 8, 1, 3); Line(-15, 2, 1, 1); Line(-14, 2, 0, 6); Line(-12, 8, 1, 10); w.Build(BKind.Silo, -9, 11, 2); w.Build(BKind.Hopper, 6, 7, 3); Line(5, 8, 3, 2); w.Build(BKind.Solar, -13, 12, 0); w.Build(BKind.Solar, -16, 12, 0); w.Build(BKind.Turbine, -20, 14, 0); w.Build(BKind.Blower, -7, 15, 2); w.Build(BKind.Wall, -23, 2, 1); w.Build(BKind.Wall, -23, 6, 1); for (int i = 0; i < 5; i++) { w.Build(BKind.Tree, -22 + i * 2, -3 - i % 2, 0); w.list[w.list.Count - 1].work = .5f + .1f * i; } w.Build(BKind.DronePort, 11, 1, 0); w.Build(BKind.Outpost, 13, 6, 3); w.ev.Clear();
         }
-        void Show(World w) { world = w; ground.Build(w.f); env.Build(w.f.Seed, w.f.Gen); env.Now(w, w.storm > 0 ? 1 : 0); views.Begin(w); }
+        void Show(World w) { world = w; ground.Build(w.f); env.Build(w.f.Seed, w.f.Gen); env.Now(w, w.storm > 0 ? 1 : 0); views.Begin(w); w.Roomy = views.Room; }
 
         // ---------------- start and stop
         static string SavePath(int s) => Path.Combine(Application.persistentDataPath, $"desert{s}.sav"); public static bool HasSave(int s) => File.Exists(SavePath(s));

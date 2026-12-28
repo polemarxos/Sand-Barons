@@ -130,12 +130,14 @@ namespace SandBarons
             misT -= dt; if (misT > 0) return; if (misOn == 2) E(EvKind.MisFail, misX, misY, misZ, mis); Silence();
         }
         void Silence() { misOn = 0; mis = 0; misIn = 240 + (float)rng9.NextDouble() * 240; beasts.RemoveAll(b => b.kind == BeastKind.Lost); }
+        /// <summary>Set by the game: is there room between the crystals, dead trees and ruins of the picture?</summary>
+        public Func<float, float, float, bool> Roomy;
         /// <summary>Somebody needs help out in the dunes.</summary>
         public bool Call(int kind)
         {
             for (int n = 0; n < 200; n++)
             {
-                double a = rng9.NextDouble() * 6.283, d = 55 + rng9.NextDouble() * 75; float x = (float)(Math.Cos(a) * d), z = (float)(Math.Sin(a) * d); if (Math.Abs(x) > 138 || Math.Abs(z) > 138 || Sand(x, z) < (kind == MProbe ? 1.8f : 1.3f)) continue; bool ok = true; foreach (var b in list) if (Dist(b.CX, b.CZ, x, z) < 14) { ok = false; break; } foreach (var p in props) if (Dist(p.x, p.z, x, z) < p.r + 9) ok = false; foreach (var c in caves) if (Dist(c.x, c.z, x, z) < 12) ok = false; foreach (var p in pools) if (Dist(p.x, p.z, x, z) < p.r + 9) ok = false; if (!ok) continue;
+                double a = rng9.NextDouble() * 6.283, d = 55 + rng9.NextDouble() * 75; float x = (float)(Math.Cos(a) * d), z = (float)(Math.Sin(a) * d); if (Math.Abs(x) > 138 || Math.Abs(z) > 138 || Sand(x, z) < (kind == MProbe ? 1.8f : 1.3f) || Roomy != null && n < 170 && !Roomy(x, z, kind == MPlane ? 13 : 6)) continue; bool ok = true; foreach (var b in list) if (Dist(b.CX, b.CZ, x, z) < 14) { ok = false; break; } foreach (var p in props) if (Dist(p.x, p.z, x, z) < p.r + 9) ok = false; foreach (var c in caves) if (Dist(c.x, c.z, x, z) < 12) ok = false; foreach (var p in pools) if (Dist(p.x, p.z, x, z) < p.r + 9) ok = false; if (!ok) continue;
                 mis = kind; misOn = 1; misT = CallTime; misGot = 0; misX = x; misZ = z; misY = f.Height(x, z); misPay = (long)(helpPay[LicenceLevel] * (1 + .1 * Math.Min(15, misDone)) * Deal); for (int i = 0; i < 3; i++) { double q = a + 1.1 + i * 2.1; float r = kind == MProbe ? 0 : 6.2f + i; misAx[i] = x + (float)Math.Cos(q) * r; misAz[i] = z + (float)Math.Sin(q) * r; float top = f.Height(misAx[i], misAz[i]), low = f.Rock(misAx[i], misAz[i]); misAy[i] = Math.Max(low + .1f, top - (kind == MProbe ? 1.0f : .55f)); } E(EvKind.MisNew, x, misY, z, kind, (int)Math.Min(int.MaxValue, misPay)); return true;
             }
             return false;
