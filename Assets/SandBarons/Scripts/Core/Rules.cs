@@ -21,7 +21,7 @@ namespace SandBarons
 
     public static class Rules
     {
-        public const int Items = 9; public const float LastPart = .12f, GrowTime = 360, DateTime_ = 6, OasisBonus = .06f, BotSpeed = 6.5f, BotReach = 55, BotDig = 22, HarpoonReach = 45, CannonReach = 60, HarpoonTime = 1.6f, CannonTime = 2.6f, MotherTime = 480; public const int BotsPerHub = 3, BotLoad = 5, DrumSpice = 40, MotherHp = 1600, MotherPay = 1500000, HarpoonHit = 2, CannonHit = 8;
+        public const int Items = 9; public const float LastPart = .12f, GrowTime = 360, DateTime_ = 6, OasisBonus = .06f, BotSpeed = 6.5f, BotReach = 55, BotDig = 22, HarpoonReach = 45, CannonReach = 60, HarpoonTime = 1.6f, CannonTime = 2.6f, MotherTime = 480; public const int BotsPerHub = 3, BotLoad = 5, DrumSpice = 40, MotherFill = 24, MotherHp = 1600, MotherPay = 1500000, HarpoonHit = 2, CannonHit = 8;
         static readonly Recipe furnace = new Recipe { a = Item.Sand, na = 2, o = Item.Glass, secs = 4, up = Up.Furnace }, sifter = new Recipe { a = Item.Sand, na = 5, o = Item.Spice, secs = 10, up = Up.Sifter }, grower = new Recipe { a = Item.Sand, na = 1, b = Item.Glass, nb = 2, o = Item.Crystal, secs = 8, up = Up.Grower },
             polisher = new Recipe { a = Item.Glass, na = 3, o = Item.Mirror, secs = 9, up = Up.Shop }, chip = new Recipe { a = Item.Crystal, na = 2, b = Item.Glass, nb = 1, o = Item.Chip, secs = 12, up = Up.Shop }, rocket = new Recipe { a = Item.Chip, na = 2, b = Item.Mirror, nb = 2, c = Item.Spice, nc = 2, o = Item.Rocket, secs = 20, up = Up.Shop };
         public static Recipe Of(BKind k) => k == BKind.Furnace ? furnace : k == BKind.Sifter ? sifter : k == BKind.Grower ? grower : k == BKind.Polisher ? polisher : k == BKind.ChipFab ? chip : k == BKind.RocketWorks ? rocket : null;

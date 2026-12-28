@@ -703,11 +703,11 @@ def garden():
     box((-.9, 1.15, .62), (.9, .7, .5), 'wood', .03); [lathe([(0, -.05), (.035, -.02), (.035, .02), (0, .05)], 'date', (-.9 + random.uniform(-.36, .36), 1.15 + random.uniform(-.26, .26), .89 + random.uniform(-.02, .04)), (random.random() * 3, random.random() * 3, 0), 6) for k in range(60)]; tube((-1.6, -1.6, .4), (1.6, -1.6, .4), .03, 'steel'); part('out'); chute(1.8, .3)
 def tuft(x, y, z, h, seed):
     r = random.Random(seed); v = []; f = []
-    for k in range(7): a = r.random() * 6.28; w = h * .09; o = Vector((x + r.uniform(-.05, .05), y + r.uniform(-.05, .05), z)); s = Vector((-sin(a), cos(a), 0)) * w; t = Vector((cos(a), sin(a), 0)) * h * r.uniform(.2, .55); b = len(v); v += [o - s, o + s, o + t * .45 + s * .8 + Vector((0, 0, h * .65)), o + t * .45 - s * .8 + Vector((0, 0, h * .65)), o + t + Vector((0, 0, h * r.uniform(.85, 1.1)))]; f += [(b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4)]
+    for k in range(9): a = r.random() * 6.28; w = h * .042; o = Vector((x + r.uniform(-.05, .05), y + r.uniform(-.05, .05), z)); s = Vector((-sin(a), cos(a), 0)) * w; t = Vector((cos(a), sin(a), 0)) * h * r.uniform(.25, .8); b = len(v); v += [o - s, o + s, o + t * .45 + s * .8 + Vector((0, 0, h * .65)), o + t * .45 - s * .8 + Vector((0, 0, h * .65)), o + t + Vector((0, 0, h * r.uniform(.85, 1.1)))]; f += [(b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4)]
     leaf(v, f)
 @model
 def grasstuft():
-    part('body'); [tuft(.16 * cos(k * 2.4) * (k ** .5) * .6, .16 * sin(k * 2.4) * (k ** .5) * .6, 0, .30 + .10 * (k % 3), k) for k in range(7)]
+    part('body'); [tuft(.13 * cos(k * 2.4) * (k ** .5), .13 * sin(k * 2.4) * (k ** .5), 0, .20 + .07 * (k % 3), k) for k in range(15)]
 @model
 def bush():
     part('body'); r = random.Random(3)

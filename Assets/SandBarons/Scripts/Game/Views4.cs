@@ -11,7 +11,7 @@ namespace SandBarons
         void Oasis(Vector3 cam, float dt)
         {
             greenWait -= dt; if (greenWait < 0) { greenWait = 1; Grow(cam); } if (plants == null) return;
-            foreach (var s in plants) for (int k = 0; k < s.at.Count; k += 1023) { int n = Mathf.Min(1023, s.at.Count - k); s.at.CopyTo(k, buf, 0, n); foreach (var p in s.parts) Graphics.DrawMeshInstanced(p.m, 0, p.mat, buf, n, null, s.shade ? ShadowCastingMode.On : ShadowCastingMode.Off, true); }
+            foreach (var s in plants) for (int k = 0; k < s.at.Count; k += 1023) { int n = Mathf.Min(1023, s.at.Count - k); s.at.CopyTo(k, buf, 0, n); foreach (var p in s.parts) if (p.m) Graphics.DrawMeshInstanced(p.m, 0, p.mat, buf, n, null, s.shade ? ShadowCastingMode.On : ShadowCastingMode.Off, true); }
         }
         void Grow(Vector3 cam)
         {
@@ -20,10 +20,10 @@ namespace SandBarons
             foreach (var b in wells)
             {
                 float r = World.WaterReach * (.15f + .85f * b.cargo / 100f); int x0 = Mathf.FloorToInt(b.CX), z0 = Mathf.FloorToInt(b.CZ); for (int j = -16; j <= 16; j++) for (int i = -16; i <= 16; i++) { int X = x0 + i + 160, Z = z0 + j + 160; if (X < 0 || Z < 0 || X > 319 || Z > 319) continue; float d = Mathf.Sqrt((x0 + i + .5f - b.CX) * (x0 + i + .5f - b.CX) + (z0 + j + .5f - b.CZ) * (z0 + j + .5f - b.CZ)); if (d < r) green[Z * 320 + X] = (byte)Mathf.Max(green[Z * 320 + X], 255 * Mathf.Min(1, (r - d) / 3)); }
-                if ((new Vector2(b.CX - cam.x, b.CZ - cam.z)).sqrMagnitude > 15000) continue; var g = new System.Random(b.x * 971 + b.z * 13 + 5); for (int k = 0; k < 520; k++)
+                if ((new Vector2(b.CX - cam.x, b.CZ - cam.z)).sqrMagnitude > 15000) continue; var g = new System.Random(b.x * 971 + b.z * 13 + 5); for (int k = 0; k < 960; k++)
                 {
-                    float a = (float)g.NextDouble() * 6.283f, d = 2.4f + 12.2f * Mathf.Sqrt((float)g.NextDouble()), x = b.CX + Mathf.Cos(a) * d, z = b.CZ + Mathf.Sin(a) * d, yaw = (float)g.NextDouble() * 360, sz = .75f + .6f * (float)g.NextDouble(); int kind = k < 470 ? 0 : k < 508 ? 1 : 2; float grown = Mathf.Clamp01((r - d) / (kind == 2 ? 5 : 2.2f)); if (grown <= .02f) continue; float h = w.f.Height(x, z); if (h - w.f.Rock(x, z) > .16f) continue; float m = kind == 2 ? 1.1f : .1f; if (w.At(Mathf.FloorToInt(x), Mathf.FloorToInt(z)) != null || kind == 2 && (w.At(Mathf.FloorToInt(x + m), Mathf.FloorToInt(z)) != null || w.At(Mathf.FloorToInt(x - m), Mathf.FloorToInt(z)) != null || w.At(Mathf.FloorToInt(x), Mathf.FloorToInt(z + m)) != null || w.At(Mathf.FloorToInt(x), Mathf.FloorToInt(z - m)) != null)) continue;
-                    plants[kind].at.Add(Matrix4x4.TRS(new Vector3(x, h - .02f, z), Quaternion.Euler(0, yaw, 0), Vector3.one * (sz * grown * (kind == 0 ? 1.15f : 1))));
+                    float a = (float)g.NextDouble() * 6.283f, d = 2.4f + 12.2f * Mathf.Sqrt((float)g.NextDouble()), x = b.CX + Mathf.Cos(a) * d, z = b.CZ + Mathf.Sin(a) * d, yaw = (float)g.NextDouble() * 360, sz = .75f + .6f * (float)g.NextDouble(); int kind = k < 905 ? 0 : k < 946 ? 1 : 2; float grown = Mathf.Clamp01((r - d) / (kind == 2 ? 5 : 2.2f)); if (grown <= .02f) continue; float h = w.f.Height(x, z); if (h - w.f.Rock(x, z) > .16f) continue; float m = kind == 2 ? 1.1f : .1f; if (w.At(Mathf.FloorToInt(x), Mathf.FloorToInt(z)) != null || kind == 2 && (w.At(Mathf.FloorToInt(x + m), Mathf.FloorToInt(z)) != null || w.At(Mathf.FloorToInt(x - m), Mathf.FloorToInt(z)) != null || w.At(Mathf.FloorToInt(x), Mathf.FloorToInt(z + m)) != null || w.At(Mathf.FloorToInt(x), Mathf.FloorToInt(z - m)) != null)) continue;
+                    plants[kind].at.Add(Matrix4x4.TRS(new Vector3(x, h - .02f, z), Quaternion.Euler(0, yaw, 0), Vector3.one * (sz * grown * (kind == 0 ? 1.05f : 1))));
                 }
             }
             greenT.LoadRawTextureData(green); greenT.Apply();

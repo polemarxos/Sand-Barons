@@ -21,7 +21,7 @@ namespace SandBarons
                 if (!byId.TryGetValue(w.dock, out var t) || t.broken) { Pick(w); if (!byId.TryGetValue(w.dock, out t)) { Leave(w, 0); return; } }
                 w.tx = t.CX; w.tz = t.CZ; goal = g + (calm ? 3.2f : 1.2f) + 3.4f * (float)Math.Sin(w.t * .9f); if (Dist(w.x, w.z, w.tx, w.tz) < 9)
                 {
-                    int n = 0; foreach (var b in list) if (b.kind != BKind.Belt && !b.broken && n < 3 && Dist(b.CX, b.CZ, t.CX, t.CZ) < 6.5f) { b.broken = true; b.on = false; b.sent = -1; n++; E(EvKind.Broken, b.CX, b.y, b.CZ, b.id, 1); } w.digs += n; E(EvKind.WormBurst, t.CX, t.y, t.CZ, w.id); w.phaseB = 1; w.t = 0; double a = rng.NextDouble() * 6.283; w.tx = t.CX + (float)Math.Cos(a) * 48; w.tz = t.CZ + (float)Math.Sin(a) * 48; float m = 135 / Math.Max(135, Math.Max(Math.Abs(w.tx), Math.Abs(w.tz))); w.tx *= m; w.tz *= m;
+                    int n = 0; foreach (var b in list) if (b.kind != BKind.Belt && !b.broken && n < 3 && Dist(b.CX, b.CZ, t.CX, t.CZ) < 6.5f) { b.broken = true; b.on = false; b.sent = -1; n++; E(EvKind.Broken, b.CX, b.y, b.CZ, b.id, 1); } w.digs += n; if (w.digs >= Rules.MotherFill) { E(EvKind.WormBurst, t.CX, t.y, t.CZ, w.id); Leave(w, 0); return; } E(EvKind.WormBurst, t.CX, t.y, t.CZ, w.id); w.phaseB = 1; w.t = 0; double a = rng.NextDouble() * 6.283; w.tx = t.CX + (float)Math.Cos(a) * 48; w.tz = t.CZ + (float)Math.Sin(a) * 48; float m = 135 / Math.Max(135, Math.Max(Math.Abs(w.tx), Math.Abs(w.tz))); w.tx *= m; w.tz *= m;
                 }
             }
             else if (w.phaseB == 1) { goal = g + 3.4f + 1.2f * (float)Math.Sin(w.t * 1.2f); speed = 9; if (Dist(w.x, w.z, w.tx, w.tz) < 8 || w.t > 9) { w.phaseB = 2; w.t = 0; } }   // away, high above the sand: now is the time
