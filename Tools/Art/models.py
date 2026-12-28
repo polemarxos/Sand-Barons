@@ -328,7 +328,7 @@ def tent():
         return (-X, -Y + s - 2 * X), (-1, 0)
     def val(u, v):
         (x, y), (nx, ny) = rim(min(u, .99999)); d = .16 + .15 * abs(math.sin(u * 62 * pi / 2)); return (x + nx * (.02 + .03 * v), y + ny * (.02 + .03 * v), roof(x, y) + .02 - v * d)
-    sheet(val, 248, 3, ('stripe',), .025)
+    part('edge'); sheet(val, 248, 3, ('stripe',), .025); parts.remove(cur); hang = cur; globals()['cur'] = parts[-1]
     # walls in folds, open in front
     def wall(p, q, k):
         a, b = Vector(p), Vector(q); d = (b - a).normalized(); n = Vector((d.y, -d.x))
@@ -356,7 +356,7 @@ def tent():
     cyl((-2.85, .7, .48), .3, .86, 'blue', n=28, bevel=.02); [cyl((-2.85, .7, z), .31, .03, 'blue', n=28) for z in (.3, .62)]; cyl((-2.85, .7, .93), .05, .03, 'steel')
     # lantern on the ridge
     tube((-R, 0, 3.05), (R, 0, 3.05), .025, 'wood'); tube((0, 0, 3.05), (0, 0, 2.38), .008, 'dark', 6); lathe([(.0, 2.38), (.11, 2.32), (.09, 2.30), (.075, 2.28)], 'copper', n=20); lathe([(.07, 2.28), (.085, 2.2), (.07, 2.1), (.0, 2.1)], 'lamp', n=20); cyl((0, 0, 2.08), .095, .04, 'copper', n=20)
-    part('ropes')
+    parts.append(hang); part('ropes')
     for s in (-1, 1):
         for x, y, ex, ey in ((s * X, Y, s * 1.35, 1.35), (s * X, -Y, s * 1.35, -1.35), (s * X, 0, s * 1.7, 0), (s * 1.72, Y, 0, 1.7), (s * 1.5, -Y, 0, -1.7)): tube((x, y, 2.1), (x + ex, y + ey, .08), .011, 'canvas', 6); cyl((x + ex * 1.02, y + ey * 1.02, .06), .025, .34, 'wood', (.3 * -ey, .3 * ex, 0), n=8, bevel=.004)
     tube((-R, 0, 3.8), (-R, 0, 5.0), .02, 'wood', 8)

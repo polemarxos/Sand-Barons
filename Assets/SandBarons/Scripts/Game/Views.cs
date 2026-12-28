@@ -76,7 +76,7 @@ namespace SandBarons
             wh.Rotate(dt * 200 * v.pow, 0, 0, Space.Self); if (v.pow < .3f || (p - Game.I.cam.transform.position).sqrMagnitude > 2500) return; if (Random.value < dt * 5) dust.Puff(p + Vector3.down * .3f, .5f, 1, .3f); if (Random.value < dt * 22) dust.Grains(p + t.forward * .5f + Vector3.up * .15f, 8, 1.1f, Vector3.up * .6f - t.forward, .18f);
         }
         /// <summary>A digger that moves on rolls there, it does not jump.</summary>
-        void Crawl(BView v, float dt) { var o = v.b; var t = v.m.transform; var to = new Vector3(o.CX, o.y, o.CZ); var was = t.position; if ((to - was).sqrMagnitude > 9) { t.position = to; return; } t.position = Vector3.MoveTowards(was, to, dt * 1.1f); if (o.cargo > 0 && v.pow > .3f && Random.value < dt * 14) dust.Puff(was + t.right * (Random.value < .5f ? 1.1f : -1.1f) + Vector3.up * .15f, .7f, 1, .4f); }
+        void Crawl(BView v, float dt) { var o = v.b; var t = v.m.transform; var to = new Vector3(o.CX, o.y, o.CZ); var was = t.position; if ((to - was).sqrMagnitude > 9) { t.position = to; return; } var mv = Vector3.MoveTowards(was, new Vector3(to.x, was.y, to.z), dt * 1.1f); mv.y = Mathf.Lerp(was.y, to.y, 1 - Mathf.Exp(-dt * 6)); t.position = mv; if (o.cargo > 0 && v.pow > .3f && Random.value < dt * 14) dust.Puff(was + t.right * (Random.value < .5f ? 1.1f : -1.1f) + Vector3.up * .15f, .7f, 1, .4f); }
         void Animate(BView v, float dt)
         {
             var o = v.b; var m = v.m;
