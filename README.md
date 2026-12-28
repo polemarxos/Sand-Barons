@@ -1,4 +1,4 @@
-# Sand Barons (alpha)
+# Sand Barons (beta)
 
 PC co-op (1–4) desert automation game: start with a tiny spoon, end with a sand empire and tame sandworms. Unity 6000.0.84f1.
 

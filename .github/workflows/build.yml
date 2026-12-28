@@ -65,15 +65,15 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.ver.outputs.v }}
-          name: Sand Barons ${{ steps.ver.outputs.v }} (alpha)
+          name: Sand Barons ${{ steps.ver.outputs.v }} (beta)
           body: |
-            **This is an alpha.** Expect bugs, and numbers may still change. Everyone in a co-op game needs the same version. Beta saves open, but keep the old small desert.
+            **This is a beta.** Expect bugs, and numbers may still change. Everyone in a co-op game needs the same version. Saves of the very first version open too, but keep the old small desert.
 
             New: everything is solid now, for you and for the vehicles. A digger that has run dry drives on by itself and lays its belt behind it. A big tent is your home now, walk in. The buggy and the bulldozer have weight: springs, drifting, jumps, knocks, tracks in the sand, and a view from the seat (V). Sand runs down by itself wherever something takes it away: a digger stands still and opens a crater, the dune flows to it like an hourglass, and at the end its arm reaches further out.
 
             Unzip and run SandBarons.exe. Steam has to be running for invites. Later versions install themselves from the main menu.
 
-            **Αυτή είναι alpha.** Περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Στο co-op χρειάζεστε όλοι την ίδια έκδοση. Τα παιχνίδια της beta ανοίγουν, αλλά κρατούν την παλιά έρημο.
+            **Αυτή είναι beta.** Περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Στο co-op χρειάζεστε όλοι την ίδια έκδοση. Ανοίγουν και τα παιχνίδια της πρώτης έκδοσης, αλλά κρατούν την παλιά έρημο.
 
             Νέα: όλα είναι πια στέρεα, για εσένα και για τα οχήματα. Εσκαφέας που ξέμεινε προχωράει μόνος του και στρώνει ιμάντα πίσω του. Σπίτι σου είναι τώρα μια μεγάλη σκηνή, μπες μέσα. Το buggy και η μπουλντόζα έχουν βάρος: αναρτήσεις, γλιστρήματα, άλματα, χτυπήματα, ίχνη στην άμμο και κάμερα από τη θέση του οδηγού (V). Η άμμος κατεβαίνει μόνη της όπου κάτι τη μαζεύει: ο εσκαφέας μένει ακίνητος και ανοίγει κρατήρα, ο αμμόλοφος κυλάει προς τα εκεί σαν κλεψύδρα, και στο τέλος ο βραχίονάς του φτάνει πιο μακριά.
 
