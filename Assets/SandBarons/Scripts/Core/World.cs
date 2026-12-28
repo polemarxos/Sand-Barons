@@ -32,7 +32,7 @@ namespace SandBarons
     }
 
     public class Player { public int id; public string name = ""; public float x, y, z, yaw, pitch; public int sand; public float cool; public byte tool, anim; public float digs; public int look, veh, ride; }
-    public class Vehicle { public int id; public VKind kind; public float x, y, z, yaw, speed; public int driver; public bool blade; public float lx, lz; }
+    public class Vehicle { public int id; public VKind kind; public float x, y, z, yaw, speed, pitch, roll, steer; public bool phys; public int driver; public bool blade; public float lx, lz; }
     /// <summary>Old buildings under the sand: solid once dug out.</summary>
     public struct Prop { public int kind; public float x, z, y, h, r, yaw; }
 
@@ -161,7 +161,9 @@ namespace SandBarons
             int x0 = Field.CellX(b.x), z0 = Field.CellX(b.z), w = b.W * 2, d = b.D * 2; float sum = 0; int n = 0;
             for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) if (Field.In(x0 + i, z0 + j)) { sum += f.h[(z0 + j) * Field.N + x0 + i]; n++; }
             float m = sum / n; b.y = m; if (b.W * b.D == 1) return;     // belts follow the ground
-            for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) { int c = (z0 + j) * Field.N + x0 + i; if (Field.In(x0 + i, z0 + j) && Math.Abs(f.h[c] - m) > 0.01f) { f.Set(c, Math.Max(m, f.rock[c])); } }
+            // level it with exactly the sand that is there: none is made up, none is lost
+            float L = m, off = 0; for (int k = 0; k < 6; k++) { float over = 0; int free = 0; for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) { int c = (z0 + j) * Field.N + x0 + i; if (!Field.In(x0 + i, z0 + j)) continue; over += Math.Max(L, f.rock[c]) - f.h[c]; if (L > f.rock[c]) free++; } if (free == 0) break; L -= over / free; if (Math.Abs(over) < 1e-4f) break; }
+            for (int pass = 0; pass < 2; pass++) { for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) { int c = (z0 + j) * Field.N + x0 + i; if (!Field.In(x0 + i, z0 + j)) continue; float to = Math.Max(L, f.rock[c]); if (pass == 0) off = Math.Max(off, Math.Abs(f.h[c] - to)); else f.Set(c, to); } if (off < .008f) return; }
         }
 
         bool Locked(int cx, int cz) { float x = cx * Field.Size - Field.Half, z = cz * Field.Size - Field.Half; var b = At((int)Math.Floor(x), (int)Math.Floor(z)); return b != null && b.kind != BKind.Belt; }
@@ -279,6 +281,14 @@ namespace SandBarons
             Wild(dt); for (int i = worms.Count - 1; i >= 0; i--) RunWorm(worms[i], dt);
         }
 
+        /// <summary>Where the bucket wheel digs: it stays at one spot, close by, and the dune runs down to it. When nothing comes any more it turns, and only when all is dry round it the arm reaches further out. turn = the way it points, fed = its reach in decimetres.</summary>
+        bool Spot(Building b, out float x, out float z)
+        {
+            float D(int a, int r, out float X, out float Z) { X = b.CX + (float)Math.Sin(a * Math.PI / 180) * r * .1f; Z = b.CZ + (float)Math.Cos(a * Math.PI / 180) * r * .1f; if (Math.Abs(X) > 158 || Math.Abs(Z) > 158 || Locked(Field.CellX(X), Field.CellX(Z))) return 0; return f.Height(X, Z) - f.Rock(X, Z); }
+            if (b.fed < 32) b.fed = 32; if (b.turn < 0 || b.turn == 0 && b.dig == 0 && b.work > 0 && b.Total == 0) b.turn = (b.rot * 90 + 180) % 360; if (b.fed <= 32 && D(b.turn, b.fed, out x, out z) > .12f) return true; int keep = b.fed > 32 && D(b.turn, b.fed, out x, out z) > .12f ? 1 : 0;
+            for (int pass = 0; pass < 4; pass++) for (int r = 32; r <= Rules.DiggerReach * 10; r += 8) { if (keep == 1 && r >= b.fed) return D(b.turn, b.fed, out x, out z) > 0; for (int k = 0; k < 18; k++) { int a = ((b.turn + (k + 1) / 2 * 20 * ((k & 1) == 0 ? -1 : 1)) % 360 + 360) % 360, off = Math.Abs((a - b.rot * 90 + 540) % 360 - 180); if ((pass & 1) == 0 && off < 38) continue; if (D(a, r, out x, out z) <= (pass < 2 ? .3f : .04f)) continue; b.turn = a; b.fed = r; return true; } }
+            x = z = 0; return false;
+        }
         void Run(Building b, float dt, float pr)
         {
             if (b.broken) { b.on = false; return; }
@@ -304,14 +314,7 @@ namespace SandBarons
                     b.work += dt * pr * Rules.Speed(up[(int)Up.Digger]);
                     if (b.work >= 1f)
                     {
-                        b.work -= 1f; float bx = 0, bz = 0, best = 0.03f;
-                        for (int k = 0; k < 10; k++)
-                        {
-                            double a = rng.NextDouble() * 6.283, d = 2.3 + rng.NextDouble() * (Rules.DiggerReach - 2.3); float x = b.CX + (float)(Math.Cos(a) * d), z = b.CZ + (float)(Math.Sin(a) * d);
-                            float s = f.Height(x, z) - f.Rock(x, z); if (s > best && !Locked(Field.CellX(x), Field.CellX(z))) { best = s; bx = x; bz = z; }
-                        }
-                        if (best <= 0.03f) { b.on = false; b.turn = -1; return; }
-                        b.turn = (int)((Math.Atan2(bx - b.CX, bz - b.CZ) * 180 / Math.PI + 360) % 360);
+                        b.work -= 1f; if (!Spot(b, out float bx, out float bz)) { b.on = false; b.turn = -1; return; }
                         b.dig += f.Dig(bx, bz, 0.9f, 5 * Rules.UnitVolume, Locked) / Rules.UnitVolume;
                         while (b.dig >= Rules.UnitsPerLoad) { b.dig -= Rules.UnitsPerLoad; b.stock[(int)Lucky(bx, bz)]++; }
                     }
@@ -366,15 +369,18 @@ namespace SandBarons
             if (p.veh != 0) { var o = cars.Find(q => q.id == p.veh); if (o != null) { o.driver = 0; o.blade = false; } p.veh = 0; return; }
             var c = cars.Find(q => q.id == id); if (c == null || c.driver != 0 || p.ride != 0 || Dist(p.x, p.z, c.x, c.z) > 6.5f) return; c.driver = p.id; p.veh = id;
         }
-        public void MoveCar(Player p, float x, float z, float yaw, float speed, bool blade) { var c = cars.Find(o => o.id == p.veh); if (c == null) return; c.x = x; c.z = z; c.yaw = yaw; c.speed = speed; c.blade = blade && c.kind == VKind.Dozer; }
+        public void MoveCar(Player p, float x, float y, float z, float yaw, float pitch, float roll, float speed, float steer, bool blade) { var c = cars.Find(o => o.id == p.veh); if (c == null) return; c.x = x; c.y = y; c.z = z; c.yaw = yaw; c.pitch = pitch; c.roll = roll; c.steer = steer; c.phys = true; c.speed = speed; c.blade = blade && c.kind == VKind.Dozer; }
+        public const float BladeHalf = 1.85f;
         void Drive()
         {
             foreach (var c in cars)
             {
-                c.y = f.Height(c.x, c.z); if (c.driver != 0 && !players.ContainsKey(c.driver)) { c.driver = 0; c.blade = false; }
+                if (!c.phys) c.y = f.Height(c.x, c.z); if (c.driver != 0 && !players.ContainsKey(c.driver)) { c.driver = 0; c.blade = false; }
                 float dx = c.x - c.lx, dz = c.z - c.lz, sx = (float)Math.Sin(c.yaw * Math.PI / 180), sz = (float)Math.Cos(c.yaw * Math.PI / 180), ds = Math.Min(dx * sx + dz * sz, 2); if (c.blade) { if (ds < .25f) { if (ds < 0) { c.lx = c.x; c.lz = c.z; } continue; } }
                 c.lx = c.x; c.lz = c.z; if (!c.blade) continue; float px = -sz, pz = sx;
-                for (int k = -1; k <= 1; k++) { float bx = c.x + sx * 2.4f + px * k * 1.2f, bz = c.z + sz * 2.4f + pz * k * 1.2f; float v = f.Dig(bx, bz, 1.0f, ds * .32f, Locked); if (v > 0) f.Spread(bx + sx * 1.9f, bz + sz * 1.9f, 1.0f, v); }
+                float edge = c.y - (float)Math.Sin(c.pitch * Math.PI / 180) * 2.2f - .07f; if (f.Blade(c.x + sx * 1.9f, c.z + sz * 1.9f, sx, sz, edge, BladeHalf, 1.1f, 1.5f, Locked) < .01f) continue;
+                // a full blade: the rest runs off to both sides
+                float full = f.Heap(c.x + sx * 3f, c.z + sz * 3f, sx, sz, edge, BladeHalf, 1.8f) - 4.2f; if (full > 0) { float v = f.Dig(c.x + sx * 3.6f, c.z + sz * 3.6f, 1.7f, Math.Min(1.2f, full), Locked) / 2; foreach (int k in new[] { -1, 1 }) f.Spread(c.x + sx * 3.3f + px * k * 3.1f, c.z + sz * 3.3f + pz * k * 3.1f, .9f, v); }
                 E(EvKind.Spill, c.x + sx * 2.8f, c.y, c.z + sz * 2.8f);
             }
         }

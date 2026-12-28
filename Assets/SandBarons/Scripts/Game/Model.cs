@@ -39,7 +39,7 @@ namespace SandBarons
         static readonly Dictionary<string, Material> dyed = new Dictionary<string, Material>();
         public void Dye(string mat, Color c) { string k = mat + c; if (!dyed.TryGetValue(k, out var m) || !m) { dyed[k] = m = new Material(Mats.Get(mat)); m.SetColor("_Color", c); } foreach (var r in GetComponentsInChildren<MeshRenderer>(true)) if (r.name == mat) r.sharedMaterial = m; }
         public readonly Dictionary<string, Transform> parts = new Dictionary<string, Transform>();
-        public Transform P(string n) => parts.TryGetValue(n, out var t) ? t : null;
+        public string kind; public Transform P(string n) => parts.TryGetValue(n, out var t) ? t : null;
         class PartData { public string name; public Vector3 pivot; public List<(string mat, Mesh mesh)> m = new List<(string, Mesh)>(); }
         static readonly Dictionary<string, List<PartData>> cache = new Dictionary<string, List<PartData>>();
 
@@ -60,11 +60,12 @@ namespace SandBarons
             }
             return l;
         }
+        public static IEnumerable<(string, Vector3, List<(string mat, Mesh mesh)>)> Parts(string n) { foreach (var p in Load(n)) yield return (p.name, p.pivot, p.m); }
         public static Mesh MeshOf(string model, string mat) { foreach (var p in Load(model)) foreach (var m in p.m) if (m.mat == mat) return m.mesh; return null; }
 
         public static Model Make(string n, Transform parent = null, Material over = null, bool shadows = true, int layer = 0)
         {
-            var go = new GameObject(n); go.transform.SetParent(parent, false); go.layer = layer; var mo = go.AddComponent<Model>();
+            var go = new GameObject(n); go.transform.SetParent(parent, false); go.layer = layer; var mo = go.AddComponent<Model>(); mo.kind = n;
             foreach (var p in Load(n))
             {
                 var t = new GameObject(p.name).transform; t.SetParent(go.transform, false); t.localPosition = p.pivot; mo.parts[p.name] = t; t.gameObject.layer = layer;

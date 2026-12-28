@@ -2,13 +2,13 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 namespace SandBarons
 {
     public static class L { public static bool El; public static string T(string en, string el) => El ? el : en; }
-    public static class Proto { public const int Version = 5; }
+    public static class Proto { public const int Version = 6; }
     enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg, Bots, Job, Wake }
 
     /// <summary>Boot, menu state, single player and online play. The host runs the rules; the others show what it sends.</summary>
     public partial class Game : MonoBehaviour
     {
-        public static Game I; public World world; public Views views; public Ground ground; public Env env; public PlayerCtl ctl; public Hud hud; public Sfx sfx; public Camera cam; public bool playing, paused; public int myId = 1; public string myName = "Baron"; public int myLook = 0;
+        public static Game I; public World world; public readonly Garage garage = new Garage(); public Views views; public Ground ground; public Env env; public PlayerCtl ctl; public Hud hud; public Sfx sfx; public Camera cam; public bool playing, paused; public int myId = 1; public string myName = "Baron"; public int myLook = 0;
         public ITransport net; public bool IsHost => net == null || net.IsHost; public bool InMenu => !playing; public Player Me => world != null && world.players.TryGetValue(myId, out var p) ? p : null; public string status = ""; float acc, saveT; int slot; public Tutorial tutor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -56,7 +56,7 @@ namespace SandBarons
             float dt = Mathf.Min(Time.deltaTime, .1f); SteamService.Tick(); NetPoll(); if (world == null) return;
             if (IsHost) { bool stop = paused && net == null; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / Rules.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
             else views.beltFrac = Mathf.Clamp01((Time.time - beltAt) / Rules.BeltStep);
-            if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) world.time += dt; Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
+            if (!(paused && net == null)) garage.Tick(dt); if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) world.time += dt; Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
             env.Tick(world, dt); ground.Tick(cam.transform.position); tutor?.Tick(dt); views.Tick(dt, cam.transform.position, playing ? myId : 0); sfx.Tick(world, cam.transform.position); if (playing) { Income.Tick(world, dt); Goals.Tick(world, dt); } if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); }
         }
 

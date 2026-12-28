@@ -2,7 +2,7 @@
 Coordinates: x right, y forward (the side things come out), z up, metres. Unity gets (x, z, y).
 A model is parts (moving pieces, each with its own pivot) of triangles grouped by material; vertex colour r = open sky, g = worn edge."""
 import bpy, bmesh, math, random, struct, sys, os
-from math import pi, sin, cos
+from math import pi, sin, cos, atan2
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/SandBarons/Resources/Models')
@@ -160,6 +160,11 @@ def digger():
     for s in (-.13, .13): hull([(.3 + s - .04, .3, 1.1), (.3 + s + .04, .3, 1.1), (.3 + s + .04, .3, 1.42), (.3 + s - .04, .3, 1.42), (.3 + s - .04, 2.5, .72), (.3 + s + .04, 2.5, .72), (.3 + s + .04, 2.5, .92), (.3 + s - .04, 2.5, .92)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'paint', .012)
     for k in range(6): tube((.17, .55 + k * .34, 1.22 - k * .07), (.43, .72 + k * .34, 1.18 - k * .07), .022, 'steel')
     tube((.3, .3, 1.75), (.3, 1.5, 1.12), .05, 'steel'); tube((.3, .3, 1.75), (.3, .95, 1.42), .075, 'dark')
+    # telescope: three beams that slide out of the arm, one from the other
+    D = Vector((0, 2.2, -.43)).normalized(); R0 = (atan2(-.43, 2.2), 0, 0)
+    for k, (w, h) in enumerate(((.165, .23), (.125, .18), (.085, .13))):
+        part('st%d' % (k + 1), (.3, .35, 1.25)); c = Vector((.3, .35, 1.25)) + D * 1.17; box(c, (w, 2.1, h), ('steel', 'paint', 'steel')[k], .008, R0)
+        for q in (-1, 1): box(c + D * 1.0 * q, (w + .02, .1, h + .02), 'dark', .006, R0)
     part('wheel', (.3, 2.55, .82)); cyl((.3, 2.55, .82), .46, .12, 'dark', (0, pi / 2, 0), n=28); cyl((.3, 2.55, .82), .12, .34, 'steel', (0, pi / 2, 0))
     for k in range(8):
         a = k * pi / 4; c = Vector((.3, 2.55 + .55 * cos(a), .82 + .55 * sin(a))); box(c, (.36, .2, .22), 'steel', .02, (a, 0, 0)); box(c + Vector((0, .1 * cos(a) - .1 * sin(a), .1 * sin(a) + .1 * cos(a))), (.38, .05, .05), 'rust', .01, (a, 0, 0))
@@ -441,7 +446,6 @@ def dozer():
     part('body')
     for s in (-1, 1):
         pr = [(-1.35 + .42 * cos(t), .44 + .42 * sin(t)) for t in [pi / 2 + pi * k / 8 for k in range(9)]] + [(1.25 + .42 * cos(t), .44 + .42 * sin(t)) for t in [-pi / 2 + pi * k / 8 for k in range(9)]]; prism(pr, .52, 'rubber', (s * 1.08 - .26, 0, 0), (pi / 2, 0, pi / 2), .02)
-        for k in range(14): box((s * 1.08, -1.4 + k * .21, .87), (.56, .1, .04), 'dark', .008)
         for y in (-1.35, -.7, -.05, .6, 1.25): cyl((s * 1.35, y, .42), .27 if abs(y) > 1.2 else .2, .06, 'steel', (0, pi / 2, 0), n=22)
         box((s * 1.08, -.05, .98), (.6, 2.5, .05), 'paint', .015)
     box((0, 0, .8), (1.6, 2.9, .6), 'dark', .05); box((0, .85, 1.35), (1.15, 1.5, .75), 'paint', .09); [box((s * .585, .95, 1.35 + k * .11), (.03, .9, .05), 'dark', .004) for s in (-1, 1) for k in range(-2, 3)]; box((0, 1.62, 1.35), (.9, .04, .6), 'dark', .01)
@@ -454,6 +458,8 @@ def dozer():
     m = 2 * (n + 1); f = []
     for k in range(n): f += [(k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2), (m + k * 2, m + k * 2 + 2, m + k * 2 + 3, m + k * 2 + 1), (k * 2, k * 2 + 2, m + k * 2 + 2, m + k * 2), (k * 2 + 1, m + k * 2 + 1, m + k * 2 + 3, k * 2 + 3)]
     f += [(0, m, m + 1, 1), (2 * n, 2 * n + 1, m + 2 * n + 1, m + 2 * n)]; hull(v, f, 'paint', .01, True); box((0, 2.14, .1), (3.7, .2, .07), 'steel', .01, (.5, 0, 0)); [box((x, 1.98, .62), (.08, .14, 1.0), 'dark', .015) for x in (-1.2, -.4, .4, 1.2)]
+@model
+def tracklink(): part('body'); box((0, 0, .02), (.56, .13, .04), 'dark', .008); box((0, 0, .06), (.54, .035, .06), 'dark', .008)
 @model
 def battery():
     part('body'); box((0, 0, .08), (1.9, 1.9, .16), 'concrete', .03)

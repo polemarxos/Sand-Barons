@@ -6,12 +6,12 @@ namespace SandBarons
     public class Field
     {
         public const int Cells = 640, N = Cells + 1, Tile = 8, Tiles = Cells / Tile + 1;
-        public const float Size = 0.5f, Half = Cells * Size / 2, Repose = 0.33f;   // 33 degrees
+        public const float Size = 0.5f, Half = Cells * Size / 2, Repose = 0.31f, Break = 0.375f;   // sand comes to rest at 32 degrees and holds up to 37 before it breaks loose
         public readonly float[] h = new float[N * N], rock = new float[N * N];
         public readonly bool[] dirty = new bool[Tiles * Tiles];      // for the network
         public readonly Queue<int> dirtyQ = new Queue<int>();
         readonly Queue<int> active = new Queue<int>();
-        readonly bool[] queued = new bool[N * N];
+        readonly bool[] queued = new bool[N * N], loose = new bool[N * N];
         public Action<int> onTile;                                    // for the view
         public int Seed { get; private set; } public int Gen { get; private set; } = 2; public double Sum0;
         public int ActiveCount => active.Count;
@@ -105,6 +105,20 @@ namespace SandBarons
             return got;
         }
 
+        /// <summary>A blade: takes everything above "edge" from a strip across the way and lays it down in front. Gives the volume pushed.</summary>
+        public float Blade(float x, float z, float sx, float sz, float edge, float half, float depth, float ahead, Func<int, int, bool> locked)
+        {
+            float got = 0; Strip(x, z, sx, sz, half, depth, (i, X, Z, u) => { float d = Math.Min(h[i] - edge, h[i] - rock[i]); if (d < .002f || locked(X, Z)) return; got += d * Size * Size; Set(i, h[i] - d); }); if (got <= 0) return 0;
+            float sum = 0; void Lay(bool put) => Strip(x + sx * depth, z + sz * depth, sx, sz, half - .1f, ahead, (i, X, Z, u) => { if (locked(X, Z)) return; float w = 1.15f - u * u; if (put) Set(i, h[i] + got * w / sum / (Size * Size)); else sum += w; }); Lay(false); if (sum > 0) Lay(true); else Spread(x + sx * (depth + ahead), z + sz * (depth + ahead), 1.5f, got); return got;
+        }
+        /// <summary>Visits the cells of a strip that starts at x, z, goes "depth" along s and "half" to both sides. u is -1 to 1 across.</summary>
+        void Strip(float x, float z, float sx, float sz, float half, float depth, Action<int, int, int, float> f)
+        {
+            int cx = CellX(x + sx * depth / 2), cz = CellX(z + sz * depth / 2), r = (int)Math.Ceiling((half + depth) / Size); for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) { int X = cx + dx, Z = cz + dz; if (!In(X, Z)) continue; float ex = X * Size - Half - x, ez = Z * Size - Half - z, a = ex * sx + ez * sz, b = ex * sz - ez * sx; if (a >= 0 && a < depth && Math.Abs(b) <= half) f(Z * N + X, X, Z, b / half); }
+        }
+        /// <summary>How much sand stands above "edge" in front of a blade.</summary>
+        public float Heap(float x, float z, float sx, float sz, float edge, float half, float depth) { float v = 0; Strip(x, z, sx, sz, half, depth, (i, X, Z, u) => { float d = Math.Min(h[i] - edge, h[i] - rock[i]); if (d > 0) v += d * Size * Size; }); return v; }
+
         /// <summary>Puts sand down (spilled loads, worm bursts).</summary>
         public void Pour(float x, float z, float volume) { int X = CellX(x), Z = CellX(z); if (In(X, Z)) { int i = Z * N + X; Set(i, h[i] + volume / (Size * Size)); } }
 
@@ -138,16 +152,16 @@ namespace SandBarons
             int n = Math.Min(budget, active.Count);
             for (int k = 0; k < n; k++)
             {
-                int i = active.Dequeue(); queued[i] = false; int x = i % N, z = i / N; bool moved = false;
+                int i = active.Dequeue(); queued[i] = false; int x = i % N, z = i / N; bool moved = false; float hold = loose[i] ? Repose + .004f : Break;
                 for (int d = 0; d < 4; d++)
                 {
                     int X = x + (d == 0 ? 1 : d == 1 ? -1 : 0), Z = z + (d == 2 ? 1 : d == 3 ? -1 : 0); if (!In(X, Z)) continue;
                     int j = Z * N + X; float diff = h[i] - h[j]; int hi = diff > 0 ? i : j, lo = diff > 0 ? j : i; diff = Math.Abs(diff);
-                    if (diff <= Repose + 0.004f) continue;
+                    if (diff <= (loose[j] ? Repose + .004f : hold)) continue;
                     float t = Math.Min((diff - Repose) * 0.3f, h[hi] - rock[hi]); if (t < 0.0008f) continue;
-                    h[hi] -= t; h[lo] += t; Touch(hi); Touch(lo); Wake(j); moved = true;
+                    h[hi] -= t; h[lo] += t; Touch(hi); Touch(lo); loose[i] = loose[j] = true; hold = Repose + .004f; Wake(j); moved = true;
                 }
-                if (moved) Wake(i);
+                if (moved) Wake(i); else loose[i] = false;
             }
             return n;
         }

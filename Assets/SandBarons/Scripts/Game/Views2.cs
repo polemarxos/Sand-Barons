@@ -17,7 +17,7 @@ namespace SandBarons
 
     public partial class Views
     {
-        class CarView { public Model m; public float roll, steer, lastYaw; public Vector3 pos; public Light lamp; public GameObject driver; public Quaternion rot; public int look = -1; }
+        class CarView { public Model m; public float roll, steer, lastYaw; public Vector3 pos; public Light lamp; public GameObject driver; public Quaternion rot; public int look = -1; public readonly float[] spin = new float[4]; }
         readonly Dictionary<int, CarView> cars = new Dictionary<int, CarView>(); readonly List<Light> lights = new List<Light>(); readonly List<BView> lampAt = new List<BView>(); float lampT;
         public static Quaternion Lie(Field f, float x, float z, float yaw, float len, float wid)
         {
@@ -30,11 +30,26 @@ namespace SandBarons
             foreach (var c in w.cars)
             {
                 if (!cars.TryGetValue(c.id, out var v)) { v = new CarView { m = Model.Make(c.kind == VKind.Buggy ? "buggy" : "dozer", transform), pos = new Vector3(c.x, w.f.Height(c.x, c.z), c.z), lastYaw = c.yaw, rot = Quaternion.Euler(0, c.yaw, 0) }; v.lamp = Spot(v.m.transform, new Vector3(0, c.kind == VKind.Buggy ? 1.2f : 2.4f, c.kind == VKind.Buggy ? 1.9f : .4f), 8, 38, 72, 2.6f); cars[c.id] = v; }
-                bool mine = c.driver == me && me != 0, buggy = c.kind == VKind.Buggy; var to = new Vector3(c.x, 0, c.z); to.y = (w.f.Height(c.x + .4f, c.z) + w.f.Height(c.x - .4f, c.z) + w.f.Height(c.x, c.z + .4f) + w.f.Height(c.x, c.z - .4f)) / 4; var old = v.pos; v.pos = mine || (to - v.pos).sqrMagnitude > 60 ? new Vector3(to.x, Mathf.Lerp(v.pos.y, to.y, dt * 14), to.z) : Vector3.Lerp(v.pos, to, dt * 11);
-                float yaw = mine ? c.yaw : Mathf.LerpAngle(v.lastYaw, c.yaw, dt * 10), turn = Mathf.DeltaAngle(v.lastYaw, yaw) / Mathf.Max(dt, 1e-3f); v.lastYaw = yaw; v.rot = Quaternion.Slerp(v.rot, Lie(w.f, v.pos.x, v.pos.z, yaw, buggy ? 1.2f : 1.3f, 1f), dt * 9); v.m.transform.SetPositionAndRotation(v.pos, v.rot);
-                float sp = Vector3.Dot(v.pos - old, Quaternion.Euler(0, yaw, 0) * Vector3.forward) / Mathf.Max(dt, 1e-3f); v.lamp.enabled = c.driver != 0 && Env.Dark;
-                if (buggy) { v.roll += sp * dt / .46f * Mathf.Rad2Deg; v.steer = Mathf.Lerp(v.steer, Mathf.Clamp(turn / Mathf.Max(4, Mathf.Abs(sp)) * 4 * Mathf.Sign(sp + .01f), -28, 28), dt * 8); for (int i = 0; i < 4; i++) v.m.P("w" + i).localRotation = Quaternion.Euler(0, i < 2 ? v.steer : 0, 0) * Quaternion.Euler(v.roll, 0, 0); if (Mathf.Abs(sp) > 4 && Random.value < dt * Mathf.Abs(sp) * 1.6f) dust.Puff(v.pos - v.rot * new Vector3(Random.value < .5f ? 1 : -1, -.1f, 1.4f), .9f, 1, .7f); }
-                else { var b = v.m.P("blade"); b.localRotation = Quaternion.RotateTowards(b.localRotation, Quaternion.Euler(c.blade ? 7 : -9, 0, 0), dt * 40); if (c.blade && Mathf.Abs(sp) > .5f && Random.value < dt * 12) dust.Puff(v.pos + v.rot * new Vector3(Random.Range(-1.6f, 1.6f), .3f, 3), .7f, 1, .6f); if (c.driver != 0 && Random.value < dt * 4) dust.Smoke(v.pos + v.rot * new Vector3(.35f, 2.5f, 1)); }
+                bool buggy = c.kind == VKind.Buggy; var rig = Game.I.garage.Of(c.id); var old = v.pos; if (rig != null) { v.pos = Garage.U(rig.Ahead); v.rot = Quaternion.Euler(rig.Pitch, rig.Yaw, rig.Roll); }
+                else { var to = new Vector3(c.x, c.phys ? c.y : w.f.Height(c.x, c.z), c.z); bool far = (to - v.pos).sqrMagnitude > 60; v.pos = far ? to : Vector3.Lerp(v.pos + v.rot * Vector3.forward * c.speed * dt, to, dt * 9); v.rot = Quaternion.Slerp(v.rot, Quaternion.Euler(c.pitch, c.yaw, c.roll), far ? 1 : dt * 11); }
+                v.m.transform.SetPositionAndRotation(v.pos, v.rot); float yaw = v.rot.eulerAngles.y, turn = Mathf.DeltaAngle(v.lastYaw, yaw) / Mathf.Max(dt, 1e-3f); v.lastYaw = yaw; float sp = Vector3.Dot(v.pos - old, v.rot * Vector3.forward) / Mathf.Max(dt, 1e-3f); if (Mathf.Abs(sp) > 40) sp = 0; v.lamp.enabled = c.driver != 0 && Env.Dark; bool near = (v.pos - Game.I.cam.transform.position).sqrMagnitude < 3600; var side = v.rot * Vector3.right; var mt = v.m.transform;
+                if (buggy)
+                {
+                    v.steer = Mathf.Lerp(v.steer, c.steer, dt * 14); v.roll += sp * dt / .46f * Mathf.Rad2Deg; for (int i = 0; i < 4; i++)
+                    {
+                        var wl = v.m.P("w" + i); var lp = wl.localPosition; float slip = 0, side2 = 0; bool on; if (rig != null) { var f = rig.feet[i]; lp.y = Mathf.Clamp(rig.Axle(i), .20f, .70f); on = f.ground; slip = f.slip; side2 = Mathf.Abs(f.side); v.spin[i] = f.spin * Mathf.Rad2Deg; }
+                        else { var a = mt.TransformPoint(new Vector3(lp.x, .46f, lp.z)); float gap = a.y - .46f - w.f.Height(a.x, a.z); lp.y = Mathf.Lerp(lp.y, .46f - Mathf.Clamp(gap, -.2f, .24f), dt * 18); on = gap < .22f; v.spin[i] = v.roll; }
+                        wl.localPosition = lp; wl.localRotation = Quaternion.Euler(0, i < 2 ? v.steer : 0, 0) * Quaternion.Euler(v.spin[i] % 360, 0, 0); if (!near) continue; var foot = mt.TransformPoint(new Vector3(lp.x, lp.y - .44f, lp.z)); Mark(c.id * 8 + i, foot, side, .34f, on && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, false);
+                        if (!on) continue; if (slip > 1.5f && Random.value < dt * 24) dust.Grains(foot + Vector3.up * .05f, 9, 1.2f + slip * .45f, (v.rot * Vector3.back * Mathf.Sign(sp + .1f) + Vector3.up * .8f).normalized, .12f); float du = i > 1 ? Mathf.Abs(sp) * 1.1f + slip * 2 : side2 * 2; if (du > 4 && Random.value < dt * du * .8f) dust.Puff(foot + Vector3.up * .15f, .8f + slip * .05f, 1, .7f);
+                    }
+                }
+                else
+                {
+                    var b = v.m.P("blade"); b.localRotation = Quaternion.RotateTowards(b.localRotation, Quaternion.Euler(c.blade ? 5 : -9, 0, 0), dt * 40); float l = sp, r = sp; if (rig != null) { l = rig.feet[0].spin; r = rig.feet[4].spin; v.spin[0] = l; v.spin[1] = r; } else { float tw = turn * Mathf.Deg2Rad * 1.08f; v.spin[0] += (sp + tw) * dt; v.spin[1] += (sp - tw) * dt; }
+                    if (near) { Links(mt, -1, v.spin[0]); Links(mt, 1, v.spin[1]); for (int i = 0; i < 2; i++) { var foot = mt.TransformPoint(new Vector3(i == 0 ? -1.08f : 1.08f, 0, sp >= 0 ? -1.5f : 1.4f)); Mark(c.id * 8 + i, foot, side, .56f, foot.y - w.f.Height(foot.x, foot.z) < .15f && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, true); } }
+                    if (c.blade && Mathf.Abs(sp) > .4f) { if (Random.value < dt * 12) dust.Puff(v.pos + v.rot * new Vector3(Random.Range(-1.6f, 1.6f), .3f, 3), .7f, 1, .6f); if (Random.value < dt * 30) dust.Grains(v.pos + v.rot * new Vector3(Random.Range(-1.7f, 1.7f), 1.0f, 2.7f), 8, .9f, (v.rot * Vector3.forward + Vector3.down * .4f).normalized, .15f); } if (c.driver != 0 && Random.value < dt * 4) dust.Smoke(v.pos + v.rot * new Vector3(.35f, 2.5f, 1));
+                }
+                if (v.driver) v.driver.SetActive(!(c.driver == me && Game.I.ctl.Inside));
                 Player d = null; if (c.driver != 0) w.players.TryGetValue(c.driver, out d);
                 if (d != null && !v.driver || d != null && v.look != d.look) { if (v.driver) Destroy(v.driver); v.look = d.look; var s = Model.Make("suit", v.m.transform); Looks.Wear(s, d.look); foreach (var a in new[] { ("fore", "arm"), ("shin", "leg") }) foreach (var q in new[] { "L", "R" }) s.P(a.Item1 + q).SetParent(s.P(a.Item2 + q), true); s.transform.localPosition = buggy ? new Vector3(-.3f, -.06f, -.32f) : new Vector3(0, .62f, -.55f); foreach (var q in new[] { "L", "R" }) { s.P("leg" + q).localRotation = Quaternion.Euler(-82, 0, 0); s.P("shin" + q).localRotation = Quaternion.Euler(62, 0, 0); s.P("arm" + q).localRotation = Quaternion.Euler(-52, 0, 0); s.P("fore" + q).localRotation = Quaternion.Euler(-28, 0, 0); } v.driver = s.gameObject; }
                 if (d == null && v.driver) { Destroy(v.driver); v.driver = null; }
