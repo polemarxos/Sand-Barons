@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 namespace SandBarons
 {
     public static class L { public static bool El; public static string T(string en, string el) => El ? el : en; }
-    public static class Proto { public const int Version = 4; }
-    enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg }
+    public static class Proto { public const int Version = 5; }
+    enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg, Bots, Job, Wake }
 
     /// <summary>Boot, menu state, single player and online play. The host runs the rules; the others show what it sends.</summary>
     public partial class Game : MonoBehaviour
@@ -77,13 +77,17 @@ namespace SandBarons
                 case EvKind.LastWind: if (e.a == 0) { sfx.Play("thunder", 1); sfx.Play("rumble", 1); hud.Pop(L.T("The last wind is blowing...", "Φυσάει ο τελευταίος άνεμος..."), 1); } else { if (!IsHost) world.finds.Add(new Find { kind = FindKind.Grain, x = e.x, y = e.y + .02f, z = e.z }); sfx.Play("find", 1); hud.Pop(L.T("One grain of sand is left. It shines near the trade pad", "Έμεινε ένας κόκκος άμμου. Λάμπει κοντά στην πίστα εμπορίου"), 1); } break;
                 case EvKind.Linked: sfx.At("build", p, 1); sfx.Play("rank", .6f); hud.Pop(L.T("The rails are laid", "Στρώθηκαν οι ράγες") + "  -$" + Hud.N(e.b), 1); break; case EvKind.Departed: sfx.At("horn", p, .55f); break; case EvKind.Arrived: sfx.At("clang", p, .5f); break;
                 case EvKind.Hatched: sfx.At("roar", p, .7f); views.Puff(p, 2.5f, 12, 1.5f); Goals.Add("hatch"); { var wo = world.worms.Find(o => o.id == e.a); hud.Pop(L.T("The egg hatched: ", "Το αυγό εκκολάφθηκε: ") + (wo?.name ?? L.T("a small worm", "ένα σκουληκάκι")), 1); } break; case EvKind.LostEgg: if (!IsHost) world.finds[e.a].taken = false; break;
+                case EvKind.Shot: views.Fire(e.a, p); { var gn = world.byId.TryGetValue(e.a, out var q) ? q : null; if (gn != null) sfx.At(gn.kind == BKind.Cannon ? "burst" : "clang", new Vector3(gn.CX, gn.y + 2, gn.CZ), gn.kind == BKind.Cannon ? .9f : .45f); } break;
+                case EvKind.MotherComes: views.Beat(); sfx.Play("rumble", 1); hud.Pop(L.T("The ground shakes. The mother of the worms is coming!", "Τρέμει η γη. Έρχεται η μάνα των σκουληκιών!"), 2); break; case EvKind.MotherCalls: sfx.Play("roar", 1); hud.Pop(L.T("She calls her children!", "Φωνάζει τα παιδιά της!"), 2); break;
+                case EvKind.MotherGone: sfx.At("roar", p, 1); hud.Pop(L.T("The mother has gone back under the sand. Repair, and build more guns", "Η μάνα χάθηκε κάτω από την άμμο. Επισκεύασε και χτίσε κι άλλα όπλα"), 2); break;
+                case EvKind.MotherBeaten: sfx.At("roar", p, 1); sfx.Play("rank", 1); for (int i = 0; i < 8; i++) views.Puff(p + UnityEngine.Random.insideUnitSphere * 8, 6, 8, 3); Goals.Add("mother"); hud.Pop(L.T("The mother is beaten! No wild worm will come again", "Νίκησες τη μάνα! Άγριο σκουλήκι δεν ξανάρχεται"), 1); hud.Pop("+$" + Hud.N(e.b), 0); break;
                 case EvKind.End: world.ending = 3; sfx.Play("rank", 1); hud.Ending(); break;
                 case EvKind.Denied: if (e.a > 0) hud.Deny(e.a); break;
             }
         }
         public void Use(Building b)
         {
-            if (b.kind == BKind.Filter) { hud.PickItem(b.id); return; } if (b.kind == BKind.Station) { if (world.TrackOf(b.id) == null) AskLink(b.id); return; } if (b.kind == BKind.WormDock) { if (world.eggs > 0 && !world.worms.Exists(q => q.dock == b.id && !q.wild)) AskHatch(b.id); return; }
+            if (b.kind == BKind.Filter) { hud.PickItem(b.id); return; } if (b.kind == BKind.RobotHub) { hud.PickJob(b.id); return; } if (b.kind == BKind.Drum) { if (b.fed >= Rules.DrumSpice && world.Boss == null) AskWake(b.id); return; } if (b.kind == BKind.Station) { if (world.TrackOf(b.id) == null) AskLink(b.id); return; } if (b.kind == BKind.WormDock) { if (world.eggs > 0 && !world.worms.Exists(q => q.dock == b.id && !q.wild)) AskHatch(b.id); return; }
             bool takes = b.kind == BKind.TradePad || b.kind == BKind.Hopper || b.kind == BKind.Silo || b.kind == BKind.Furnace || b.kind == BKind.Sifter; if (!takes) return; if (Me.sand <= 0) { hud.Pop(L.T("Your pack is empty", "Το σακίδιό σου είναι άδειο"), 2); return; }
             if (b.kind != BKind.TradePad && Me.sand < 10) { hud.Pop(L.T("At least 10 sand are needed", "Χρειάζονται τουλάχιστον 10 άμμος"), 2); return; } if (b.kind != BKind.TradePad && world.Room(b, Item.Sand) < 1) { hud.Pop(L.T("It is full", "Είναι γεμάτο"), 2); return; } AskDump(b.id);
         }

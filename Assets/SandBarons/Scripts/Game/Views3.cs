@@ -7,7 +7,7 @@ namespace SandBarons
         // ---------------- trains
         class TrackView { public Track t; public GameObject rails; public Mesh[] mesh; public float da, db, s, roll; public Model loco; public readonly Model[] wag = new Model[2]; public Light lamp; public int kind = -1; public readonly Vector3[] at = new Vector3[3]; public readonly Quaternion[] rot = new Quaternion[3]; }
         readonly Dictionary<int, TrackView> trains = new Dictionary<int, TrackView>();
-        static readonly Color[] LoadCol = { Color.white, new Color(.81f, .58f, .31f), new Color(.66f, .88f, .85f), new Color(.31f, .71f, .87f), new Color(.78f, .28f, .06f), new Color(.88f, .92f, .95f), new Color(.24f, .26f, .29f), new Color(.88f, .87f, .83f) };
+        static readonly Color[] LoadCol = { Color.white, new Color(.81f, .58f, .31f), new Color(.66f, .88f, .85f), new Color(.31f, .71f, .87f), new Color(.78f, .28f, .06f), new Color(.88f, .92f, .95f), new Color(.24f, .26f, .29f), new Color(.88f, .87f, .83f), new Color(.35f, .17f, .07f) };
         void KillTrack(TrackView v) { foreach (var m in v.mesh) Destroy(m); Destroy(v.rails); if (v.loco) Destroy(v.loco.gameObject); foreach (var m in v.wag) if (m) Destroy(m.gameObject); }
         class Bits { public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); public readonly List<int> t = new List<int>();
             /// <summary>A bar between two points, w wide and h high, its top at the points.</summary>
@@ -101,7 +101,7 @@ namespace SandBarons
         public void Crumble(Vector3 near) { if (cave == null) return; var q = Random.insideUnitCircle * 5; float x = near.x + q.x, z = near.z + q.y; if (!cave.Free(x, z)) return; var p = new Vector3(x, cave.Roof(x, z) - .1f, z); dust.Puff(p, .7f, 1, -.6f); dust.Grains(p, 10, .6f, Vector3.down, .25f); }
 
         /// <summary>What travels on belts, as a picture for the menus.</summary>
-        public GameObject ItemPic(int i, int layer) { var g = new GameObject("item") { layer = layer }; g.AddComponent<MeshFilter>().sharedMesh = im[i]; var m = mm[i]; if (i > 4) { m = new Material(m); m.SetFloat("_Metal", 0); m.SetFloat("_Dust", 0); if (i < 7) m.SetColor("_Color", i == 5 ? new Color(.80f, .90f, .98f) : new Color(.36f, .55f, .44f)); } g.AddComponent<MeshRenderer>().sharedMaterial = m; return g; }
+        public GameObject ItemPic(int i, int layer) { var g = new GameObject("item") { layer = layer }; g.AddComponent<MeshFilter>().sharedMesh = im[i]; var m = mm[i]; if (i > 4) { m = new Material(m); m.SetFloat("_Metal", 0); m.SetFloat("_Dust", 0); if (i == 8) m.SetColor("_Color", new Color(.50f, .24f, .10f)); if (i < 7) m.SetColor("_Color", i == 5 ? new Color(.80f, .90f, .98f) : new Color(.36f, .55f, .44f)); } g.AddComponent<MeshRenderer>().sharedMaterial = m; return g; }
         public bool HasItems => im != null;
     }
 }

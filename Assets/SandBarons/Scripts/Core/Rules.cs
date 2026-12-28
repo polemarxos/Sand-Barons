@@ -2,9 +2,9 @@ using System;
 namespace SandBarons
 {
     /// <summary>What travels on belts. One belt item is a "load": 10 units of sand, or one piece of a product.</summary>
-    public enum Item : byte { None, Sand, Glass, Crystal, Spice, Mirror, Chip, Rocket }
+    public enum Item : byte { None, Sand, Glass, Crystal, Spice, Mirror, Chip, Rocket, Dates }
 
-    public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Furnace, Grower, Sifter, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, Polisher, ChipFab, RocketWorks, LaunchPad, MassDriver, Filter, Station, Count }
+    public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Furnace, Grower, Sifter, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, Polisher, ChipFab, RocketWorks, LaunchPad, MassDriver, Filter, Station, Well, Garden, RobotHub, Harpoon, Cannon, Drum, Count }
     public enum VKind : byte { Buggy, Dozer, Count }
 
     public enum Up : byte { Tool, Pack, Boots, Digger, Furnace, Grower, Sifter, Worm, Power, Deals, Shop, Count }
@@ -21,11 +21,11 @@ namespace SandBarons
 
     public static class Rules
     {
-        public const int Items = 8;
+        public const int Items = 9; public const float LastPart = .12f, GrowTime = 360, DateTime_ = 6, OasisBonus = .06f, BotSpeed = 6.5f, BotReach = 55, BotDig = 22, HarpoonReach = 45, CannonReach = 60, HarpoonTime = 1.6f, CannonTime = 2.6f, MotherTime = 480; public const int BotsPerHub = 3, BotLoad = 5, DrumSpice = 40, MotherHp = 1600, MotherPay = 1500000, HarpoonHit = 2, CannonHit = 8;
         static readonly Recipe furnace = new Recipe { a = Item.Sand, na = 2, o = Item.Glass, secs = 4, up = Up.Furnace }, sifter = new Recipe { a = Item.Sand, na = 5, o = Item.Spice, secs = 10, up = Up.Sifter }, grower = new Recipe { a = Item.Sand, na = 1, b = Item.Glass, nb = 2, o = Item.Crystal, secs = 8, up = Up.Grower },
             polisher = new Recipe { a = Item.Glass, na = 3, o = Item.Mirror, secs = 9, up = Up.Shop }, chip = new Recipe { a = Item.Crystal, na = 2, b = Item.Glass, nb = 1, o = Item.Chip, secs = 12, up = Up.Shop }, rocket = new Recipe { a = Item.Chip, na = 2, b = Item.Mirror, nb = 2, c = Item.Spice, nc = 2, o = Item.Rocket, secs = 20, up = Up.Shop };
         public static Recipe Of(BKind k) => k == BKind.Furnace ? furnace : k == BKind.Sifter ? sifter : k == BKind.Grower ? grower : k == BKind.Polisher ? polisher : k == BKind.ChipFab ? chip : k == BKind.RocketWorks ? rocket : null;
-        public static readonly string[] ItemEn = { "", "sand", "glass", "crystal", "spice", "mirror", "chip", "rocket part" }, ItemEl = { "", "άμμος", "γυαλί", "κρύσταλλος", "μπαχαρικό", "καθρέφτης", "τσιπ", "κομμάτι πυραύλου" };
+        public static readonly string[] ItemEn = { "", "sand", "glass", "crystal", "spice", "mirror", "chip", "rocket part", "dates" }, ItemEl = { "", "άμμος", "γυαλί", "κρύσταλλος", "μπαχαρικό", "καθρέφτης", "τσιπ", "κομμάτι πυραύλου", "χουρμάδες" };
         // a day is 20 minutes, the night a good five of them
         public const float DayLength = 1200, SunRise = .15f, SunSet = .88f, BatteryStore = 1200, LampReach = 14, SonicReach = 38, DriverReach = 42;
         /// <summary>How high the sun stands, 0 at the horizon and below, 1 at noon.</summary>
@@ -43,10 +43,10 @@ namespace SandBarons
         public const float DiggerReach = 8f, OutpostReach = 42f;
         public const int SpiceToCall = 12, SpicePerTrip = 3, WormTripLoads = 220, MaxPlayers = 4;
 
-        static readonly int[] price = { 0, 10, 45, 230, 130, 190, 760, 3400 };
+        static readonly int[] price = { 0, 10, 45, 230, 130, 190, 760, 3400, 90 };
         public static int Price(Item i) => price[(int)i];
         /// <summary>Total earned needed for each licence level.</summary>
-        public static readonly int[] Licence = { 0, 300, 4000, 25000, 120000, 700000 };
+        public static readonly int[] Licence = { 0, 300, 5000, 40000, 300000, 2500000 };
         public static readonly string[] LicenceEn = { "Drifter", "Digger", "Trader", "Industrialist", "Sand Baron", "Emperor of Sand" };
         public static readonly string[] LicenceEl = { "Περιπλανώμενος", "Σκαφτιάς", "Έμπορος", "Βιομήχανος", "Βαρόνος της Άμμου", "Αυτοκράτορας της Άμμου" };
 
@@ -78,6 +78,12 @@ namespace SandBarons
             D(BKind.MassDriver, "Mass driver", "Εκτοξευτής άμμου", "Shoots the sand of worm docks within 42 m into orbit, at half price.", "Πετάει σε τροχιά την άμμο από αποβάθρες ως 42 μ., στη μισή τιμή.", 4,4, 60000, 4, 25, 0, false),
             D(BKind.Filter, "Filter", "Φίλτρο", "Put it on a belt and choose a material with E: it goes straight on, the rest goes left and right.", "Βάλ' το πάνω σε ιμάντα και διάλεξε υλικό με E: αυτό πάει ίσια, τα υπόλοιπα αριστερά και δεξιά.", 1,1, 120, 2, 0, 2, true),
             D(BKind.Station, "Train station", "Σταθμός τρένου", "Build two: the rails lay themselves ($15 a metre) and the train carries 120 loads each way.", "Χτίσε δύο: οι ράγες στρώνονται μόνες τους ($15 το μέτρο) και το τρένο κουβαλάει 120 φορτία σε κάθε διαδρομή.", 8,4, 4500, 3, 0, 240, true),
+            D(BKind.Well, "Water pump", "Αντλία νερού", "Clear the sand down to the rock and build it there: 15 m around it turn green, and everything sells up to 6% higher.", "Καθάρισε την άμμο ως τον βράχο και χτίσ' την εκεί: 15 μ. γύρω πρασινίζουν και όλα πουλιούνται ως 6% ακριβότερα.", 4,4, 6000, 3, 6, 0, false),
+            D(BKind.Garden, "Date garden", "Φοινικόκηπος", "Grows dates near a water pump. No power.", "Βγάζει χουρμάδες κοντά σε αντλία νερού. Χωρίς ρεύμα.", 4,4, 9000, 3, 0, 6, true),
+            D(BKind.RobotHub, "Robot base", "Βάση ρομπότ", "3 flying robots repair, carry what has no belt and dig around. Choose with E.", "3 ιπτάμενα ρομπότ επισκευάζουν, κουβαλάνε ό,τι δεν έχει ιμάντα και σκάβουν τριγύρω. Διάλεξε με E.", 3,3, 8000, 3, 8, 60, true),
+            D(BKind.Harpoon, "Harpoon tower", "Πύργος με καμάκι", "Shoots wild worms within 45 m.", "Χτυπάει άγρια σκουλήκια ως 45 μ.", 2,2, 6500, 3, 6, 0, false),
+            D(BKind.Cannon, "Glass cannon", "Κανόνι γυαλιού", "Fires molten glass 60 m far. Needs glass by belt or robot.", "Εκτοξεύει λιωμένο γυαλί ως 60 μ. Θέλει γυαλί με ιμάντα ή ρομπότ.", 3,3, 32000, 4, 12, 30, false),
+            D(BKind.Drum, "Great drum", "Μεγάλο τύμπανο", "40 spice and one beat wake the mother of the worms. Have harpoons and cannons ready.", "Με 40 μπαχαρικά κι ένα χτύπημα ξυπνάει η μάνα των σκουληκιών. Να έχεις έτοιμα καμάκια και κανόνια.", 4,4, 150000, 5, 0, 40, false),
         };
         static BDef D(BKind k, string en, string el, string ie, string il, int w, int d, int cost, int lic, int pow, int buf, bool o) =>
             new BDef { kind = k, en = en, el = el, infoEn = ie, infoEl = il, w = w, d = d, cost = cost, licence = lic, power = pow, buffer = buf, output = o };

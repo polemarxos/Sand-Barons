@@ -5,13 +5,13 @@ namespace SandBarons
     public static class Looks
     {
         public static readonly Color[] Trim = { H(0xE08A1E), H(0xC22F27), H(0x2F7FD0), H(0x3E9E4B), H(0x8A4BC2), H(0xE7C93A), H(0x2B2E33), H(0xF06FA8), H(0x35D0B8), H(0xF4F2EC), H(0xD4AF37), H(0x6C3FE0) }, Suit = { H(0xD2C5AC), H(0xF1EFEA), H(0x4A4F57), H(0x6E7F5A), H(0x9C5B3C), H(0x3F5C7A), H(0x1E2024), H(0xB8912F), H(0x7A2E2A), H(0x2F6F62) };
-        public static readonly string[] HatEn = { "None", "Crown", "Cowboy", "Antenna", "Top hat", "Miner", "Pharaoh", "Propeller", "Little worm", "Halo" }, HatEl = { "Τίποτα", "Κορώνα", "Καουμπόικο", "Κεραία", "Ημίψηλο", "Κράνος ορυχείου", "Φαραώ", "Έλικας", "Σκουληκάκι", "Φωτοστέφανο" };
+        public static readonly string[] HatEn = { "None", "Crown", "Cowboy", "Antenna", "Top hat", "Miner", "Pharaoh", "Propeller", "Little worm", "Halo", "Teeth crown" }, HatEl = { "Τίποτα", "Κορώνα", "Καουμπόικο", "Κεραία", "Ημίψηλο", "Κράνος ορυχείου", "Φαραώ", "Έλικας", "Σκουληκάκι", "Φωτοστέφανο", "Στέμμα δοντιών" };
         static Color H(int h) => new Color((h >> 16) / 255f, (h >> 8 & 255) / 255f, (h & 255) / 255f);
         public static int Pack(int trim, int suit, int hat) => trim | suit << 4 | hat << 8; public static int T(int l) => (l & 15) % Trim.Length; public static int S(int l) => (l >> 4 & 15) % Suit.Length; public static int Hat(int l) => (l >> 8 & 15) % HatEn.Length;
         public static void Wear(Model suit, int l, int layer = 0)
         {
             suit.Dye("paint", Trim[T(l)]); suit.Dye("cloth", Suit[S(l)]); var head = suit.P("head"); for (int i = head.childCount - 1; i >= 0; i--) if (head.GetChild(i).name.StartsWith("hat")) Object.DestroyImmediate(head.GetChild(i).gameObject);
-            int h = Hat(l); if (h > 0) { var m = Model.Make("hat" + h, head, null, true, layer); m.transform.localPosition = new Vector3(0, h == 2 ? .285f : h == 5 ? .305f : h == 6 ? .29f : h == 7 ? .30f : h == 9 ? .34f : .335f, -.01f); m.transform.localRotation = Quaternion.Euler(-4, 0, h == 1 ? 6 : 0); m.transform.localScale = Vector3.one * (h == 2 ? 1.08f : 1); }
+            int h = Hat(l); if (h > 0) { var m = Model.Make("hat" + h, head, null, true, layer); m.transform.localPosition = new Vector3(0, h == 2 ? .285f : h == 5 ? .305f : h == 6 ? .29f : h == 7 ? .30f : h == 9 ? .34f : h == 10 ? .30f : .335f, -.01f); m.transform.localRotation = Quaternion.Euler(-4, 0, h == 1 ? 6 : 0); m.transform.localScale = Vector3.one * (h == 2 ? 1.08f : 1); }
         }
     }
 

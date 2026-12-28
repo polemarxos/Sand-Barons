@@ -33,6 +33,10 @@ namespace SandBarons
             G("storm", "Weathered", "Θαλασσοδαρμένος", "Live through 3 sandstorms", "Άντεξε 3 αμμοθύελλες", 3, w => N("storm"));
             G("train", "All aboard", "Επιβιβαστείτε", "Join two stations with rails", "Ένωσε δύο σταθμούς με ράγες", 1, w => w.tracks.Count);
             G("line", "Desert express", "Εξπρές της ερήμου", "Have a railway over 150 m long", "Φτιάξε γραμμή τρένου πάνω από 150 μ.", 150, w => { float l = 0; foreach (var q in w.tracks) l = Mathf.Max(l, q.len); return l; }, -1, 9);
+            G("green", "Gardener", "Κηπουρός", "Let an oasis grow to its full size", "Άφησε μια όαση να μεγαλώσει τελείως", 100, w => { int m = 0; foreach (var b in w.list) if (b.kind == BKind.Well) m = Mathf.Max(m, Mathf.Min(b.cargo, b.fed + 15)); return m; });
+            G("dates", "Sweet desert", "Γλυκιά έρημος", "Sell 300 dates", "Πούλα 300 χουρμάδες", 300, w => w.sold[8]);
+            G("robots", "Many small hands", "Πολλά μικρά χέρια", "Have 9 robots", "Απόκτησε 9 ρομπότ", 9, w => w.bots.Count);
+            G("mother", "Mother's day", "Γιορτή της μητέρας", "Beat the mother of the worms", "Νίκησε τη μάνα των σκουληκιών", 1, w => N("mother"), 10);
             G("rocket", "Lift-off", "Εκτόξευση", "Launch a rocket", "Εκτόξευσε έναν πύραυλο", 1, w => w.rockets, 7);
             G("crew", "Company", "Παρέα", "Play with a friend", "Παίξε με έναν φίλο", 2, w => w.players.Count);
             G("half", "Half a desert", "Μισή έρημος", "Remove half of all the sand", "Βγάλε τη μισή άμμο της ερήμου", 50, w => 100 * (1 - Mathf.Clamp01(w.LeftShown)));

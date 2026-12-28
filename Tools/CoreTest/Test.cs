@@ -2,12 +2,12 @@ using System; using System.IO; using System.Linq; using System.Diagnostics; usin
 static class T
 {
     static int bad; static double carry; static Stopwatch sw0; static void Ok(bool c, string s) { Console.WriteLine((c ? "ok   " : "FAIL ") + s); if (!c) bad++; }
-    static World W(long m = 10000000, bool lic = true) { var w = new World(); w.New(7); w.money = m; if (lic) w.earned = 1000000; return w; }
+    static World W(long m = 10000000, bool lic = true) { var w = new World(); w.New(7); w.money = m; if (lic) w.earned = 5000000; return w; }
     static void Run(World w, float s) { for (int i = 0; i < s * 20; i++) w.Tick(0.05f); w.ev.Clear(); }
     static double Vol(World w) { double v = 0; foreach (float h in w.f.h) v += h; return v * 0.25; }
     static void Line(World w, int x, int z, int r, int n) { for (int i = 0; i < n; i++) { int e = w.Build(BKind.Belt, x + World.DX(r) * i, z + World.DZ(r) * i, r); if (e != 0) Ok(false, $"belt {i} at {x},{z}: {e}"); } }
-    static int Main()
-    {
+    static int Main(string[] args)
+    { if (args.Length > 0 && args[0] == "balance") { Balance.Run(args); return 0; }
         var w = W(0, false); double v0 = Vol(w); for (int i = 0; i < 641 * 641; i++) w.f.Wake(i); for (int i = 0; i < 400 && w.f.ActiveCount > 0; i++) w.f.Relax(500000);
         Ok(Math.Abs(Vol(w) - v0) < 25, $"sliding keeps the sand: {Vol(w) - v0:0.00} m3 of {v0:0}"); Ok(w.f.ActiveCount == 0, "the untouched desert comes to rest"); Ok(w.finds.All(q => !(!World.Below(q.y) && w.Exposed(q))), "nothing is uncovered at the start");
         // by hand with the spoon until the first licence, the way a player would
@@ -38,7 +38,7 @@ static class T
         // an old beta save (version 1) still opens: made here by hand in the old layout
         { var o = new MemoryStream(); var b = new BinaryWriter(o); b.Write(1); b.Write(7); b.Write(555L); b.Write(999L); b.Write(2); b.Write(100f); b.Write(50); for (int i = 0; i < 10; i++) b.Write((byte)1); for (int i = 0; i < 5; i++) b.Write(3); b.Write(150); for (int i = 0; i < 150; i++) b.Write(i == 4); b.Write(1); b.Write(1); b.Write((byte)BKind.Digger); b.Write((short)-10); b.Write((short)7); b.Write((byte)1); b.Write(1.6f); for (int i = 0; i < 5; i++) b.Write((ushort)0); b.Write((byte)1); b.Write((ushort)3); b.Write(0f); b.Write(true); b.Write(9); b.Write((ushort)0); b.Write(0f); b.Write(0); b.Write(0); b.Write(0); o.Position = 0; var q1 = new World(); Ok(q1.Read(new BinaryReader(o)) && q1.money == 555 && q1.list[0].stock[1] == 3 && q1.finds[4].taken && q1.f.Gen == 1, "a save from the first beta opens"); Run(q1, 5); }
         // new products, power by day and night
-        w = W(); for (int i = 0; i < 6; i++) E(w.Build(BKind.Turbine, 10 + i * 3, -20, 0)); w.earned = 2000000; E(w.Build(BKind.Polisher, -20, -20, 0)); var po = w.list.Last(); po.stock[2] = 9; E(w.Build(BKind.ChipFab, -10, -20, 0)); var cf = w.list.Last(); cf.stock[3] = 6; cf.stock[2] = 3; E(w.Build(BKind.RocketWorks, -20, -10, 0)); var rw = w.list.Last(); rw.stock[6] = 2; rw.stock[5] = 2; rw.stock[4] = 2; Run(w, 45); Ok(po.outCount == 3 && cf.outCount == 3 && rw.outCount == 1, $"mirrors {po.outCount}, chips {cf.outCount}, rocket parts {rw.outCount}");
+        w = W(); for (int i = 0; i < 6; i++) E(w.Build(BKind.Turbine, 10 + i * 3, -20, 0)); w.earned = 5000000; E(w.Build(BKind.Polisher, -20, -20, 0)); var po = w.list.Last(); po.stock[2] = 9; E(w.Build(BKind.ChipFab, -10, -20, 0)); var cf = w.list.Last(); cf.stock[3] = 6; cf.stock[2] = 3; E(w.Build(BKind.RocketWorks, -20, -10, 0)); var rw = w.list.Last(); rw.stock[6] = 2; rw.stock[5] = 2; rw.stock[4] = 2; Run(w, 45); Ok(po.outCount == 3 && cf.outCount == 3 && rw.outCount == 1, $"mirrors {po.outCount}, chips {cf.outCount}, rocket parts {rw.outCount}");
         E(w.Build(BKind.LaunchPad, 5, -32, 0)); var lp = w.list.Last(); lp.fed = 12; e0 = w.earned; Run(w, 20); Ok(w.rockets == 1 && lp.fed == 0 && w.earned - e0 >= 150000, "a rocket flew");
         w = W(); w.Build(BKind.Solar, 12, -12, 0); w.Build(BKind.Battery, 15, -12, 0); w.Build(BKind.Digger, -10, -14, 0); Run(w, 400); float ch = w.charge; int pd = w.powerMade; w.time = Rules.DayLength * (1.95f - .34f) ; Run(w, 1); Ok(pd >= 5 && w.powerMade == 0 && w.PowerRatio == 1 && ch > 300, $"noon {pd} kW, night {w.powerMade} kW, battery {ch:0} of {w.Store}"); w.charge = 0; Run(w, 1); Ok(w.PowerRatio == 0 || w.powerMade == 0, "no battery, no power at night");
         // storm only moves sand
@@ -64,7 +64,7 @@ static class T
         w = W(); var r = new Random(3); p = new Player { id = 1 }; w.players[1] = p; var sw = Stopwatch.StartNew(); int built = 0; var why = new int[8];
         for (int i = 0; i < 24000; i++) { if (i % 6 == 0) { var k = (BKind)r.Next((int)BKind.Count); if (r.Next(3) > 0) k = BKind.Belt; if (w.list.Count < 600 && w.Build(k, r.Next(-40, 40), r.Next(-40, 40), r.Next(4)) == 0) built++; } if (r.Next(60) == 0 && w.list.Count > 9) w.Remove(w.list[r.Next(w.list.Count)].id); if (i % 20 == 0) foreach (var b in w.list) if (b.kind == BKind.Hopper || b.kind == BKind.Silo) for (int k = 1; k < Rules.Items; k++) if (w.Room(b, (Item)k) > 5) b.stock[k] += 3; p.x = r.Next(-60, 60); p.z = r.Next(-60, 60); w.DigBy(p, p.x + 1, p.z); w.Tick(0.05f); w.ev.Clear(); }
         Ok(w.f.h.All(h => !float.IsNaN(h)) && w.f.h.Zip(w.f.rock, (a, b) => a - b).Min() > -0.002f, "no broken heights, no sand below the rock"); Ok(w.worms.All(o => !float.IsNaN(o.x) && Math.Abs(o.x) < 200), $"20 min of random play: {built} built ({string.Join(",", why)}), {w.worms.Count} worms, {sw.ElapsedMilliseconds / 24000f:0.00} ms a tick, home cleared {w.f.Cleared(42) * 100:0.0}%");
-        Joins.All(Ok); New3.All(Ok);
+        Joins.All(Ok); New3.All(Ok); New5.All(Ok);
         Console.WriteLine(bad == 0 ? "ALL GOOD" : bad + " FAILED"); return bad;
     }
 }
