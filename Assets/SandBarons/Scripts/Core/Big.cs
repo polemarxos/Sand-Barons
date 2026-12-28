@@ -21,8 +21,8 @@ namespace SandBarons
         /// <summary>When a giant storm is over, it has blown a piece of a treasure map free.</summary>
         void Uncover()
         {
-            Find q = null; float best = 1e9f; foreach (var o in finds) if (o.kind == FindKind.Piece && !o.taken && !Exposed(o)) { float d = Dist(o.x, o.z, 0, 8) + (float)rng.NextDouble() * 40; if (Locked(Field.CellX(o.x), Field.CellX(o.z))) continue; if (d < best) { best = d; q = o; } } if (q == null) return;
-            for (int k = 0; k < 90 && f.Height(q.x, q.z) > q.y - .02f; k++) { float v = f.Dig(q.x, q.z, 2.6f, 1.2f, Locked); if (v <= 0) break; double a = rng.NextDouble() * 6.283; f.Spread(q.x + (float)Math.Cos(a) * 7, q.z + (float)Math.Sin(a) * 7, 2.5f, v, f.Got); } E(EvKind.Uncovered, q.x, q.y, q.z, finds.IndexOf(q));
+            Find q = null; float best = 1e9f; foreach (var o in finds) if (o.kind == FindKind.Piece && !o.taken && !Exposed(o)) { float d = Dist(o.x, o.z, 0, 8) + (float)rng.NextDouble() * 40; bool near = false; foreach (var b in list) if (Math.Abs(b.CX - o.x) < 4 + b.W * .5f && Math.Abs(b.CZ - o.z) < 4 + b.D * .5f) { near = true; break; } if (near) continue; if (d < best) { best = d; q = o; } } if (q == null) return;
+            for (int k = 0; k < 160 && f.Height(q.x, q.z) > Math.Max(q.y - .2f, f.Rock(q.x, q.z) + .02f); k++) { float v = f.Dig(q.x, q.z, 3.2f, 1.4f, Locked); f.Relax(12000); if (v <= 0) break; double a = rng.NextDouble() * 6.283; f.Spread(q.x + (float)Math.Cos(a) * 9, q.z + (float)Math.Sin(a) * 9, 2.5f, v, f.Got); } E(EvKind.Uncovered, q.x, q.y, q.z, finds.IndexOf(q));
         }
 
         // ---------------- treasure maps and tombs
