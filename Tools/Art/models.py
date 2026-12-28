@@ -471,7 +471,7 @@ def suit():
     part('head', (0, 0, 1.52)); lathe([(.14, 0), (.17, .02), (.17, .06), (.14, .08)], 'steel', (0, 0, 1.5), n=28); lathe([(.178 * sin(t), .01 - .178 * cos(t) * (1.0 if cos(t) < 0 else .92)) for t in [k * pi / 16 for k in range(17)]], 'white', (0, -.01, 1.7), n=36); lathe([(.142 * sin(t), .062 - .062 * cos(t)) for t in [k * pi / 16 for k in range(9)]], 'visor', (0, .185, 1.7), (pi / 2, 0, 0), n=32)
     for s, n in ((-1, 'L'), (1, 'R')):
         part('arm' + n, (s * .26, 0, 1.44)); capsule((s * .26, 0, 1.42), (s * .3, 0, 1.18), .075, 'cloth', .065); part('fore' + n, (s * .3, 0, 1.16)); capsule((s * .3, 0, 1.15), (s * .3, .02, .94), .065, 'cloth', .055); cyl((s * .3, .02, .95), .065, .05, 'dark', n=18); capsule((s * .3, .03, .87), (s * .3, .04, .83), .055, 'rubber')
-        part('leg' + n, (s * .11, 0, .92)); capsule((s * .11, 0, .88), (s * .12, 0, .54), .1, 'cloth', .08); part('shin' + n, (s * .12, 0, .5)); capsule((s * .12, 0, .5), (s * .12, 0, .16), .078, 'cloth', .07); box((s * .12, .06, .52), (.12, .06, .16), 'paint', .03); box((s * .12, .04, .06), (.14, .32, .12), 'rubber', .04); cyl((s * .12, 0, .17), .085, .08, 'dark', n=18)
+        part('leg' + n, (s * .11, 0, .92)); capsule((s * .11, 0, .88), (s * .12, 0, .54), .1, 'cloth', .08); part('shin' + n, (s * .12, 0, .5)); capsule((s * .12, 0, .5), (s * .12, 0, .16), .078, 'cloth', .07); box((s * .12, .06, .52), (.12, .06, .16), 'paint', .03); cyl((s * .12, 0, .17), .085, .08, 'dark', n=18); part('foot' + n, (s * .12, 0, .12)); box((s * .12, .04, .06), (.14, .32, .12), 'rubber', .04); cyl((s * .12, 0, .125), .07, .07, 'rubber', n=18)
 def flesh(bones, mat, voxel=.0032):
     """One smooth skin over a set of bones (a, b, radius a, radius b)"""
     bm = bmesh.new()

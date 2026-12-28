@@ -10,9 +10,14 @@ namespace SandBarons
         public const float Bite = .34f;
         public static void At(int tool, float u, out Vector3 p, out Vector3 r, out bool load)
         {
-            p = r = Vector3.zero; load = false; if (u <= 0 || u >= 1) return;
-            if (tool >= 3) { float n = Time.time * 47; p = new Vector3(Mathf.Sin(n) * .0016f, Mathf.Sin(n * 1.31f) * .0018f, -.012f + Mathf.Sin(n * .7f) * .002f); r = new Vector3(Mathf.Sin(n * .9f) * .35f - .8f, Mathf.Sin(n * 1.1f) * .3f, 0); return; }
-            var k = tool == 2 ? spade : small; int i = 0; while (i < k.Length - 2 && u > k[i + 1].u) i++; float t = (u - k[i].u) / (k[i + 1].u - k[i].u); t = t * t * (3 - 2 * t); p = Vector3.Lerp(k[i].p, k[i + 1].p, t); r = Vector3.Lerp(k[i].r, k[i + 1].r, t); load = k[i].load || k[i + 1].load && t > .5f; if (i == 4 && t > .45f) load = false;
+            p = r = Vector3.zero; load = false; if (u <= 0) return;
+            if (tool >= 3) { float n = Time.time * 47; p = new Vector3(Mathf.Sin(n) * .0016f, Mathf.Sin(n * 1.31f) * .0018f, -.016f + Mathf.Sin(n * .7f) * .002f) * u; r = new Vector3(Mathf.Sin(n * .9f) * .35f - 1.4f, Mathf.Sin(n * 1.1f) * .3f, Mathf.Sin(n * .23f) * .5f) * u; return; }
+            if (u >= 1) return; var k = tool == 2 ? spade : small; int i = 0; while (i < k.Length - 2 && u > k[i + 1].u) i++; float w = k[i + 1].u - k[i].u, t = (u - k[i].u) / w; p = Curve(Slope(k, i, false) * w, Slope(k, i + 1, false) * w, k[i].p, k[i + 1].p, t); r = Curve(Slope(k, i, true) * w, Slope(k, i + 1, true) * w, k[i].r, k[i + 1].r, t); load = k[i].load || k[i + 1].load && t > .5f; if (i == 4 && t > .45f) load = false;
+        }
+        static Vector3 Slope(K[] k, int i, bool rot) { if (i == 0 || i == k.Length - 1) return Vector3.zero; var d = rot ? k[i + 1].r - k[i - 1].r : k[i + 1].p - k[i - 1].p; return d / (k[i + 1].u - k[i - 1].u) * .8f; }
+        static Vector3 Curve(Vector3 m0, Vector3 m1, Vector3 a, Vector3 b, float t)
+        {
+            float q = t * t, c = q * t; return (2 * c - 3 * q + 1) * a + (c - 2 * q + t) * m0 + (3 * q - 2 * c) * b + (c - q) * m1;
         }
         /// <summary>Where the hands hold each tool, from the middle of the right fist.</summary>
         public static Vector3 GripR(int n) => n >= 3 ? new Vector3(0, -.045f, 0) : Vector3.zero;
