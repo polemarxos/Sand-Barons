@@ -224,7 +224,7 @@ namespace SandBarons
         int info = -1;
         void Upgrades()
         {
-            float x0 = W / 2 - 560, y0 = 176; Box(new Rect(x0 - 26, y0 - 76, 1172, 766), new Color(Ink.r, Ink.g, Ink.b, .94f)); Txt(new Rect(x0, y0 - 64, 700, 50), L.T("Upgrades", "Αναβαθμίσεις"), 40, Cream, true); Txt(new Rect(x0 + 330, y0 - 50, 700, 30), L.T("Shared by the whole crew", "Ισχύουν για όλη την παρέα"), 20, Dim, false, TextAnchor.UpperRight); if (Btn(new Rect(x0 + 1078, y0 - 62, 44, 44), "X")) page = Page.None;
+            float x0 = W / 2 - 560, y0 = 176; Box(new Rect(x0 - 26, y0 - 76, 1172, 540), new Color(Ink.r, Ink.g, Ink.b, .94f)); Txt(new Rect(x0, y0 - 64, 700, 50), L.T("Upgrades", "Αναβαθμίσεις"), 40, Cream, true); Txt(new Rect(x0 + 330, y0 - 50, 700, 30), L.T("Shared by the whole crew", "Ισχύουν για όλη την παρέα"), 20, Dim, false, TextAnchor.UpperRight); if (Btn(new Rect(x0 + 1078, y0 - 62, 44, 44), "X")) page = Page.None;
             int[] lic = { 0, 0, 0, 1, 2, 3, 3, 4, 1, 2, 4 }; for (int i = 0; i < (int)Up.Count; i++)
             {
                 var u = (Up)i; int l = w.up[i], c = Rules.UpCost(u, l); var r = new Rect(x0 + i % 2 * 562, y0 + i / 2 * 112, 548, 102); Box(r, new Color(.17f, .13f, .09f, .95f)); Txt(new Rect(r.x + 18, r.y + 6, 320, 32), L.T(Rules.UpEn[i], Rules.UpEl[i]), 25, Cream, true); string now, nx; Effect(u, l, out now, out nx); Txt(new Rect(r.x + 18, r.y + 38, 330, 28), now + (c >= 0 ? "   >   " + nx : ""), 19, Amber); for (int k = 0; k < Rules.UpMax(u); k++) Box(new Rect(r.x + 18 + k * 42, r.y + 76, 36, 9), k < l ? Amber : new Color(1, 1, 1, .13f));

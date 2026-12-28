@@ -46,7 +46,7 @@ Shader "SB/Sand"
             float ring = floor(r / 0.13), cnt = max(6, floor(ring * 6.283)), an = atan2(m.y, m.x) / 6.2831853 + 0.5, t = an * cnt; float2 f = float2(frac(t), frac(r / 0.13)); float2 id = float2(floor(t), ring); float edge = min(min(f.x, 1 - f.x) , min(f.y, 1 - f.y)), fade = saturate(1 - fwidth(r) * 9);
             float ray = abs(frac(an * 8) - 0.5) * 2, k = r / R; float3 cream = float3(0.52, 0.44, 0.31), blue = float3(0.045, 0.17, 0.21), red = float3(0.30, 0.075, 0.035), gold = float3(0.46, 0.27, 0.06);
             float3 a = k > 0.92 ? blue : k > 0.86 ? cream : k > 0.78 ? (frac(an * 24) < 0.5 ? red : cream) : k > 0.72 ? blue : k > 0.2 ? (ray > (k - 0.2) * 1.9 ? gold : ray > (k - 0.2) * 1.9 - 0.16 ? red : blue) : k > 0.12 ? cream : red;
-            a *= 0.75 + 0.5 * sb_hash(id + c); a = lerp(a, float3(0.12, 0.09, 0.06), (1 - smoothstep(0.04, 0.12, edge)) * fade); float worn = smoothstep(0.30, 0.45, sb_noise(p * 0.9 + 5)); col = lerp(col, a * (0.8 + 0.4 * sb_noise(p * 6)), worn); n = lerp(n, n * 0.35, worn);
+            a *= 0.75 + 0.5 * sb_hash(id + c); a = lerp(a, float3(0.12, 0.09, 0.06), (1 - smoothstep(0.04, 0.12, edge)) * fade); float worn = smoothstep(0.30, 0.45, sb_noise(p * 0.9 + 5)); col = lerp(col, a * 0.8 * (0.8 + 0.4 * sb_noise(p * 6)), worn); n = lerp(n, n * 0.35, worn);
         }
         void surf (Input IN, inout SO o)
         {
@@ -73,8 +73,8 @@ Shader "SB/Sand"
             float3 uv = float3(p * 0.25, city > 0.5 ? 1 : lava > 0.5 ? 2 : 0); float any = max(sea, max(city, lava)); fixed3 fd = UNITY_SAMPLE_TEX2DARRAY(_Floors, uv).rgb; half3 fm = UnpackNormal(UNITY_SAMPLE_TEX2DARRAY(_FloorsN, uv)); fd *= lerp(0.78, 1.2, macro);
             if (k > 0.01)
             {
-                if (sea > 0.5) fd *= float3(1.02, 1.05, 1.12);
-                if (city > 0.5) { fd *= 1.45; sb_mosaic(p, fd, fm.xy); }
+                if (sea > 0.5) fd = lerp(dot(fd, 0.333), fd, 0.75) * float3(0.42, 0.45, 0.50);
+                if (city > 0.5) { fd *= 0.92; sb_mosaic(p, fd, fm.xy); }
                 if (lava > 0.5) { float3 hx = sb_hex(p * 0.92 + (sb_noise(p * 0.6) - 0.5) * 0.35); float hh = sb_hash(hx.xy + 4), big = smoothstep(0.35, 0.55, sb_noise(p / 8 + 6)); fd = fd * 1.6 + 0.010; fd *= lerp(1, (0.65 + 0.7 * hh) * lerp(0.22, 1, smoothstep(0.015, 0.075, hx.z)), big); fm.xy += (float2(hh, sb_hash(hx.xy + 9)) - 0.5) * 0.35 * big; }
                 fl = lerp(fl, fd, any); fn = lerp(fn, fm * float3(1.25, 1.25, 1), any);
                 if (glas > 0.01) { float2 g2 = p * 0.33; float wv = sb_noise(g2) - 0.5, cr = abs(sb_noise(p * 0.55 + 3) - 0.5), cr2 = abs(sb_noise(p * 1.7 + 11) - 0.5); float bub = sb_noise(p * 5.5); float3 gc = lerp(float3(0.030, 0.075, 0.060), float3(0.115, 0.165, 0.105), saturate(0.5 + wv + (bub - 0.5) * 0.35)); gc = lerp(gc, float3(0.30, 0.38, 0.32), (1 - smoothstep(0.002, 0.012, cr)) * 0.6 + (1 - smoothstep(0.002, 0.014, cr2)) * 0.25); fl = lerp(fl, gc, glas); fn = lerp(fn, float3((sb_noise(g2 * 3 + 30) - 0.5) * 0.10, (sb_noise(g2 * 3 + 60) - 0.5) * 0.10, 1), glas); gloss = glas * k * smoothstep(0.55, 0.95, bare); }
