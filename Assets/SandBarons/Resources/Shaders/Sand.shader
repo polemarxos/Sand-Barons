@@ -9,7 +9,7 @@ Shader "SB/Sand"
         #pragma surface surf Dune fullforwardshadows vertex:vert addshadow
         #pragma target 3.5
         #include "SB.cginc"
-        sampler2D _Green, _Land, _Sand, _SandN, _Dune, _DuneN, _Bed, _BedN; float4 _Cam;
+        sampler2D _RunT, _Green, _Land, _Sand, _SandN, _Dune, _DuneN, _Bed, _BedN; float4 _Cam;
         struct Input { float3 wp; float4 color : COLOR; float3 wn; };
         struct SO { fixed3 Albedo; fixed3 Normal; half3 Emission; half Rough; half Glint; fixed Alpha; half Occ; };
         void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz; o.wn = UnityObjectToWorldNormal(v.normal); v.tangent = float4(1, 0, 0, -1); }
@@ -45,6 +45,8 @@ Shader "SB/Sand"
             float k = smoothstep(0.35, 0.62, bare + ((hgt - 0.35) * 0.5 + (sb_noise(p * 3.1) - 0.5) * 0.55) * step(0.02, bare) * (1 - bare * bare)); col = lerp(col, rk * float3(0.62, 0.47, 0.37) * lerp(1, land.rgb * 2, 0.7), k); n = lerp(n, rn * float3(1.4, 1.4, 1), k);
             // grass where water has reached bare rock
             float gr = tex2D(_Green, p / 320 + 0.5).r; if (gr > 0.01) { float gn = sb_noise(p * 1.3 + 7), gf = sb_noise(p * 9) * 0.5 + sb_noise(p * 31) * 0.5; gr = smoothstep(0.25, 0.75, gr * 1.35 - 0.35 + (gn - 0.5) * 0.9 + (gf - 0.5) * 0.35) * smoothstep(0.25, 0.8, bare); float3 gc = lerp(float3(0.045, 0.075, 0.018), float3(0.155, 0.175, 0.05), gf * 0.75 + (gn - 0.5) * 0.5) * (0.75 + 0.5 * gf); col = lerp(col, gc, gr); n.xy = lerp(n.xy, float2(sb_noise(p * 23) - 0.5, sb_noise(p * 23 + 40) - 0.5) * 1.1, gr); k = max(k, gr); }
+            // sand that is running: threads of it stream down the slope
+            float run = tex2D(_RunT, (p + 160.25) / 320.5).r; if (run > 0.01) { float2 dn = normalize(IN.wn.xz + 1e-4), cr = float2(-dn.y, dn.x); float al = dot(p, dn), ac = dot(p, cr), t = _Time.y; float s1 = sb_noise(float2(ac * 9, al * 1.3 - t * 1.9)), s2 = sb_noise(float2(ac * 27 + 5, al * 3.1 - t * 3.4)), s3 = sb_noise(float2(ac * 60, al * 9 - t * 7)); float s = s1 * 0.5 + s2 * 0.32 + s3 * 0.18; run = saturate(run * 1.6) * (1 - k); float th = smoothstep(0.42, 0.68, s) * run; col = lerp(col, light * (0.78 + 0.62 * s) * land.rgb * 2, run * 0.45); col *= 1 + (th * 0.42 - run * smoothstep(0.5, 0.25, s) * 0.34); n.xy += cr * (s2 - 0.5) * 1.5 * run + dn * (s3 - 0.5) * 0.8 * run; }
             float spark = 0; sb_grains(p, 1 - k * 0.85, col, n.xy, spark); o.Albedo = col; o.Normal = normalize(n); o.Rough = lerp(0.35, 0.8, k) - (1 - land.a) * 1.6 * (1 - k); o.Occ = IN.color.b;
             float2 gq = frac(p * 0.25) * 640, g = floor(gq), gc = gq - g - 0.5; o.Glint = step(0.993, frac(sin(dot(g, float2(12.9898, 78.233))) * 43758.5453)) * saturate(1 - dot(gc, gc) * 5) * saturate(1 - dist / 5) * (1 - k); o.Glint = max(o.Glint * (1 - _Grains * 0.6), spark); o.Alpha = 1;
         }

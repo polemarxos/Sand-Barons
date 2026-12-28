@@ -53,7 +53,7 @@ namespace SandBarons
     /// <summary>Draws the diggable desert in 16 m squares. Only squares that changed are rebuilt, the nearest first.</summary>
     public class Ground : MonoBehaviour
     {
-        static Material mat; public static Material Mat { get { if (!mat) { mat = new Material(Resources.Load<Shader>("Shaders/Sand")); foreach (var p in new[] { ("_Sand", "sand"), ("_Dune", "dune"), ("_Bed", "bed") }) { mat.SetTexture(p.Item1, Mats.Tex(p.Item2 + "_diff")); mat.SetTexture(p.Item1 + "N", Mats.Tex(p.Item2 + "_nor")); } } return mat; } }
+        static Material mat; public static Material Mat { get { if (!mat) { mat = new Material(Resources.Load<Shader>("Shaders/Sand")); Shader.SetGlobalTexture("_RunT", Texture2D.blackTexture); foreach (var p in new[] { ("_Sand", "sand"), ("_Dune", "dune"), ("_Bed", "bed") }) { mat.SetTexture(p.Item1, Mats.Tex(p.Item2 + "_diff")); mat.SetTexture(p.Item1 + "N", Mats.Tex(p.Item2 + "_nor")); } } return mat; } }
         const int C = 32, K = Field.Cells / C; Field f; readonly Mesh[] mesh = new Mesh[K * K]; readonly bool[] dirty = new bool[K * K]; readonly int[] lod = new int[K * K]; readonly byte[] dug = new byte[Field.N * Field.N];
         readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Color32> c = new List<Color32>(); readonly List<int> t = new List<int>(); int dirtyCount;
         public void Build(Field field)

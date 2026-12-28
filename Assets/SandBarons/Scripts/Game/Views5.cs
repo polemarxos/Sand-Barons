@@ -29,18 +29,18 @@ namespace SandBarons
         }
 
         // ---------------- sand that runs
-        float[] hWas; int[] hAt; int scan; float scanT; public float Running; public Vector3 RunAt; readonly List<(int i, float d)> run = new List<(int, float)>();
+        float[] hWas; byte[] runB; Texture2D runT; int[] hAt; int scan; float scanT; public float Running; public Vector3 RunAt; readonly List<(int i, float d)> run = new List<(int, float)>();
         /// <summary>Looks where the slopes near the camera are sinking by themselves and lets grains and dust run down there, whoever or whatever took the sand away.</summary>
         void Slides(Vector3 cam, float dt)
         {
             Running = Mathf.MoveTowards(Running, 0, dt * .9f); scanT -= dt; if (World.Below(cam.y)) return; const int R = 44; if (scanT <= 0)
             {
-                scanT = .13f; scan++; if (hWas == null) { hWas = new float[Field.N * Field.N]; hAt = new int[Field.N * Field.N]; } run.Clear(); int cx = Field.CellX(cam.x), cz = Field.CellX(cam.z); float sum = 0; var at = Vector3.zero; var h = w.f.h;
+                scanT = .13f; scan++; if (hWas == null) { hWas = new float[Field.N * Field.N]; hAt = new int[Field.N * Field.N]; runB = new byte[Field.N * Field.N]; runT = new Texture2D(Field.N, Field.N, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp }; Shader.SetGlobalTexture("_RunT", runT); } run.Clear(); int cx = Field.CellX(cam.x), cz = Field.CellX(cam.z); float sum = 0; var at = Vector3.zero; var h = w.f.h;
                 for (int z = Mathf.Max(1, cz - R); z <= Mathf.Min(Field.N - 2, cz + R); z++) for (int x = Mathf.Max(1, cx - R); x <= Mathf.Min(Field.N - 2, cx + R); x++)
                 {
-                    int i = z * Field.N + x; float v = h[i], d = hWas[i] - v; bool old = hAt[i] == scan - 1; hWas[i] = v; hAt[i] = scan; if (!old || d < .0012f || d > .6f) continue; float gx = h[i - 1] - h[i + 1], gz = h[i - Field.N] - h[i + Field.N]; if (gx * gx + gz * gz < .21f) continue; run.Add((i, d)); sum += d; at += new Vector3(x, 0, z) * d;
+                    int i = z * Field.N + x; float v = h[i], d = hWas[i] - v; bool old = hAt[i] == scan - 1; hWas[i] = v; hAt[i] = scan; runB[i] = !old ? (byte)0 : (byte)(runB[i] * 200 >> 8); if (!old || d < .0012f || d > .6f) continue; float gx = h[i - 1] - h[i + 1], gz = h[i - Field.N] - h[i + Field.N]; if (gx * gx + gz * gz < .21f) continue; run.Add((i, d)); int much = 90 + (int)(d * 9000); for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { int j = i + a + b * Field.N, m = Mathf.Min(255, a == 0 && b == 0 ? much : much * 2 / 3); if (runB[j] < m) runB[j] = (byte)m; } sum += d; at += new Vector3(x, 0, z) * d;
                 }
-                if (sum > 0) { at /= sum; var p = new Vector3(at.x * Field.Size - Field.Half, 0, at.z * Field.Size - Field.Half); p.y = w.f.Height(p.x, p.z); RunAt = p; Running = Mathf.Max(Running, Mathf.Clamp01(.12f + sum * 1.6f)); }
+                runT.SetPixelData(runB, 0); runT.Apply(false); if (sum > 0) { at /= sum; var p = new Vector3(at.x * Field.Size - Field.Half, 0, at.z * Field.Size - Field.Half); p.y = w.f.Height(p.x, p.z); RunAt = p; Running = Mathf.Max(Running, Mathf.Clamp01(.12f + sum * 1.6f)); }
             }
             if (run.Count == 0) return; float want = Mathf.Min(26, 3 + run.Count * .35f) * dt * 60 * (PostFx.quality == 0 ? .3f : 1); int n = (int)want + (Random.value < want % 1 ? 1 : 0);
             for (int k = 0; k < n; k++) { var (i, d) = run[Random.Range(0, run.Count)]; if (Random.value > .45f + d * 40) continue; float x = i % Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f), z = i / Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f); var p = new Vector3(x, w.f.Height(x, z), z); if ((p - cam).sqrMagnitude > 700) continue; var q = new Vector3(w.f.Height(x - .4f, z) - w.f.Height(x + .4f, z), 0, w.f.Height(x, z - .4f) - w.f.Height(x, z + .4f)) / .8f; dust.Run(p, new Vector3(q.x, -q.sqrMagnitude, q.z), Mathf.Clamp01(d * 25)); }
@@ -76,6 +76,6 @@ namespace SandBarons
             }
         }
         void DrawLinks() { if (links.Count == 0) return; if (!link) link = Model.MeshOf("tracklink", "dark"); var m = mm[6]; if (link && m) for (int k = 0; k < links.Count; k += 1023) { int n = Mathf.Min(1023, links.Count - k); links.CopyTo(k, buf, 0, n); Graphics.DrawMeshInstanced(link, 0, m, buf, n, null, ShadowCastingMode.On, true); } links.Clear(); }
-        void End5() { foreach (var t in trails.Values) { Destroy(t.m); Destroy(t.g); } trails.Clear(); run.Clear(); if (hAt != null) System.Array.Clear(hAt, 0, hAt.Length); scan = 2; Running = 0; Solids.Forget(); Game.I.garage.Clear(); }
+        void End5() { foreach (var t in trails.Values) { Destroy(t.m); Destroy(t.g); } trails.Clear(); run.Clear(); if (hAt != null) System.Array.Clear(hAt, 0, hAt.Length); scan = 2; Running = 0; if (runB != null) { System.Array.Clear(runB, 0, runB.Length); runT.SetPixelData(runB, 0); runT.Apply(false); } Solids.Forget(); Game.I.garage.Clear(); }
     }
 }
