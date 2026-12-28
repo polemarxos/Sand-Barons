@@ -60,6 +60,11 @@ if __name__ == '__main__':
         shoot((1.5, -19, 7), (1.8, 1, .9), 27, out)
     elif kind == 'nomad':
         load('suit', (-.8, 0, 0), math.pi + .5); load('suit', (.1, 0, 0), .55); load('suit', (.95, 0, 0), -1.4); shoot((0, -4.3, 1.35), (.05, 0, .98), 50, out, 1500, 1100, 16)
+    elif kind == 'v8':
+        for n, x, y, r, z in (('truck', -3.6, 0, 2.5, 0), ('tombmouth', 1.6, 0, 3.4, 0), ('find_piece', 4.2, -2.4, 0, 0), ('find_gold', 5.4, -1.8, 3.5, 0), ('sarcophagus', 6.6, 1.2, 2.6, 0), ('shelf', 3.6, 3, 3.1, 0), ('spikes', -.6, -4, 0, 0), ('blade', 4, .4, .5, 3.1), ('torch', 6.2, -2.2, 3, 0)): load(n, (x, y, z), r)
+        shoot((1.2, -13, 5), (1.2, 0, .9), 30, out, 1600, 900, 16)
+    elif kind == 'titan':
+        load('titan', (0, 0, 0), 2.2); load('truck', (4, -13, 0), 2.6); load('suit', (0, -13, 0), 3); shoot((8, -34, 9), (1, 0, 5), 30, out, 1600, 900, 16)
     elif kind == 'hats':
         for k in range(1, 10): load('hat%d' % k, ((k - 5) * .55, 0, .1), 2.8)
         shoot((0, -4.6, 1.5), (0, 0, .2), 40, out)
