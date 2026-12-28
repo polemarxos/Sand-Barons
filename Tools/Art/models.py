@@ -999,12 +999,12 @@ def bake(name):
     def ao(p, n):
         k = (round(p.x, 3), round(p.y, 3), round(p.z, 3), round(n.x, 1), round(n.y, 1), round(n.z, 1))
         if k in cache: return cache[k]
-        q = n.to_track_quat('Z', 'Y'); s = 0; R = .25 if name.startswith(('tool', 'hat')) else 1.3; w = 0
+        q = n.to_track_quat('Z', 'Y'); s = 0; R = .25 if name.startswith(('tool', 'hat', 'suit')) else 1.3; w = 0
         for d in dirs:
             v = q @ d; w += d.z; h = bvh.ray_cast(p + n * .004, v, R)
             if h[0] is None and not (grounded and v.z < 0 and (p.z / -v.z) < R): s += d.z
             elif h[0] is not None: s += d.z * (h[3] / R) ** 1.5
-        cache[k] = s / w; return cache[k]
+        cache[k] = s / w if name != 'suit' else .55 + .45 * s / w; return cache[k]   # the joints move, so nothing in them may be black
     buf = bytearray(struct.pack('<4sH', b'SBM1', len(data))); tv = tt = 0
     def st(s): b = s.encode(); return struct.pack('<B', len(b)) + b
     for p, mats in data:
