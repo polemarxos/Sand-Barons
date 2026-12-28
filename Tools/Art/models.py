@@ -945,12 +945,12 @@ def tombmouth():
     for s in (-1, 1): tube((s * .26, 1.2, .12), (s * .26, 1.2, 1.7), .035, 'wood')
     for k in range(5): cyl((0, 1.2, .3 + k * .3), .025, .56, 'wood', (0, pi / 2, 0), n=8, bevel=0)
 @model
-def torch(): part('body'); tube((0, 0, 0), (0, .22, .5), .03, 'wood', 10); lathe([(.05, 0), (.10, .10), (.09, .16)], 'dark', (0, .22, .48), n=16); lathe([(.07, 0), (.10, .08), (.05, .22), (0, .34)], 'heat', (0, .22, .60), n=14); box((0, -.02, .1), (.12, .05, .3), 'gold', .01)
+def torch(): part('body'); tube((0, 0, 0), (0, .22, .5), .03, 'wood', 10); lathe([(.05, 0), (.10, .10), (.09, .16)], 'dark', (0, .22, .48), n=16); lathe([(.07, 0), (.10, .08), (.05, .22), (0, .34)], 'glow', (0, .22, .60), n=14); box((0, -.02, .1), (.12, .05, .3), 'gold', .01)
 @model
 def blade():
     """Hangs from the roof, 3.1 m above the floor; swings about its own z axis (forward)."""
     part('body', (0, 0, 0)); tube((0, 0, 0), (0, 0, -1.9), .045, 'dark', 12); cyl((0, 0, 0), .10, .34, 'steel', (pi / 2, 0, 0), n=20); v = []; n = 14
-    prism([(.62 * sin(a), -.62 * cos(a)) for a in [-1.25 + 2.5 * k / n for k in range(n + 1)]] + [(.30, .02), (-.30, .02)], .05, 'steel', (0, .025, -2.05), (pi / 2, 0, 0), .012); prism([(.64 * sin(a), -.64 * cos(a)) for a in [-1.2 + 2.4 * k / n for k in range(n + 1)]] + [(.56 * sin(a), -.56 * cos(a)) for a in [1.2 - 2.4 * k / n for k in range(n + 1)]], .02, 'rust', (0, .01, -2.05), (pi / 2, 0, 0), .004)
+    prism([(.62 * sin(a), -.62 * cos(a)) for a in [-1.25 + 2.5 * k / n for k in range(n + 1)]] + [(.30, .02), (-.30, .02)], .05, 'rust', (0, .025, -2.05), (pi / 2, 0, 0), .012); prism([(.64 * sin(a), -.64 * cos(a)) for a in [-1.2 + 2.4 * k / n for k in range(n + 1)]] + [(.56 * sin(a), -.56 * cos(a)) for a in [1.2 - 2.4 * k / n for k in range(n + 1)]], .02, 'steel', (0, .01, -2.05), (pi / 2, 0, 0), .004)
 @model
 def spikes():
     """One row across a passage 3.8 m wide."""
@@ -959,7 +959,7 @@ def spikes():
 @model
 def find_piece():
     """A torn piece of an old map, rolled at one side."""
-    part('body'); sheet(lambda u, v: ((u - .5) * .52 + .02 * sin(v * 23), (v - .5) * .42 + .02 * sin(u * 19), .10 + .05 * sin(u * 4) + .04 * v * v), 14, 10, ('canvas',), .008); cyl((-.27, 0, .13), .035, .42, 'canvas', (pi / 2, 0, 0), n=16); cyl((-.27, 0, .13), .02, .52, 'wood', (pi / 2, 0, 0), n=12); [box((-.12 + k * .06, -.10 + .045 * k, .125 + .008 * k), (.045, .016, .004), 'red', 0, (0, 0, .6)) for k in range(5)]; [box((.20, .13, .175), (.10, .02, .004), 'red', 0, (0, 0, s * pi / 4)) for s in (-1, 1)]; lathe([(.05, 0), (.03, .02), (0, .025)], 'relicglow', (-.27, -.27, .13), (pi / 2, 0, 0), 12)
+    part('body'); sheet(lambda u, v: ((u - .5) * .52 + .02 * sin(v * 23), (v - .5) * .42 + .02 * sin(u * 19), .10 + .05 * sin(u * 4) + .04 * v * v), 14, 10, ('paper',), .008); cyl((-.27, 0, .13), .035, .42, 'paper', (pi / 2, 0, 0), n=16); cyl((-.27, 0, .13), .02, .52, 'wood', (pi / 2, 0, 0), n=12); [box((-.12 + k * .06, -.10 + .045 * k, .125 + .008 * k), (.045, .016, .004), 'red', 0, (0, 0, .6)) for k in range(5)]; [box((.20, .13, .175), (.10, .02, .004), 'red', 0, (0, 0, s * pi / 4)) for s in (-1, 1)]; lathe([(.05, 0), (.03, .02), (0, .025)], 'relicglow', (-.27, -.27, .13), (pi / 2, 0, 0), 12)
 @model
 def find_gold():
     """The golden mask of the tomb."""
