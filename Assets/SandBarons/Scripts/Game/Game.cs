@@ -34,7 +34,7 @@ namespace SandBarons
         public void Play(int s, bool fresh, ITransport t)
         {
             slot = s; var w = new World(); bool ok = false; if (!fresh && HasSave(s)) { try { using var f = File.OpenRead(SavePath(s)); using var z = new DeflateStream(f, CompressionMode.Decompress); using var r = new BinaryReader(z); ok = w.Read(r); } catch (Exception e) { Debug.LogWarning("save: " + e.Message); try { File.Copy(SavePath(s), SavePath(s) + ".bad", true); } catch { } } }
-            if (!ok) { w = new World(); w.New(UnityEngine.Random.Range(1, 100000)); } net = t; myId = 1; Open(w);
+            if (!ok) { w = new World(); w.New(AutoTest.Running ? 3 : UnityEngine.Random.Range(1, 100000)); } net = t; myId = 1; Open(w);
         }
         /// <summary>For the self-test: back into a world that is already there.</summary>
         public void Resume(World w) { Show(w); playing = true; ctl.Spawn(myId); hud.Begin(); }
