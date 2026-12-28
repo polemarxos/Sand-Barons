@@ -64,7 +64,7 @@ namespace SandBarons
         }
         void Pops()
         {
-            float y = 158; foreach (var p in pops) { float t = Time.time - p.t, a = Mathf.Clamp01(t * 6) * Mathf.Clamp01((4.5f - t) * 2); float ww = Mathf.Min(520, Measure(p.s, 21) + 34); Box(new Rect(28, y, ww, 38), new Color(Ink.r, Ink.g, Ink.b, .8f * a)); var col = p.k == 2 ? Red : p.k == 1 ? Amber : Green; col.a = a; Txt(new Rect(45, y, ww - 30, 38), p.s, 21, col, true, TextAnchor.MiddleLeft); y += 44; }
+            float y = 258; foreach (var p in pops) { float t = Time.time - p.t, a = Mathf.Clamp01(t * 6) * Mathf.Clamp01((4.5f - t) * 2); float ww = Mathf.Min(900, Measure(p.s, 21) + 34); Box(new Rect(28, y, ww, 38), new Color(Ink.r, Ink.g, Ink.b, .8f * a)); var col = p.k == 2 ? Red : p.k == 1 ? Amber : Green; col.a = a; Txt(new Rect(45, y, ww - 30, 38), p.s, 21, col, true, TextAnchor.MiddleLeft); y += 44; }
         }
         void RankBox()
         {

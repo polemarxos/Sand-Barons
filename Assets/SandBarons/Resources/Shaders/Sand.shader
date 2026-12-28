@@ -39,6 +39,8 @@ Shader "SB/Sand"
         float4 sb_lands (float2 p) { float d = length(p); float2 q = p / max(d, 1) * 0.70711; return smoothstep(62, 92, d) * smoothstep(0.55, 0.86, float4(q.x + q.y, q.y - q.x, -q.x - q.y, q.x - q.y)) * _Lands; }
         // six-sided columns: xy = the middle of the cell, z = distance to the edge
         float3 sb_hex (float2 p) { float2 s = float2(1, 1.7320508), a = frac(p / s) * s - s * 0.5, b = frac((p - s * 0.5) / s) * s - s * 0.5, g = dot(a, a) < dot(b, b) ? a : b; float2 e = abs(g); return float3(p - g, 0.5 - max(dot(e, s * 0.5), e.x)); }
+        // straight cracks: how far to the border between the two nearest points
+        float sb_crack (float2 p) { float2 i = floor(p), f = p - i; float a = 9, b = 9; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float2 o = float2(x, y), h = float2(sb_hash(i + o + 2.3), sb_hash(i + o + 7.9)); float d = length(o + h - f); if (d < a) { b = a; a = d; } else b = min(b, d); } return b - a; }
         // a round mosaic in the paving of the old city
         void sb_mosaic (float2 p, inout float3 col, inout half2 n)
         {
@@ -77,7 +79,7 @@ Shader "SB/Sand"
                 if (city > 0.5) { fd *= 0.92; sb_mosaic(p, fd, fm.xy); }
                 if (lava > 0.5) { float3 hx = sb_hex(p * 0.92 + (sb_noise(p * 0.6) - 0.5) * 0.35); float hh = sb_hash(hx.xy + 4), big = smoothstep(0.35, 0.55, sb_noise(p / 8 + 6)); fd = fd * 1.6 + 0.010; fd *= lerp(1, (0.65 + 0.7 * hh) * lerp(0.22, 1, smoothstep(0.015, 0.075, hx.z)), big); fm.xy += (float2(hh, sb_hash(hx.xy + 9)) - 0.5) * 0.35 * big; }
                 fl = lerp(fl, fd, any); fn = lerp(fn, fm * float3(1.25, 1.25, 1), any);
-                if (glas > 0.01) { float2 g2 = p * 0.33; float wv = sb_noise(g2) - 0.5, cr = abs(sb_noise(p * 0.55 + 3) - 0.5), cr2 = abs(sb_noise(p * 1.7 + 11) - 0.5); float bub = sb_noise(p * 5.5); float3 gc = lerp(float3(0.030, 0.075, 0.060), float3(0.115, 0.165, 0.105), saturate(0.5 + wv + (bub - 0.5) * 0.35)); gc = lerp(gc, float3(0.30, 0.38, 0.32), (1 - smoothstep(0.002, 0.012, cr)) * 0.6 + (1 - smoothstep(0.002, 0.014, cr2)) * 0.25); fl = lerp(fl, gc, glas); fn = lerp(fn, float3((sb_noise(g2 * 3 + 30) - 0.5) * 0.10, (sb_noise(g2 * 3 + 60) - 0.5) * 0.10, 1), glas); gloss = glas * k * smoothstep(0.55, 0.95, bare); }
+                if (glas > 0.01) { float2 g2 = p * 0.33; float wv = sb_noise(g2) - 0.5, bub = sb_noise(p * 5.5), c1 = sb_crack(p * 0.21), c2 = sb_crack(p * 0.62 + 40), fr = smoothstep(0.35, 0.7, sb_noise(p * 0.13 + 9)); float3 gc = lerp(float3(0.006, 0.026, 0.021), float3(0.040, 0.082, 0.052), saturate(0.5 + wv * 1.3 + (bub - 0.5) * 0.25)); gc = lerp(gc, float3(0.20, 0.30, 0.25), (1 - smoothstep(0.0, 0.016, c1)) * 0.55 + (1 - smoothstep(0.0, 0.022, c2)) * 0.30 * fr); fl = lerp(fl, gc, glas); fn = lerp(fn, float3((sb_noise(g2 * 2 + 30) - 0.5) * 0.16, (sb_noise(g2 * 2 + 60) - 0.5) * 0.16, 1), glas); gloss = glas * k * smoothstep(0.55, 0.95, bare); }
             }
             col = lerp(col, fl, k); n = lerp(n, fn, k);
             // grass where water has reached bare rock
