@@ -66,7 +66,7 @@ namespace SandBarons
             look = null; lookFind = -1; lookCar = lookWorm = 0; canDig = false; if (tool) tool.gameObject.SetActive(false); Cancel(); if (control) { yaw += Input.GetAxisRaw("Mouse X") * Sens; pitch = Mathf.Clamp(pitch - Input.GetAxisRaw("Mouse Y") * Sens, -25, 70); } float back, up; Vector3 at; vel = Vector3.zero; vy = 0;
             if (me.veh < 0)
             {
-                var t = W.tracks.Find(q => q.id == -me.veh); var tr = G.views.TrainAt(-me.veh); if (t == null || !tr) { me.veh = 0; return; } if (!camSet) { yaw = tr.eulerAngles.y + (t.dir < 0 ? 180 : 0); pitch = 12; } at = tr.position + tr.forward * -3f; back = 9.5f; up = 2.9f; pos = tr.position + tr.forward * -3f + Vector3.up; if (control && Input.GetKeyDown(KeyCode.H)) G.sfx.Play("horn", .8f); if (control && Input.GetKeyDown(KeyCode.E)) OffTrain();
+                var t = W.tracks.Find(q => q.id == -me.veh); var tr = G.views.TrainAt(-me.veh); if (t == null || !tr) { me.veh = 0; return; } if (!camSet) { yaw = tr.eulerAngles.y + (t.dir < 0 ? 180 : 0); pitch = 24; } at = tr.position + tr.forward * -3f; back = 9.5f; up = 2.9f; pos = tr.position + tr.forward * -3f + Vector3.up; if (control && Input.GetKeyDown(KeyCode.H)) G.sfx.Play("horn", .8f); if (control && Input.GetKeyDown(KeyCode.E)) OffTrain();
             }
             else if (me.veh != 0)
             {
