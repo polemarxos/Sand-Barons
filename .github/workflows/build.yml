@@ -69,13 +69,13 @@ jobs:
           body: |
             **This is an alpha.** Expect bugs, and numbers may still change. Everyone in a co-op game needs the same version. Beta saves open, but keep the old small desert.
 
-            New: water pumps that turn bare rock into an oasis, date gardens, flying robots that repair, carry and dig, harpoon towers and glass cannons, and the mother of the worms to fight. Licences, prices and the ending are balanced anew: the desert can now really be finished.
+            New: everything is solid now, for you and for the vehicles. The buggy and the bulldozer have weight: springs, drifting, jumps, knocks, tracks in the sand, and a view from the seat (V). Sand runs down by itself wherever something takes it away: a digger stands still and opens a crater, the dune flows to it like an hourglass, and at the end its arm reaches further out.
 
             Unzip and run SandBarons.exe. Steam has to be running for invites. Later versions install themselves from the main menu.
 
             **Αυτή είναι alpha.** Περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Στο co-op χρειάζεστε όλοι την ίδια έκδοση. Τα παιχνίδια της beta ανοίγουν, αλλά κρατούν την παλιά έρημο.
 
-            Νέα: αντλίες νερού που κάνουν τον γυμνό βράχο όαση, φοινικόκηποι, ιπτάμενα ρομπότ που επισκευάζουν, κουβαλάνε και σκάβουν, πύργοι με καμάκι και κανόνια γυαλιού, και μάχη με τη μάνα των σκουληκιών. Νέα ισορροπία σε άδειες, τιμές και τέλος: η έρημος πια τελειώνει στ' αλήθεια.
+            Νέα: όλα είναι πια στέρεα, για εσένα και για τα οχήματα. Το buggy και η μπουλντόζα έχουν βάρος: αναρτήσεις, γλιστρήματα, άλματα, χτυπήματα, ίχνη στην άμμο και κάμερα από τη θέση του οδηγού (V). Η άμμος κατεβαίνει μόνη της όπου κάτι τη μαζεύει: ο εσκαφέας μένει ακίνητος και ανοίγει κρατήρα, ο αμμόλοφος κυλάει προς τα εκεί σαν κλεψύδρα, και στο τέλος ο βραχίονάς του φτάνει πιο μακριά.
 
             Αποσυμπίεσε και τρέξε το SandBarons.exe. Για προσκλήσεις πρέπει να είναι ανοιχτό το Steam. Οι επόμενες εκδόσεις εγκαθίστανται μόνες τους από το αρχικό μενού.
           files: SandBarons-Windows.zip
