@@ -57,7 +57,7 @@ static class T
         w = W(); var r = new Random(3); p = new Player { id = 1 }; w.players[1] = p; var sw = Stopwatch.StartNew(); int built = 0; var why = new int[8];
         for (int i = 0; i < 24000; i++) { if (i % 6 == 0) { var k = (BKind)r.Next((int)BKind.Count); if (r.Next(3) > 0) k = BKind.Belt; if (w.list.Count < 600 && w.Build(k, r.Next(-40, 40), r.Next(-40, 40), r.Next(4)) == 0) built++; } if (r.Next(60) == 0 && w.list.Count > 9) w.Remove(w.list[r.Next(w.list.Count)].id); if (i % 20 == 0) foreach (var b in w.list) if (b.kind == BKind.Hopper || b.kind == BKind.Silo) for (int k = 1; k < Rules.Items; k++) if (w.Room(b, (Item)k) > 5) b.stock[k] += 3; p.x = r.Next(-60, 60); p.z = r.Next(-60, 60); w.DigBy(p, p.x + 1, p.z); w.Tick(0.05f); w.ev.Clear(); }
         Ok(w.f.h.All(h => !float.IsNaN(h)) && w.f.h.Zip(w.f.rock, (a, b) => a - b).Min() > -0.002f, "no broken heights, no sand below the rock"); Ok(w.worms.All(o => !float.IsNaN(o.x) && Math.Abs(o.x) < 200), $"20 min of random play: {built} built ({string.Join(",", why)}), {w.worms.Count} worms, {sw.ElapsedMilliseconds / 24000f:0.00} ms a tick, home cleared {w.f.Cleared(42) * 100:0.0}%");
-        New7.All(Ok); Joins.All(Ok); New3.All(Ok); New5.All(Ok); New6.All(Ok);
+        New7.All(Ok); New8.All(Ok); Joins.All(Ok); New3.All(Ok); New5.All(Ok); New6.All(Ok);
         Console.WriteLine(bad == 0 ? "ALL GOOD" : bad + " FAILED"); return bad;
     }
 }

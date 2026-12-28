@@ -2,15 +2,15 @@ using System; using System.Collections.Generic;
 namespace SandBarons
 {
     /// <summary>Rooms and tunnels under the rock, the same on every PC. They lie 60 m below the desert, right under their mouth. Local coordinates: metres from the mouth.</summary>
-    public class Cave
+    public partial class Cave
     {
-        public const int N = 121; public const float Cell = .5f, Half = (N - 1) * Cell / 2, Depth = -60; public int id; public float x, z, y, yaw; public readonly float[] sd = new float[N * N], floor = new float[N * N], roof = new float[N * N];
+        public const int N = 121; public const float Cell = .5f, Half = (N - 1) * Cell / 2, Depth = -60; public int id; public float x, z, y, yaw, ox; public readonly float[] sd = new float[N * N], floor = new float[N * N], roof = new float[N * N];
         public struct Room { public float x, z, r; } public readonly List<Room> rooms = new List<Room>();
         /// <summary>Where the ladder stands.</summary>
-        public float SX => x + rooms[0].x; public float SZ => z + rooms[0].z;
+        public float SX => ox + rooms[0].x; public float SZ => z + rooms[0].z;
         public Cave(int id, float x, float z, float y, int seed)
         {
-            this.id = id; this.x = x; this.z = z; this.y = y; var r = new Random(seed * 53 + id * 977 + 11); yaw = (float)r.NextDouble() * 360; double a0 = r.NextDouble() * 6.283; float px = 0, pz = 0; rooms.Add(new Room { x = 0, z = 0, r = 3.6f }); int want = id == 0 ? 5 : 7;
+            this.id = id; this.x = ox = x; this.z = z; this.y = y; var r = new Random(seed * 53 + id * 977 + 11); yaw = (float)r.NextDouble() * 360; double a0 = r.NextDouble() * 6.283; float px = 0, pz = 0; rooms.Add(new Room { x = 0, z = 0, r = 3.6f }); int want = id == 0 ? 5 : 7;
             for (int k = 0; k < 400 && rooms.Count < want; k++)
             {
                 var from = rooms[rooms.Count > 2 && r.Next(3) == 0 ? r.Next(rooms.Count) : rooms.Count - 1]; double a = a0 + (r.NextDouble() - .5) * 3.4; float d = 11 + (float)r.NextDouble() * 6, rr = 3.6f + (float)r.NextDouble() * 2.6f; px = from.x + (float)Math.Cos(a) * d; pz = from.z + (float)Math.Sin(a) * d; if (Math.Abs(px) > Half - rr - 3 || Math.Abs(pz) > Half - rr - 3) { a0 += 1.1; continue; }
@@ -26,10 +26,10 @@ namespace SandBarons
         readonly List<(float, float, float, float)> links = new List<(float, float, float, float)>();
         static float D(float x, float z, float a, float b) => (float)Math.Sqrt((x - a) * (x - a) + (z - b) * (z - b));
         static float Seg((float, float, float, float) l, float x, float z) { float dx = l.Item3 - l.Item1, dz = l.Item4 - l.Item2, t = Math.Max(0, Math.Min(1, ((x - l.Item1) * dx + (z - l.Item2) * dz) / (dx * dx + dz * dz))); return D(x, z, l.Item1 + dx * t, l.Item2 + dz * t); }
-        float S(float[] a, float wx, float wz) { float fx = Math.Max(0, Math.Min(N - 1.001f, (wx - x + Half) / Cell)), fz = Math.Max(0, Math.Min(N - 1.001f, (wz - z + Half) / Cell)); int i = (int)fx, j = (int)fz, k = j * N + i; fx -= i; fz -= j; return (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fz) + (a[k + N] * (1 - fx) + a[k + N + 1] * fx) * fz; }
+        float S(float[] a, float wx, float wz) { float fx = Math.Max(0, Math.Min(N - 1.001f, (wx - ox + Half) / Cell)), fz = Math.Max(0, Math.Min(N - 1.001f, (wz - z + Half) / Cell)); int i = (int)fx, j = (int)fz, k = j * N + i; fx -= i; fz -= j; return (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fz) + (a[k + N] * (1 - fx) + a[k + N + 1] * fx) * fz; }
         public float Floor(float wx, float wz) => S(floor, wx, wz); public float Roof(float wx, float wz) => S(roof, wx, wz); public float Wall(float wx, float wz) => S(sd, wx, wz);
         public bool Free(float wx, float wz) => Wall(wx, wz) > .55f && Roof(wx, wz) - Floor(wx, wz) > 1.8f;
-        public bool In(float wx, float wz) => Math.Abs(wx - x) < Half && Math.Abs(wz - z) < Half;
+        public bool In(float wx, float wz) => Math.Abs(wx - ox) < Half && Math.Abs(wz - z) < Half;
     }
 
     public partial class World
@@ -56,12 +56,12 @@ namespace SandBarons
             }
         }
         /// <summary>The mouth has a rim of 0.9 m: the sand has to be lower than that.</summary>
-        public bool Open(Cave c) => f.Height(c.x, c.z) < c.y + .95f;
+        public bool Open(Cave c) => Known(c) && f.Height(c.x, c.z) < c.y + .95f;
         /// <summary>Once the rim is free, what lies in the hole falls down it, so the way in stays open.</summary>
         void Drain(Cave c) { if (Open(c) && f.Height(c.x, c.z) > c.y + .05f) f.Dig(c.x, c.z, 1.7f, .6f, Locked); }
         /// <summary>Too slow with an egg: the mother takes it back to the nest.</summary>
-        public void LoseEgg(int find) { if (find < 0 || find >= finds.Count || eggs < 1 || finds[find].kind != FindKind.Egg || !finds[find].taken) return; eggs--; finds[find].taken = false; E(EvKind.LostEgg, finds[find].x, finds[find].y, finds[find].z, find); }
-        public Cave CaveAt(float x, float z) { Cave r = null; float d = 1e9f; foreach (var c in caves) { float q = Math.Max(Math.Abs(c.x - x), Math.Abs(c.z - z)); if (q < d) { d = q; r = c; } } return r; }
+        public void LoseEgg(int find) { if (find < 0 || find >= finds.Count || eggs < 1 && finds[find].kind == FindKind.Egg || finds[find].kind != FindKind.Egg && finds[find].kind != FindKind.Gold || !finds[find].taken) return; if (finds[find].kind == FindKind.Gold) { golds--; money = Math.Max(0, money - (long)(finds[find].value * Deal)); } else eggs--; finds[find].taken = false; E(EvKind.LostEgg, finds[find].x, finds[find].y, finds[find].z, find); }
+        public Cave CaveAt(float x, float z) { Cave r = null; float d = 1e9f; foreach (var c in caves) { float q = Math.Max(Math.Abs(c.ox - x), Math.Abs(c.z - z)); if (q < d) { d = q; r = c; } } return r; }
         /// <summary>An egg in a free dock becomes a small worm of your own.</summary>
         public bool Hatch(int dock)
         {

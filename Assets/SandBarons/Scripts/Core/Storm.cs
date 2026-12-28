@@ -22,7 +22,7 @@ namespace SandBarons
         public bool Clean(int id) { if (!byId.TryGetValue(id, out var b) || b.silt < .02f) return false; b.silt = 0; b.sent = -1; E(EvKind.Cleaned, b.CX, b.y, b.CZ, id); return true; }
         float dustT; void SettleDust(float dt)
         {
-            dustT += dt; if (dustT < 1) return; dustT = 0; Blowers(); bool blow = storm > 0 && Gale > 0; float add = .0095f * Gale / (1 + .45f * up[(int)Up.Seal]);
+            dustT += dt; if (dustT < 1) return; dustT = 0; Blowers(); bool blow = storm > 0 && Gale > 0; Bury(); float add = .0095f * Force / (1 + .45f * up[(int)Up.Seal]);
             foreach (var b in list) { if (!Fills(b.kind)) continue; if (b.silt > 0 && Blown(b.CX, b.CZ)) b.silt = Math.Max(0, b.silt - .06f); else if (blow && b.silt < 1 && !Shelter(b.CX, b.CZ)) b.silt = Math.Min(1, b.silt + add); }
             if (time > 60 && ending == 0 && landLeftReady) for (int k = 0; k < 5; k++) if ((done >> k & 1) == 0 && f.LandPart(k) < Rules.LandDone) { done |= (byte)(1 << k); long v = Rules.LandPay[k]; money += v; Earn(v); E(EvKind.Land, 0, 0, 0, k, (int)v); }
             landLeftReady = true;
@@ -35,10 +35,10 @@ namespace SandBarons
             if (ending > 0) { if (storm > 0) { storm = 0; E(EvKind.StormEnd); } return; }
             if (storm > 0)
             {
-                storm -= dt; if (storm <= 0) { storm = 0; stormIn = 560 + (float)rng.NextDouble() * 420; E(EvKind.StormEnd); return; }
-                Blowers(); for (int k = 0; k < 9; k++) Gust(); return;
+                storm -= dt; if (storm <= 0) { storm = 0; stormIn = (560 + (float)rng.NextDouble() * 420) / (1 + .15f * tier); E(EvKind.StormEnd, 0, 0, 0, 0, giant ? 1 : 0); if (giant) Uncover(); giant = false; return; }
+                Blowers(); for (int k = 0; k < (giant ? 20 : 9); k++) Gust(); return;
             }
-            float b = stormIn; stormIn -= dt; if (b > 25 && stormIn <= 25) E(EvKind.StormWarn); if (stormIn <= 0) { storm = Rules.StormTime; E(EvKind.StormStart); }
+            float b = stormIn, wa = WarnTime; stormIn -= dt; if (b > wa && stormIn <= wa) E(EvKind.StormWarn, 0, 0, 0, 0, GiantNext ? 1 : 0); if (stormIn <= 0) { giant = GiantNext; stormNo++; storm = giant ? 100 : Rules.StormTime; E(EvKind.StormStart, 0, 0, 0, 0, giant ? 1 : 0); }
         }
         /// <summary>One gust: takes sand off a dune and drops it further on, best of all on cleared ground or at the first thing that stops it. It never makes any.</summary>
         void Gust()
@@ -49,7 +49,7 @@ namespace SandBarons
                 float X = x + Rules.WindX * d, Z = z + Rules.WindZ * d; if (Math.Abs(X) > 156 || Math.Abs(Z) > 156) return;   // nothing leaves the desert
                 if (WallAt(X, Z)) { stop = true; break; } if (TreeAt(X, Z) || Green(X, Z) > .3f) { stop = true; break; } if (Blown(X, Z)) { far += 1; if (far > 90) return; tx = X; tz = Z; continue; } tx = X; tz = Z; if (d > 8 && f.Height(X, Z) - f.Rock(X, Z) < .25f && rng.Next(5) == 0) break;
             }
-            if (stop) { tx -= Rules.WindX * 1.2f; tz -= Rules.WindZ * 1.2f; } if (Blown(tx, tz)) return; float v = f.Dig(x, z, 1.8f, .9f * Gale, Locked); if (v > 0) f.Spread(tx, tz, stop ? 1.3f : 2f, v, f.Got);
+            if (stop) { tx -= Rules.WindX * 1.2f; tz -= Rules.WindZ * 1.2f; } if (Blown(tx, tz)) return; float v = f.Dig(x, z, 1.8f, .9f * Force, Locked); if (v > 0) f.Spread(tx, tz, stop ? 1.3f : 2f, v, f.Got);
         }
         public void ForceStorm() { stormIn = .01f; }
     }
