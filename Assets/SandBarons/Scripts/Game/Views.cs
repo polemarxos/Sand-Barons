@@ -33,7 +33,7 @@ namespace SandBarons
         {
             End(); w = world; if (!dust) dust = gameObject.AddComponent<Dust>(); if (im == null) { im = new[] { null, Lump(.25f, .13f, 1), Pane(), Model.MeshOf("find_crystal", "crystal"), Lump(.2f, .12f, 7), Turn(.19f, .02f, .2f, .035f, .19f, .06f, 0, .065f), Turn(.13f, .01f, .15f, .02f, .15f, .05f, .10f, .055f, .09f, .09f, 0, .092f), Turn(.17f, .02f, .17f, .20f, .13f, .24f, 0, .25f), Model.MeshOf("dates", "date") }; mm = new[] { null, Mats.Get("sand"), Mats.Get("glassitem"), Mats.Get("crystal"), Mats.Get("spice"), Mats.Get("mirror"), Mats.Get("dark"), Mats.Get("white"), Mats.Get("date") }; foreach (var m in mm) if (m) m.enableInstancing = true; }
             finds = new Model[w.finds.Count]; for (int i = 0; i < finds.Length; i++) if (!w.finds[i].taken) MakeFind(i); foreach (var c in w.caves) { var m = Model.Make("cavemouth", transform); m.transform.position = new Vector3(c.x, c.y, c.z); m.transform.rotation = Quaternion.Euler(0, c.yaw, 0); m.name = "city"; scenery.Add(m.gameObject); }
-            var l = Model.Make("lander", transform); l.transform.position = new Vector3(8.5f, w.f.Height(8.5f, 15) - .12f, 15); l.transform.rotation = Quaternion.Euler(3, 205, -4); scenery.Add(l.gameObject);
+            Tent();
             var r = new System.Random(w.f.Seed + 3); Lands(new System.Random(w.f.Seed + 11)); for (int i = 0; i < 9; i++) { float a = i * .7f + (float)r.NextDouble() * .4f, d = 46 + 88 * (float)r.NextDouble(), x = Mathf.Cos(a) * d, z = Mathf.Sin(a) * d; var m = Model.Make(i % 3 == 0 ? "ruin_hull" : "ruin_arch", transform); m.transform.position = new Vector3(x, w.f.Rock(x, z) + (i % 3 == 0 ? .5f : .2f), z); m.transform.rotation = Quaternion.Euler(i * 3 % 7 - 3, i * 97, i * 5 % 9 - 4); scenery.Add(m.gameObject); }
         }
         void MakeFind(int i)
@@ -56,7 +56,7 @@ namespace SandBarons
             for (int i = 1; i < Rules.Items; i++) inst[i].Clear(); Cars(dt, me); Trains(dt); Lamps(cam, dt); Cavern(cam, dt); Robots(dt); Bolts(dt); Oasis(cam, dt); DrumTick(dt); bool fresh = seenLayout != w.layout; seenLayout = w.layout; beltTurn = (beltTurn + 1) & 7;
             foreach (var v in b.Values)
             {
-                if (w.byId.TryGetValue(v.b.id, out var cur)) v.b = cur; var o = v.b; if (o.kind == BKind.Belt) { if (fresh || (o.id & 7) == beltTurn) PoseBelt(v); Belt(v, cam); continue; } if (s) Pose(w, o, v.m.transform);
+                if (w.byId.TryGetValue(v.b.id, out var cur)) v.b = cur; var o = v.b; if (o.kind == BKind.Belt) { if (fresh || (o.id & 7) == beltTurn) PoseBelt(v); Belt(v, cam); continue; } if (o.kind == BKind.Digger) Crawl(v, dt); else if (s) Pose(w, o, v.m.transform);
                 v.pow = Mathf.MoveTowards(v.pow, o.on ? Mathf.Clamp01(w.PowerRatio) : 0, dt * 1.5f); v.spin += dt * v.pow; More(v, dt); if (!o.broken) Animate(v, dt);
             }
             for (int i = 1; i < Rules.Items; i++) for (int k = 0; k < inst[i].Count; k += 1023) { int n = Mathf.Min(1023, inst[i].Count - k); inst[i].CopyTo(k, buf, 0, n); Graphics.DrawMeshInstanced(im[i], 0, mm[i], buf, n, null, ShadowCastingMode.On, true); }
@@ -64,7 +64,7 @@ namespace SandBarons
             if (s && finds != null) Sink(); for (int i = 1; i < 5; i += 3) mm[i].SetColor("_Emit", new Color(mm[i].color.r, mm[i].color.g, mm[i].color.b, .16f * (1 - Env.DayK))); if (s && finds != null) for (int i = 0; i < finds.Length; i++) { var q = w.finds[i]; if (!finds[i]) { if (q.kind == FindKind.Egg && !q.taken) MakeFind(i); continue; } if (q.taken) { Destroy(finds[i].gameObject); finds[i] = null; } else finds[i].gameObject.SetActive(World.Below(q.y) ? cave != null && cave.In(q.x, q.z) : w.f.Height(q.x, q.z) < q.y + .7f); }
             foreach (var o in w.worms) if (!worms.ContainsKey(o.id)) worms[o.id] = new WormView(transform, o, dust); gone.Clear(); foreach (var k in worms.Keys) if (!w.worms.Exists(o => o.id == k)) gone.Add(k); foreach (int k in gone) { worms[k].Kill(); worms.Remove(k); } foreach (var o in w.worms) worms[o.id].Tick(o, dt, w.f);
             foreach (var p in w.players.Values) if ((p.id != me || p.ride != 0 || p.veh < 0) && !av.ContainsKey(p.id)) { var a = new GameObject("player " + p.name).AddComponent<Avatar>(); a.transform.SetParent(transform, false); a.Init(p); av[p.id] = a; } gone.Clear(); foreach (var k in av.Keys) if (!w.players.ContainsKey(k) || k == me && w.players[k].ride == 0 && w.players[k].veh >= 0) gone.Add(k); foreach (int k in gone) { Destroy(av[k].gameObject); av.Remove(k); } foreach (var a in av.Values) { a.p = w.players[a.p.id]; a.seat = a.p.ride != 0 && worms.TryGetValue(a.p.ride, out var wv) ? wv.Seat : a.p.veh < 0 ? TrainSeat(a.p) : null; a.Tick(dt); }
-            dust.Wind(cam, w.f); DrawLinks(); Slides(cam, dt); Trails(dt); foreach (var a in av.Values) a.gameObject.SetActive(a.p.veh <= 0);
+            dust.Wind(cam, w.f); DrawLinks(); TentTick(); Slides(cam, dt); Trails(dt); foreach (var a in av.Values) a.gameObject.SetActive(a.p.veh <= 0);
         }
         static readonly Vector3 Boom = new Vector3(0, -.43f, 2.2f).normalized;
         /// <summary>The wheel is where the sand is taken: the arm comes down to it and slides out when it has to reach further.</summary>
@@ -75,6 +75,8 @@ namespace SandBarons
             for (int i = 1; i < 4; i++) m.P("st" + i).localPosition = Boom * (v.shot * i / 3); wh.localPosition = v.rest + Boom * v.shot; float len = v.rest.magnitude + v.shot; var p = wh.position; float ground = w.f.Height(p.x, p.z) + .42f, down = Mathf.Asin(Mathf.Clamp((arm.position.y - ground) / len, -.5f, .8f)) * Mathf.Rad2Deg - 11; if (!o.on) down = -6; v.fly = Mathf.Lerp(v.fly, down, 1 - Mathf.Exp(-dt * 2.5f)); arm.localRotation = Quaternion.Euler(v.fly, 0, 0);
             wh.Rotate(dt * 200 * v.pow, 0, 0, Space.Self); if (v.pow < .3f || (p - Game.I.cam.transform.position).sqrMagnitude > 2500) return; if (Random.value < dt * 5) dust.Puff(p + Vector3.down * .3f, .5f, 1, .3f); if (Random.value < dt * 22) dust.Grains(p + t.forward * .5f + Vector3.up * .15f, 8, 1.1f, Vector3.up * .6f - t.forward, .18f);
         }
+        /// <summary>A digger that moves on rolls there, it does not jump.</summary>
+        void Crawl(BView v, float dt) { var o = v.b; var t = v.m.transform; var to = new Vector3(o.CX, o.y, o.CZ); var was = t.position; if ((to - was).sqrMagnitude > 9) { t.position = to; return; } t.position = Vector3.MoveTowards(was, to, dt * 1.1f); if (o.cargo > 0 && v.pow > .3f && Random.value < dt * 14) dust.Puff(was + t.right * (Random.value < .5f ? 1.1f : -1.1f) + Vector3.up * .15f, .7f, 1, .4f); }
         void Animate(BView v, float dt)
         {
             var o = v.b; var m = v.m;

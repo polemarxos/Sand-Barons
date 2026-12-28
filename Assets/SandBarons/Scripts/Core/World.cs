@@ -36,7 +36,7 @@ namespace SandBarons
     /// <summary>Old buildings under the sand: solid once dug out.</summary>
     public struct Prop { public int kind; public float x, z, y, h, r, yaw; }
 
-    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill, Turned, Linked, Arrived, Departed, Hatched, LostEgg, Shot, MotherComes, MotherGone, MotherCalls, MotherBeaten }
+    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill, Turned, Linked, Arrived, Departed, Hatched, LostEgg, Shot, MotherComes, MotherGone, MotherCalls, MotherBeaten, Moved }
     public struct Ev { public EvKind k; public int a, b; public float x, y, z; }
 
     /// <summary>All the rules. Runs only on the host; the other players get its state over the network. No Unity in here.</summary>
@@ -65,9 +65,14 @@ namespace SandBarons
 
         public void New(int seed)
         {
-            f.Generate(seed); f.Count(true); MakeFinds(seed); MakeProps(); MakeCaves(); stormIn = 480; wildIn = 600;
+            f.Generate(seed); f.Count(true); MakeFinds(seed); MakeProps(); MakeCaves(); stormIn = 480; wildIn = 600; LevelTent();
             Put(BKind.TradePad, -2, 6, 0);
         }
+
+        /// <summary>The big tent where everybody starts: nothing can be built on it.</summary>
+        public const float TentX = 9f, TentZ = 16f, TentYaw = 209, TentR = 4.3f;
+        void LevelTent() { float sum = 0; int n = 0; for (int pass = 0; pass < 2; pass++) for (int i = 0; i < f.h.Length; i++) { float d = Dist(i % Field.N * Field.Size - Field.Half, i / Field.N * Field.Size - Field.Half, TentX, TentZ); if (d > 7.5f) continue; if (pass == 0) { if (d < 5) { sum += f.h[i]; n++; } } else { float k = Math.Min(1, (7.5f - d) / 2.5f); f.Set(i, Math.Max(f.rock[i], f.h[i] + (sum / n - f.h[i]) * k)); } } }
+        public static bool Tent = true; bool OnTent(float x, float z, int w, int l) { if (!Tent) return false; double a = TentYaw * Math.PI / 180; float s = (float)Math.Sin(a), c = (float)Math.Cos(a); for (float i = 0; i <= w; i += .5f) for (float j = 0; j <= l; j += .5f) { float dx = x + i - TentX, dz = z + j - TentZ; if (Math.Abs(dx * c - dz * s) < 3.7f && Math.Abs(dx * s + dz * c) < 3.2f) return true; } return false; }
 
         void MakeFinds(int seed)
         {
@@ -109,7 +114,7 @@ namespace SandBarons
             var d = Rules.Def(k); int w = (rot & 1) == 0 ? d.w : d.d, l = (rot & 1) == 0 ? d.d : d.w;
             if (LicenceLevel < d.licence) return 1; if (k == BKind.Belt && At(x, z) is Building o && o.kind == BKind.Belt) return 0;   // turns the one that is there
             if (pay && money < d.cost) return 2;
-            for (int i = 0; i < w; i++) for (int j = 0; j < l; j++) { var o3 = At(x + i, z + j); if (o3 != null && !(Split(k) && o3.kind == BKind.Belt)) return 3; if (UnderRail(x + i, z + j)) return 11; } foreach (var c in caves) if (Dist(c.x, c.z, x + w * .5f, z + l * .5f) < 2.4f + (w + l) * .25f) return 3;
+            for (int i = 0; i < w; i++) for (int j = 0; j < l; j++) { var o3 = At(x + i, z + j); if (o3 != null && !(Split(k) && o3.kind == BKind.Belt)) return 3; if (UnderRail(x + i, z + j)) return 11; } if (OnTent(x, z, w, l)) return 3; foreach (var c in caves) if (Dist(c.x, c.z, x + w * .5f, z + l * .5f) < 2.4f + (w + l) * .25f) return 3;
             foreach (var q in props) if (Dist(q.x, q.z, x + w * .5f, z + l * .5f) < q.r + (w + l) * .25f && q.y + q.h > f.Height(q.x, q.z) - .5f) return 3;
             if (!InReach(x + w * .5f, z + l * .5f) || Math.Abs(x) > 154 || Math.Abs(z) > 154) return 4;
             if (k == BKind.Well && Cover(x, z, w, l) > .4f) return 13; if (k == BKind.Garden && !Watered(x + w * .5f, z + l * .5f)) return 14;
@@ -281,6 +286,29 @@ namespace SandBarons
             Wild(dt); for (int i = worms.Count - 1; i >= 0; i--) RunWorm(worms[i], dt);
         }
 
+        /// <summary>All is dry round the digger: how many metres it has to drive, away from its belt, to stand at sand again. 0: there is none that way, or something is in the way.</summary>
+        int Ahead(Building b)
+        {
+            int dx = -DX(b.rot), dz = -DZ(b.rot); for (int n = 1; n <= 60; n++)
+            {
+                if (!Way(b, dx * n, dz * n)) return 0; float sum = 0; for (int k = -1; k <= 1; k++) { float x = b.CX + dx * (n + 3.6f) - dz * k, z = b.CZ + dz * (n + 3.6f) + dx * k; if (Math.Abs(x) < 158 && Math.Abs(z) < 158 && !Locked(Field.CellX(x), Field.CellX(z))) sum += f.Height(x, z) - f.Rock(x, z); } if (sum / 3 > .5f) return n;
+            }
+            return 0;
+        }
+        bool Way(Building b, int dx, int dz)
+        {
+            int x = b.x + dx, z = b.z + dz; float cx = b.CX + dx, cz = b.CZ + dz, lo = 99, hi = -99; if (Math.Abs(cx) > 151 || Math.Abs(cz) > 151 || !InReach(cx, cz) || OnTent(x, z, b.W, b.D)) return false;
+            for (int i = 0; i < b.W; i++) for (int j = 0; j < b.D; j++) { var o = At(x + i, z + j); if (o != null && o != b || UnderRail(x + i, z + j)) return false; float h = f.Height(x + i + .5f, z + j + .5f); lo = Math.Min(lo, h); hi = Math.Max(hi, h); }
+            if (hi - lo > 2.2f) return false; foreach (var c in caves) if (Dist(c.x, c.z, cx, cz) < 3.9f) return false; foreach (var q in props) if (Dist(q.x, q.z, cx, cz) < q.r + 1.5f && q.y + q.h > f.Height(q.x, q.z) - .5f) return false; return true;
+        }
+        /// <summary>One metre on its tracks. The belt grows behind it, so the line stays whole.</summary>
+        bool Step(Building b)
+        {
+            int dx = -DX(b.rot), dz = -DZ(b.rot); if (!Way(b, dx, dz)) return false; OutCell(b, out int ox, out int oz); bool line = At(ox, oz) != null; Drop(b); b.x += dx; b.z += dz; Add(b); Settle(b); b.sent = -1; E(EvKind.Moved, b.CX, b.y, b.CZ, b.id);
+            if (line && At(ox + dx, oz + dz) == null) { var n = Put(BKind.Belt, ox + dx, oz + dz, b.rot); E(EvKind.Built, n.CX, n.y, n.CZ, n.id, (int)BKind.Belt); } return true;
+        }
+        /// <summary>For the others: the host says it stands somewhere else now.</summary>
+        public void Shift(Building b, int x, int z) { if (b.x == x && b.z == z) return; Drop(b); b.x = x; b.z = z; Add(b); }
         /// <summary>Where the bucket wheel digs: it stays at one spot, close by, and the dune runs down to it. When nothing comes any more it turns, and only when all is dry round it the arm reaches further out. turn = the way it points, fed = its reach in decimetres.</summary>
         bool Spot(Building b, out float x, out float z)
         {
@@ -310,11 +338,11 @@ namespace SandBarons
                     { float bx = 0, bz = 0, best = b.y - .05f; for (int k = 0; k < 7; k++) { double a = rng.NextDouble() * 6.283, d = 2.1 + rng.NextDouble() * 1.0; float x = b.CX + (float)(Math.Cos(a) * d), z = b.CZ + (float)(Math.Sin(a) * d), v = f.Height(x, z); if (v > best && v - f.Rock(x, z) > .02f && !Locked(Field.CellX(x), Field.CellX(z))) { best = v; bx = x; bz = z; } } if (bx == 0 && bz == 0) { b.on = false; return; } b.dig += f.Dig(bx, bz, .8f, .14f, Locked) / Rules.UnitVolume; while (b.dig >= Rules.UnitsPerLoad) { b.dig -= Rules.UnitsPerLoad; b.stock[1]++; } }
                     return;
                 case BKind.Digger:
-                    b.on = b.Total < b.Def.buffer; if (!b.on) return;
-                    b.work += dt * pr * Rules.Speed(up[(int)Up.Digger]);
+                    if (b.cargo > 0) { b.on = true; b.work += dt * pr * .8f; if (b.work < 1) return; b.work = 0; if (!Step(b)) b.cargo = 0; else b.cargo--; return; }   // on its way to new sand
+                    if (b.Total >= b.Def.buffer) { b.on = false; return; } b.on = b.turn >= 0; b.work += dt * pr * Rules.Speed(up[(int)Up.Digger]);
                     if (b.work >= 1f)
                     {
-                        b.work -= 1f; if (!Spot(b, out float bx, out float bz)) { b.on = false; b.turn = -1; return; }
+                        b.work -= 1f; if (!Spot(b, out float bx, out float bz)) { b.fed = 0; b.cargo = Ahead(b); b.on = b.cargo > 0; b.turn = b.on ? (b.rot * 90 + 180) % 360 : -1; if (b.on) b.sent = -1; return; }
                         b.dig += f.Dig(bx, bz, 0.9f, 5 * Rules.UnitVolume, Locked) / Rules.UnitVolume;
                         while (b.dig >= Rules.UnitsPerLoad) { b.dig -= Rules.UnitsPerLoad; b.stock[(int)Lucky(bx, bz)]++; }
                     }

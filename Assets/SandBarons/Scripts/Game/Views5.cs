@@ -10,6 +10,14 @@ namespace SandBarons
             if (plants != null) foreach (var m in plants[2].at) { float X = m.m03, Z = m.m23; if (Mathf.Abs(X - x) < r && Mathf.Abs(Z - z) < r) n.rounds.Add(new Near.Round { x = X, z = Z, r = .2f, lo = m.m13, hi = m.m13 + 3 }); }
             foreach (var t in w.tracks) for (int i = 4; i < t.x.Length; i += 4) { if (Mathf.Abs(t.x[i] - x) > r || Mathf.Abs(t.z[i] - z) > r || i * t.Step < 8.5f || t.len - i * t.Step < 8.5f) continue; float y = t.Y(i); if (y - w.f.Height(t.x[i], t.z[i]) < .8f) continue; float dx = t.x[Mathf.Min(t.x.Length - 1, i + 1)] - t.x[i - 1], dz = t.z[Mathf.Min(t.x.Length - 1, i + 1)] - t.z[i - 1], d = Mathf.Sqrt(dx * dx + dz * dz); foreach (float o in new[] { -.85f, .85f }) n.rounds.Add(new Near.Round { x = t.x[i] + dz / d * o, z = t.z[i] - dx / d * o, r = .14f, lo = -99, hi = y }); }
         }
+        Light tentLamp; Transform tentFlag;
+        /// <summary>Home: a big tent with an open front, and a lantern in it at night.</summary>
+        void Tent()
+        {
+            foreach (var o in w.list) if (Mathf.Abs(o.CX - World.TentX) < 3.6f + o.W * .5f && Mathf.Abs(o.CZ - World.TentZ) < 3.6f + o.D * .5f) return;   // someone has built here in an older desert
+            var m = Model.Make("tent", transform); m.transform.SetPositionAndRotation(new Vector3(World.TentX, w.f.Height(World.TentX, World.TentZ), World.TentZ), Lie(w.f, World.TentX, World.TentZ, World.TentYaw, 2.5f, 2.5f)); scenery.Add(m.gameObject); tentFlag = m.P("flag"); tentLamp = new GameObject("lantern").AddComponent<Light>(); tentLamp.transform.SetParent(m.transform, false); tentLamp.transform.localPosition = new Vector3(0, 2.0f, .1f); tentLamp.type = LightType.Point; tentLamp.range = 9; tentLamp.color = new Color(1, .74f, .42f); tentLamp.shadows = LightShadows.None; tentLamp.renderMode = LightRenderMode.ForcePixel;
+        }
+        void TentTick() { if (tentLamp) tentLamp.intensity = (1.1f + 1.0f * (1 - Env.DayK)) * (.95f + .05f * Mathf.Sin(Time.time * 7)); if (tentFlag) tentFlag.localRotation = Quaternion.Euler(0, 40 + Mathf.Sin(Time.time * 2.3f) * 9 * (1 + Env.Storm), 0); }
         public bool TrainHit(Vector3 p) { foreach (var v in trains.Values) for (int i = 0; i < 3; i++) { var d = p - v.at[i]; if (d.sqrMagnitude > 12) continue; var l = Quaternion.Inverse(v.rot[i]) * d; if (Mathf.Abs(l.x) < .95f && Mathf.Abs(l.z) < (i == 0 ? 2f : 1.3f) && l.y > 0 && l.y < 2.4f) return true; } return false; }
         /// <summary>Moves someone out of a worm's body and out of the arm of a digger.</summary>
         public bool Bodies(ref Vector3 p)

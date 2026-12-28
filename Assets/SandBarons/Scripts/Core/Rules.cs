@@ -56,7 +56,7 @@ namespace SandBarons
             D(BKind.Splitter, "Splitter", "Διαχωριστής", "Put it on a belt: it shares what comes between front, left and right.", "Βάλ' τον πάνω σε ιμάντα: μοιράζει ό,τι έρχεται μπροστά, αριστερά και δεξιά.", 1,1, 40, 2, 0, 2, true),
             D(BKind.TradePad, "Trade pad", "Πίστα εμπορίου", "Buys everything that reaches it.", "Αγοράζει ό,τι φτάσει πάνω της.", 5,5, 1200, 2, 0, 0, false),
             D(BKind.Hopper, "Hopper", "Χοάνη", "Empty your pack in it. It feeds a belt.", "Αδειάζεις μέσα το σακίδιό σου και τροφοδοτεί έναν ιμάντα.", 2,2, 60, 1, 0, 60, true),
-            D(BKind.Digger, "Auto digger", "Αυτόματος εκσκαφέας", "Digs the sand around it, 8 m reach.", "Σκάβει μόνος του την άμμο γύρω του, ως 8 μ.", 3,3, 320, 1, 3, 8, true),
+            D(BKind.Digger, "Auto digger", "Αυτόματος εκσκαφέας", "Digs the sand around it, 8 m reach. When it is all gone it drives on by itself and lays the belt behind it.", "Σκάβει μόνος του την άμμο γύρω του, ως 8 μ. Όταν τελειώσει, προχωράει μόνος του και στρώνει ιμάντα πίσω του.", 3,3, 320, 1, 3, 8, true),
             D(BKind.Solar, "Solar panel", "Ηλιακό πάνελ", "Makes 6 kW at noon, nothing at night, little in a storm.", "Βγάζει 6 kW το μεσημέρι, τίποτα τη νύχτα, λίγο στη θύελλα.", 2,2, 140, 1, -6, 0, false),
             D(BKind.Turbine, "Wind turbine", "Ανεμογεννήτρια", "Makes 30 kW day and night, twice that in a storm.", "Βγάζει 30 kW μέρα νύχτα, διπλάσια στη θύελλα.", 2,2, 1100, 3, -30, 0, false),
             D(BKind.Furnace, "Glass furnace", "Φούρνος γυαλιού", "2 sand become 1 glass.", "2 άμμος γίνονται 1 γυαλί.", 3,3, 700, 2, 4, 12, true),
