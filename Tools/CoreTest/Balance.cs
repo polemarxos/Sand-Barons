@@ -36,21 +36,22 @@ static class Balance
         Building Chain(BKind k, Building to, int depth)
         {
             if (k == BKind.Digger) { if (!Power(3)) return null; for (int t = 0; t < 6; t++) { var d = Put(BKind.Digger, to.CX, to.CZ, 7, 15); if (d == null) return null; Wait(5); if (Wire(d, to) != null) return d; Undo(d); } return null; }
-            if (!Power(Rules.Def(k).power)) return null; for (int t = 0; t < 5; t++)
-            {
-                var m = Put(k, to.CX, to.CZ, 8, 16, 2); if (m == null) return null; Wait(8); if (Wire(m, to) == null) { Undo(m); continue; } var rec = Rules.Of(k); bool ok = true; foreach (var (it, need) in new[] { (rec.a, rec.na), (rec.b, rec.nb), (rec.c, rec.nc) }) { if (need == 0) continue; double want = need / rec.secs * 60 * .8; for (int c = 0; c < 2 && want > 0 && ok; c++) { var src = it == Item.Sand ? BKind.Digger : it == Item.Glass ? BKind.Furnace : it == Item.Crystal ? BKind.Grower : BKind.Sifter; var s = Chain(src, m, depth + 1); if (s == null) { if (c == 0) ok = false; break; } want -= it == Item.Sand ? 31 : it == Item.Glass ? 15 : 7.5; } } if (ok) return m; w.Remove(m.id); n[k]--; return null;
-            }
             return null;
         }
-        public static double Cost(BKind k) => k == BKind.Digger ? 500 : k == BKind.Furnace ? 1300 : k == BKind.Sifter ? 3400 : k == BKind.Grower ? 9000 : k == BKind.Polisher ? 13500 : 55000;
+        /// <summary>Sand of the storm: a wall against the wind, a blower where many machines stand.</summary>
+        public void Defend() { var b = w.list.Where(q => World.Fills(q.kind) && !w.Shelter(q.CX, q.CZ)).OrderBy(q => r.Next()).FirstOrDefault(); if (b == null) return; if (w.LicenceLevel >= 2 && w.money > 4000 && Power(5) && Put(BKind.Blower, b.CX, b.CZ, 3, 7, 0) != null) { Wait(4); return; } for (int t = 0; t < 12; t++) { int x = (int)Math.Round(b.CX - Rules.WindX * (4 + t * .6f) - .5f), z = (int)Math.Round(b.CZ - Rules.WindZ * (4 + t * .6f) - 2); if (w.money > 300 && Clear(x, z, 1, 4, 0) && w.Build(BKind.Wall, x, z, 1) == 0) { n[BKind.Wall] = n.GetValueOrDefault(BKind.Wall) + 1; Wait(3); return; } } }
+        double cleanT; public int cleaned; public void Dust() { if (w.time < cleanT) return; cleanT = w.time + 8; var b = w.list.Where(q => q.silt > .35f).OrderByDescending(q => q.silt).FirstOrDefault(); if (b != null) { w.Clean(b.id); cleaned++; Wait(2.5); } }
+        public static double Cost(BKind k) => 520;
         int lastFail; public bool Camp() { for (int t = 0; t < 12; t++) { var from = w.list.Where(b => b.kind == BKind.Outpost).ToList(); float ox = 0, oz = 0; if (from.Count > 0 && r.Next(4) > 0) { var f = from[r.Next(from.Count)]; ox = f.CX; oz = f.CZ; } var o = Put(BKind.Outpost, ox, oz, 24, 40, 1); if (o == null) continue; Wait(10); var q = Put(BKind.TradePad, o.CX, o.CZ, 10, 26, 6); if (q == null) { Undo(o); continue; } pads.Add(q); Wait(8); return true; } return false; }
         /// <summary>A worm of your own: a dock with its sifter, somewhere with a call.</summary>
         public bool WormHome()
         {
-            var at = Pad(); if (!Power(16)) return false; var d = Put(BKind.WormDock, at.CX, at.CZ, 12, 40, 3); if (d == null) { Camp(); return false; } Wait(10); if (Chain(BKind.Sifter, d, 1) == null) { Undo(d); return false; } if (!w.list.Exists(b => b.kind == BKind.Thumper)) { var th = Put(BKind.Thumper, at.CX, at.CZ, 14, 40, 2); if (th == null || Chain(BKind.Sifter, th, 1) == null) return false; }
+            var at = Pad(); if (!Power(16)) return false; var d = Put(BKind.WormDock, at.CX, at.CZ, 12, 40, 3); if (d == null) { Camp(); return false; } Wait(10); if (!Black(d)) { Undo(d); return false; } if (!w.list.Exists(b => b.kind == BKind.Thumper)) { var th = Put(BKind.Thumper, at.CX, at.CZ, 14, 40, 2); if (th == null || !Black(th)) return false; }
             if (!w.list.Exists(b => b.kind == BKind.MassDriver && Math.Sqrt((b.CX - d.CX) * (b.CX - d.CX) + (b.CZ - d.CZ) * (b.CZ - d.CZ)) < 40)) { Power(25); if (Put(BKind.MassDriver, d.CX, d.CZ, 6, 34, 1) == null) Log2("no room for a driver"); } Wait(20); return true;
         }
-        public void Feed(Building th) { Chain(BKind.Sifter, th, 1); } public void Hub() { var at = Pad(); Power(8); var h = Put(BKind.RobotHub, at.CX, at.CZ, 8, 24, 2); if (h != null && Wire(h, at) == null) Undo(h); Wait(10); }
+        /// <summary>Black sand for a dock: a digger with a filter before it; what is not black goes to a pad by robots or lies in a silo. Here in short: a digger beside it whose black sand is carried over by hand.</summary>
+        bool Black(Building to) { fedBy.Add(to.id); return true; } readonly HashSet<int> fedBy = new HashSet<int>(); double feedT; public void Carry() { if (w.time < feedT) return; feedT = w.time + 20; int black = w.sold[3] - took; foreach (int id in fedBy) if (w.byId.TryGetValue(id, out var b)) { int need = Math.Min(black, w.Room(b, Item.Black)); if (need <= 0) continue; long cost = (long)(need * 60 * w.Deal); if (w.money < cost) return; w.money -= cost; b.fed += need; took += need; black -= need; } } int took;
+        public void Feed(Building th) { } public void Hub() { var at = Pad(); Power(8); var h = Put(BKind.RobotHub, at.CX, at.CZ, 8, 24, 2); if (h != null && Wire(h, at) == null) Undo(h); Wait(10); }
         void Log2(string s) => Console.WriteLine("     " + s);
         public bool Module(BKind k)
         {
@@ -60,27 +61,27 @@ static class Balance
         }
         public void Upgrades(double part)
         {
-            for (int t = 0; t < 3; t++) { int best = -1; double bc = 1e18; for (int i = 0; i < (int)Up.Count; i++) { if (i == (int)Up.Sifter && !n.ContainsKey(BKind.Sifter) || i == (int)Up.Grower && !n.ContainsKey(BKind.Grower) || i == (int)Up.Shop && !n.ContainsKey(BKind.Polisher) && !n.ContainsKey(BKind.ChipFab) || i == (int)Up.Furnace && !n.ContainsKey(BKind.Furnace) || i == (int)Up.Worm && w.worms.Count == 0 || (i == 0 || i == 1 || i == 2) && w.LicenceLevel > 2 || i == (int)Up.Worm && w.LicenceLevel < 4) continue; int c = Rules.UpCost((Up)i, w.up[i]); if (c > 0 && c < bc) { bc = c; best = i; } } if (best < 0 || bc > w.money * part) return; w.Buy((Up)best); Wait(1.5); }
+            for (int t = 0; t < 3; t++) { int best = -1; double bc = 1e18; for (int i = 0; i < (int)Up.Count; i++) { if (i == (int)Up.Worm && w.worms.Count == 0 || (i == 0 || i == 1 || i == 2) && w.LicenceLevel > 2 || i == (int)Up.Worm && w.LicenceLevel < 4) continue; int c = Rules.UpCost((Up)i, w.up[i]); if (c > 0 && c < bc) { bc = c; best = i; } } if (best < 0 || bc > w.money * part) return; w.Buy((Up)best); Wait(1.5); }
         }
         public void Clean() { foreach (var d in w.list.Where(b => b.kind == BKind.Digger && b.turn < 0 && !b.on).ToList()) { w.money += 160; w.Remove(d.id); n[BKind.Digger]--; } }
         public int Fails => fails;
     }
     public static void Run(string[] a)
     {
-        int seed = a.Length > 1 ? int.Parse(a[1]) : 77; double max = a.Length > 2 ? double.Parse(a[2]) : 300; var g = new Ply(seed); var w = g.w; Console.WriteLine("seed " + seed); int stuck = 0; var r2 = new Random(1); double nextSay = 10;
+        int seed = a.Length > 1 ? int.Parse(a[1]) : 77; double max = a.Length > 2 ? double.Parse(a[2]) : 300; var g = new Ply(seed); var w = g.w; Console.WriteLine("seed " + seed); int stuck = 0, defAt = -1; var r2 = new Random(1); double nextSay = 10;
         while (w.time < max * 60 && w.LicenceLevel < 5)
         {
             int l = w.LicenceLevel; if (w.time / 60 > nextSay) { nextSay += 10; g.Say("..  modules " + g.modules + "  " + string.Join(" ", g.n.Where(q => q.Value > 0).Select(q => q.Key + ":" + q.Value))); g.Clean(); }
             if (l < 1) { g.Upgrades(1); g.Hand(); continue; } g.Upgrades(l < 3 ? .45 : .35);
-            int D = g.n.GetValueOrDefault(BKind.Digger); BKind want = l == 1 ? BKind.Digger : l == 2 ? BKind.Furnace : l == 3 ? (g.n.GetValueOrDefault(BKind.Sifter) < 1 ? BKind.Sifter : BKind.Grower) : g.modules % 3 == 0 ? BKind.Grower : g.modules % 3 == 1 ? BKind.Polisher : BKind.ChipFab;
-            if (l == 1 && D >= 6) { g.Hand(); continue; } if (g.modules > 60) { g.Wait(20); continue; }
-            if (w.money > Ply.Cost(want) * 1.15) { if (g.Module(want)) stuck = 0; else if (++stuck > 3) { if (g.Module(BKind.Furnace)) stuck = 0; else g.Wait(10); } } else if (g.Rate() < 1500 && l < 3) g.Hand(); else g.Wait(5);
+            int D = g.n.GetValueOrDefault(BKind.Digger); BKind want = BKind.Digger; g.Dust(); if (g.modules % 4 == 3 && w.money > 900 && defAt != g.modules) { defAt = g.modules; g.Defend(); }
+            if (l == 1 && D >= 6) { g.Hand(); continue; } if (g.modules > 140) { g.Wait(20); continue; }
+            if (w.money > Ply.Cost(want) * 1.15) { if (g.Module(want)) stuck = 0; else if (++stuck > 3) { g.Wait(10); } } else if (g.Rate() < 1500 && l < 3) g.Hand(); else g.Wait(5);
         }
         if (w.LicenceLevel >= 5 && a.Length > 3)
         {
-            int thFed = -1; double thT = 0; g.Say("the worms"); while (w.time < max * 60 && w.ending == 0) { g.Upgrades(.4); if (w.time / 60 > nextSay) { nextSay = w.time / 60 + 15; g.Say(".. worms " + w.worms.Count + " levels " + string.Join("", w.worms.Select(q => q.Level)) + " sand left " + (w.f.LeftPart * 100).ToString("0.0") + "%"); g.Clean(); } int docks = g.n.GetValueOrDefault(BKind.WormDock); var th = w.list.Find(b => b.kind == BKind.Thumper); if (th != null && docks > w.worms.Count && th.fed == thFed && w.time > thT) { g.Feed(th); thT = w.time + 240; } if (th != null && th.fed != thFed) { thFed = th.fed; thT = w.time + 200; } if (g.n.GetValueOrDefault(BKind.RobotHub) < docks / 2) g.Hub(); if (docks < 14 && w.money > 120000) { g.WormHome(); } else if (g.modules < 40 && w.money > 80000 && r2.Next(3) == 0) g.Module(BKind.ChipFab); else g.Wait(20); }
+            int thFed = -1; double thT = 0; g.Say("the worms"); while (w.time < max * 60 && w.ending == 0) { g.Carry(); g.Dust(); g.Upgrades(.4); if (w.time / 60 > nextSay) { nextSay = w.time / 60 + 15; g.Say(".. worms " + w.worms.Count + " levels " + string.Join("", w.worms.Select(q => q.Level)) + " sand left " + (w.f.LeftPart * 100).ToString("0.0") + "%"); g.Clean(); } int docks = g.n.GetValueOrDefault(BKind.WormDock); var th = w.list.Find(b => b.kind == BKind.Thumper); if (th != null && docks > w.worms.Count && th.fed == thFed && w.time > thT) { g.Feed(th); thT = w.time + 240; } if (th != null && th.fed != thFed) { thFed = th.fed; thT = w.time + 200; } if (g.n.GetValueOrDefault(BKind.RobotHub) < docks / 2) g.Hub(); if (docks < 14 && w.money > 120000) { g.WormHome(); } else if (g.modules < 160 && w.money > 3000 && r2.Next(2) == 0) g.Module(BKind.Digger); else g.Wait(20); }
             g.Say("sand " + (w.f.LeftPart * 100).ToString("0.0") + "%, ending " + w.ending);
         }
-        g.Say("END  modules " + g.modules + " failed " + g.Fails + "  " + string.Join(" ", g.n.Where(q => q.Value > 0).Select(q => q.Key + ":" + q.Value)) + "  sand left " + (w.LeftShown * 100).ToString("0.0") + "%");
+        for (int k = 0; k < 5; k++) Console.Write($"  land {k}: {w.f.LandPart(k) * 100:0.0}%"); Console.WriteLine($"  cleaned {g.cleaned}, sold {string.Join("/", w.sold)}"); g.Say("END  modules " + g.modules + " failed " + g.Fails + "  " + string.Join(" ", g.n.Where(q => q.Value > 0).Select(q => q.Key + ":" + q.Value)) + "  sand left " + (w.LeftShown * 100).ToString("0.0") + "%");
     }
 }

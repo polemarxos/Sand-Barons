@@ -10,7 +10,6 @@ namespace SandBarons
         public bool Watered(float x, float z) { foreach (var b in list) if (b.kind == BKind.Well && !b.broken && Dist(b.CX, b.CZ, x, z) < WaterReach - 1) return true; return false; }
         float Cover(int x, int z, int w, int d) { float m = 0; for (int i = 0; i <= w; i++) for (int j = 0; j <= d; j++) m += Math.Max(0, f.Height(x + i, z + j) - f.Rock(x + i, z + j)); return m / ((w + 1) * (d + 1)); }
         void RunWell(Building b, float dt, float pr) { b.on = pr > 0; if (!b.on) return; b.work = Math.Min(1, b.work + dt * pr / Rules.GrowTime); b.cargo = (int)(b.work * 100); }
-        void RunGarden(Building b, float dt) { b.on = b.outCount < 6 && Watered(b.CX, b.CZ); if (!b.on) return; b.work += dt; if (b.work < Rules.DateTime_) return; b.work -= Rules.DateTime_; b.outItem = Item.Dates; b.outCount++; }
         float greenT; int greenAt;
         /// <summary>Counts how much of the ground round each pump is free of sand. Green ground makes everything sell a little better.</summary>
         void CountGreen(float dt)
@@ -38,11 +37,11 @@ namespace SandBarons
                 if (o.job != BotJob.Idle && !Fly(o, o.tx, o.tz, dt)) { o.t = 0; continue; }
                 switch (o.job)
                 {
-                    case BotJob.Repair: if (o.t > 2.5f) { if (byId.TryGetValue(o.target, out var m) && m.broken) Repair(m.id); Rest(o); } break;
+                    case BotJob.Repair: if (o.t > 2.5f) { if (byId.TryGetValue(o.target, out var m)) { if (m.broken) Repair(m.id); else Clean(m.id); } Rest(o); } break;
                     case BotJob.Fetch: if (o.t < .5f) break; { if (byId.TryGetValue(o.target, out var m) && byId.TryGetValue(o.to, out var q)) { int can = Math.Min(Rules.BotLoad, Room(q, o.item)); int got = 0; if (m.outItem == o.item && m.outCount > 0) { got = Math.Min(can, m.outCount); m.outCount -= got; } else { got = Math.Min(can, m.stock[(int)o.item]); m.stock[(int)o.item] -= got; } if (got > 0) { m.outN += got; m.outV += got * Rules.Price(o.item); o.load = got; o.job = BotJob.Bring; o.tx = q.CX; o.tz = q.CZ; o.t = 0; break; } } Rest(o); } break;
-                    case BotJob.Bring: if (o.t < .5f) break; if (byId.TryGetValue(o.to, out var g) && !g.broken) { int n = Math.Min(o.load, Room(g, o.item)); if (g.kind == BKind.TradePad) Sell(o.item, n, g); else if (g.kind == BKind.Thumper || g.kind == BKind.WormDock || g.kind == BKind.LaunchPad || g.kind == BKind.Drum) g.fed += n; else g.stock[(int)o.item] += n; } Rest(o); break;
-                    case BotJob.Dig: if (o.t < 2.2f) break; { float v = f.Dig(o.tx, o.tz, .9f, Rules.BotLoad * Rules.UnitsPerLoad * Rules.UnitVolume, Locked); o.load = (int)Math.Round(v / Rules.UnitVolume / Rules.UnitsPerLoad); o.item = Item.Sand; if (o.load < 1) { Rest(o); break; } o.job = BotJob.Home; o.tx = h.CX; o.tz = h.CZ; o.t = 0; } break;
-                    case BotJob.Home: h.stock[1] += Math.Min(o.load, Math.Max(0, h.Def.buffer - h.Total)); Rest(o); break;
+                    case BotJob.Bring: if (o.t < .5f) break; if (byId.TryGetValue(o.to, out var g) && !g.broken) { int n = Math.Min(o.load, Room(g, o.item)); if (g.kind == BKind.TradePad) Sell(o.item, n, g); else if (g.kind == BKind.Thumper || g.kind == BKind.WormDock || g.kind == BKind.Drum) g.fed += n; else g.stock[(int)o.item] += n; } Rest(o); break;
+                    case BotJob.Dig: if (o.t < 2.2f) break; { float v = f.Dig(o.tx, o.tz, .9f, Rules.BotLoad * Rules.UnitsPerLoad * Rules.UnitVolume, Locked); o.load = (int)Math.Round(v / Rules.UnitVolume / Rules.UnitsPerLoad); o.item = Kind(f.Got); if (o.load < 1) { Rest(o); break; } o.job = BotJob.Home; o.tx = h.CX; o.tz = h.CZ; o.t = 0; } break;
+                    case BotJob.Home: h.stock[(int)o.item] += Math.Min(o.load, Math.Max(0, h.Def.buffer - h.Total)); Rest(o); break;
                 }
             }
         }
@@ -52,7 +51,7 @@ namespace SandBarons
         void Look(Bot o, Building h)
         {
             int j = h.cargo; bool Free(int id) => !bots.Exists(b => b != o && b.target == id && b.job != BotJob.Idle);
-            if (j == 0 || j == 1) { Building m = null; float bd = Rules.BotReach; foreach (var b in list) if (b.broken) { float d = Dist(b.CX, b.CZ, h.CX, h.CZ); if (d < bd && money >= RepairCost(b) && Free(b.id)) { bd = d; m = b; } } if (m != null) { o.job = BotJob.Repair; o.target = m.id; o.tx = m.CX; o.tz = m.CZ; return; } }
+            if (j == 0 || j == 1) { Building m = null; float bd = Rules.BotReach; foreach (var b in list) if (b.broken || b.silt > .3f) { float d = Dist(b.CX, b.CZ, h.CX, h.CZ); if (d < bd && (!b.broken || money >= RepairCost(b)) && Free(b.id)) { bd = d; m = b; } } if (m != null) { o.job = BotJob.Repair; o.target = m.id; o.tx = m.CX; o.tz = m.CZ; return; } }
             if (j == 0 || j == 2) foreach (var b in list)
             {
                 if (!b.Def.output || b.kind == BKind.Belt || Split(b.kind) || b.kind == BKind.Station || b.broken || b.kind == BKind.RobotHub && b.Total < 20 || Dist(b.CX, b.CZ, h.CX, h.CZ) > Rules.BotReach || b.Total < 4) continue; if (b.kind == BKind.RobotHub ? false : b.outCount == 0 && b.kind != BKind.Hopper && b.kind != BKind.Silo && b.kind != BKind.Digger && b.kind != BKind.Intake && b.kind != BKind.WormDock) continue; if (!Free(b.id) || Leads(b) != null) continue;
