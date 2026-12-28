@@ -2,7 +2,7 @@
 import bpy, struct, sys, os, math
 from mathutils import Vector
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/SandBarons/Resources/Models')
-C = dict(cuff=('d98a1c', .45, .0), paint=('d98a1c', .45, .0), steel=('9a9c9e', .35, 1), dark=('2b2d30', .5, .6), rubber=('1b1b1c', .8, 0), grey=('74797d', .5, .3), white=('d5d0c4', .45, 0), rust=('8a4f2c', .75, .4), concrete=('9b9387', .9, 0), copper=('b8683c', .3, 1), red=('b02318', .4, 0), green=('4d5a34', .6, 0), glass=('24383f', .05, 0), screen=('0f2a35', .1, 0), solar=('0b1836', .15, .3), glow=('ff9a20', .4, 0, 4), lamp=('fff0d0', .3, 0, 5), heat=('ff5a10', .4, 0, 9), crystal=('62d6ff', .08, 0, .5), tubeglass=('b8e6ee', .03, 0), sand=('cf9d5f', .95, 0), spice=('c2410f', .7, 0), gold=('d9a53a', .25, 1), relicglow=('52ffd0', .3, 0, 4), stone=('b59a77', .9, 0), band=('1f1f20', .8, 0), sign=('ffb347', .4, 0, 1), cloth=('cdbfa4', .9, 0), wood=('7c5130', .6, 0), glove=('a07a4c', .8, 0), green2=('63e06a', .4, 0, 2), floodlamp=('fff4dc', .3, 0, 3), mirror=('eef4f6', .02, 1), cleanglow=('9fe6ff', .3, 0, 2), copperold=('4f8f7c', .5, .5), glassdark=('1c2c28', .08, .2), leather=('6e4526', .7, 0), visor=('d08a2a', .05, 1))
+C = dict(cuff=('d98a1c', .45, .0), paint=('d98a1c', .45, .0), steel=('9a9c9e', .35, 1), dark=('2b2d30', .5, .6), rubber=('1b1b1c', .8, 0), grey=('74797d', .5, .3), white=('d5d0c4', .45, 0), rust=('8a4f2c', .75, .4), concrete=('9b9387', .9, 0), copper=('b8683c', .3, 1), red=('b02318', .4, 0), green=('4d5a34', .6, 0), glass=('24383f', .05, 0), screen=('0f2a35', .1, 0), solar=('0b1836', .15, .3), glow=('ff9a20', .4, 0, 4), lamp=('fff0d0', .3, 0, 5), heat=('ff5a10', .4, 0, 9), crystal=('62d6ff', .08, 0, .5), tubeglass=('b8e6ee', .03, 0), sand=('cf9d5f', .95, 0), spice=('c2410f', .7, 0), gold=('d9a53a', .25, 1), relicglow=('52ffd0', .3, 0, 4), stone=('b59a77', .9, 0), band=('1f1f20', .8, 0), sign=('ffb347', .4, 0, 1), cloth=('cdbfa4', .9, 0), wood=('7c5130', .6, 0), glove=('a07a4c', .8, 0), green2=('63e06a', .4, 0, 2), floodlamp=('fff4dc', .3, 0, 3), mirror=('eef4f6', .02, 1), cleanglow=('9fe6ff', .3, 0, 2), copperold=('4f8f7c', .5, .5), glassdark=('1c2c28', .08, .2), leather=('6e4526', .7, 0), visor=('d08a2a', .05, 1), gem=('a02aff', .08, 0, 1.2), egg=('8f7a55', .35, 0), eggspot=('d8a24a', .4, 0, 1), bone=('d8cbb0', .6, 0), shroom=('38c8b0', .4, 0, 1.5), hole=('050403', 1, 0), blue=('1d4fae', .4, 0))
 def lin(h): return [((int(h[i:i + 2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (0, 2, 4)] + [1]
 VIEW = ('AgX', 'AgX - Punchy'); mats = {}
 def mat(n):
@@ -45,6 +45,12 @@ if __name__ == '__main__':
         for n, x, y, r in (('buggy', -10, -5, 2.4), ('dozer', -4.5, -5, 2.5), ('intake', 1, -5, 2.6), ('polisher', 6, -4.6, 2.7), ('battery', 10.5, -5, 2.8), ('chipfab', -10.5, 2, 2.8), ('rocketworks', -4, 2, 2.7), ('launchpad', 4, 4, 2.6), ('rocket', 4, 4, 2.6), ('massdriver', 11.5, 3, 2.2), ('sonic', -14.5, -3, 0), ('lamp', 14.5, -5, 3), ('city_house', -13, 14, 2.8), ('city_tower', -6, 15, 0), ('city_dome', 1, 16, 2.9), ('spire', 9, 14, 0), ('fulgurite', 14, 1, 0)): load(n, (x, y, 0 if n != 'rocket' else .5), r)
         for k in range(1, 5): load('hat%d' % k, (12 + (k % 2) * .5, -8.6 + k * .3, 1.0 if 0 else 0), .4, 2)
         shoot((1, -27, 12), (0, 2, 1.6), 33, out)
+    elif kind == 'v4':
+        for n, x, y, r, z in (('station', -5, 3, 2.75, 0), ('loco', 5, 3, 2.3, .1), ('wagon', 9, 5.5, 2.3, .1), ('filter', -2.5, -3.6, 2.6, 0), ('cavemouth', 2.2, -3, 2.8, 0), ('find_gem', 5.2, -4, 0, 0), ('find_egg', 7, -4, 0, 0), ('cavespike', 8.8, -4, 0, 0), ('caveshroom', -4.3, -4.6, 0, 0), ('caveladder', 12, 0, 3, 0)): load(n, (x, y, z), r)
+        shoot((1.5, -17, 7), (1.5, 1, .8), 30, out)
+    elif kind == 'hats':
+        for k in range(1, 10): load('hat%d' % k, ((k - 5) * .55, 0, .1), 2.8)
+        shoot((0, -4.6, 1.5), (0, 0, .2), 40, out)
     elif kind == 'tools':
         for k in range(5): load('tool%d' % k, (-1.0 + k * .5, 0, 1), .45)
         shoot((0, -1.5, 1.75), (0, .1, 1), 40, out)

@@ -6,7 +6,7 @@ Shader "SB/Machine"
         _Color ("Colour", Color) = (1,1,1,1) _Tex ("Detail", 2D) = "gray" {} _Nor ("Normal", 2D) = "bump" {} _Rgh ("Roughness", 2D) = "gray" {}
         _Scale ("Scale", Float) = 0.6 _Detail ("Detail strength", Float) = 0.6 _TexCol ("Texture colour", Float) = 0 _Bump ("Bump", Float) = 0.6
         _Metal ("Metal", Float) = 0 _Smooth ("Smooth", Float) = 0.5 _Wear ("Wear", Float) = 1 _WearCol ("Wear colour", Color) = (.45,.43,.40,1) _Dust ("Dust", Float) = 0.6
-        _Mean ("", Float) = 0.3 _Emit ("Glow", Color) = (0,0,0,0) _Scroll ("Scroll", Float) = 0
+        _Mean ("", Float) = 0.3 _Emit ("Glow", Color) = (0,0,0,0) _Scroll ("Scroll", Float) = 0 _Grain ("Grains", Float) = 0
     }
     SubShader
     {
@@ -16,7 +16,7 @@ Shader "SB/Machine"
         #pragma multi_compile_instancing
         #pragma target 3.5
         #include "SB.cginc"
-        fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean; float4 _Emit;
+        fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean, _Grain; float4 _Emit;
         UNITY_INSTANCING_BUFFER_START(P) UNITY_DEFINE_INSTANCED_PROP(float4, _Tint) UNITY_DEFINE_INSTANCED_PROP(float4, _Bend) UNITY_DEFINE_INSTANCED_PROP(float4, _Slope) UNITY_INSTANCING_BUFFER_END(P)
         struct Input { float3 op; float3 on; float3 wn; float4 color : COLOR; };
         void vert (inout appdata_full v, out Input o)
@@ -34,6 +34,7 @@ Shader "SB/Machine"
             base = lerp(base, _WearCol.rgb * (0.6 + g), worn); float metal = lerp(_Metal, 0.85, worn);
             float dust = saturate((IN.wn.y - 0.35) * 1.5) * _Dust * saturate(sb_noise(IN.op.xz * 2.3 + IN.op.y) * 1.5 - 0.15 + (1 - IN.color.r) * 0.4) * 0.7 + (1 - IN.color.r) * 0.16 * _Dust;
             dust = saturate(dust); base = lerp(base, float3(0.66, 0.46, 0.29), dust * 0.75);
+            if (_Grain > 0.5) { float gg = 0; float3 an = abs(IN.on); float2 gp = an.y > 0.6 ? IN.op.xz : an.x > an.z ? IN.op.zy : IN.op.xy; sb_grains(gp + 40, 1, base, n.xy, gg); r -= gg; }
             #ifdef INSTANCING_ON
             float4 tn = UNITY_ACCESS_INSTANCED_PROP(P, _Tint); base = lerp(base, tn.rgb, tn.a);
             #endif

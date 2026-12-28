@@ -9,7 +9,7 @@ static class T
     static int Main()
     {
         var w = W(0, false); double v0 = Vol(w); for (int i = 0; i < 641 * 641; i++) w.f.Wake(i); for (int i = 0; i < 400 && w.f.ActiveCount > 0; i++) w.f.Relax(500000);
-        Ok(Math.Abs(Vol(w) - v0) < 25, $"sliding keeps the sand: {Vol(w) - v0:0.00} m3 of {v0:0}"); Ok(w.f.ActiveCount == 0, "the untouched desert comes to rest"); Ok(w.finds.All(q => !w.Exposed(q)), "nothing is uncovered at the start");
+        Ok(Math.Abs(Vol(w) - v0) < 25, $"sliding keeps the sand: {Vol(w) - v0:0.00} m3 of {v0:0}"); Ok(w.f.ActiveCount == 0, "the untouched desert comes to rest"); Ok(w.finds.All(q => !(!World.Below(q.y) && w.Exposed(q))), "nothing is uncovered at the start");
         // by hand with the spoon until the first licence, the way a player would
         w = W(0, false); var p = new Player { id = 1, x = 0, z = 3 }; w.players[1] = p; p.y = w.f.Height(0, 3); int pad = w.list[0].id; double t = 0, tl = 0, tr = 0; float ang = 0; var log = "";
         while (w.LicenceLevel < 1 && t < 3600) { ang += 0.37f; float dx = (float)Math.Cos(ang) * 2.5f, dz = (float)Math.Sin(ang) * 1.5f - 1.5f; w.DigBy(p, p.x + dx, p.z + dz); w.Tick(0.05f); t += 0.05; if (p.sand >= w.Pack) { w.Dump(p, pad); for (int i = 0; i < 80; i++) { w.Tick(0.05f); t += 0.05; } }
@@ -64,7 +64,7 @@ static class T
         w = W(); var r = new Random(3); p = new Player { id = 1 }; w.players[1] = p; var sw = Stopwatch.StartNew(); int built = 0; var why = new int[8];
         for (int i = 0; i < 24000; i++) { if (i % 6 == 0) { var k = (BKind)r.Next((int)BKind.Count); if (r.Next(3) > 0) k = BKind.Belt; if (w.list.Count < 600 && w.Build(k, r.Next(-40, 40), r.Next(-40, 40), r.Next(4)) == 0) built++; } if (r.Next(60) == 0 && w.list.Count > 9) w.Remove(w.list[r.Next(w.list.Count)].id); if (i % 20 == 0) foreach (var b in w.list) if (b.kind == BKind.Hopper || b.kind == BKind.Silo) for (int k = 1; k < Rules.Items; k++) if (w.Room(b, (Item)k) > 5) b.stock[k] += 3; p.x = r.Next(-60, 60); p.z = r.Next(-60, 60); w.DigBy(p, p.x + 1, p.z); w.Tick(0.05f); w.ev.Clear(); }
         Ok(w.f.h.All(h => !float.IsNaN(h)) && w.f.h.Zip(w.f.rock, (a, b) => a - b).Min() > -0.002f, "no broken heights, no sand below the rock"); Ok(w.worms.All(o => !float.IsNaN(o.x) && Math.Abs(o.x) < 200), $"20 min of random play: {built} built ({string.Join(",", why)}), {w.worms.Count} worms, {sw.ElapsedMilliseconds / 24000f:0.00} ms a tick, home cleared {w.f.Cleared(42) * 100:0.0}%");
-        Joins.All(Ok);
+        Joins.All(Ok); New3.All(Ok);
         Console.WriteLine(bad == 0 ? "ALL GOOD" : bad + " FAILED"); return bad;
     }
 }

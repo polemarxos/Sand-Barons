@@ -3,6 +3,23 @@
 float sb_hash (float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
 float sb_noise (float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(sb_hash(i), sb_hash(i + float2(1, 0)), f.x), lerp(sb_hash(i + float2(0, 1)), sb_hash(i + float2(1, 1)), f.x), f.y); }
 
+// Single grains of sand: three sizes, each fades out when it gets smaller than a pixel. rgb = colour (1 on average), n = tilt, gl = sparkle
+float _Grains; float4 sb_h4 (float2 c) { float4 p = frac(float4(c.xyxy) * float4(0.1031, 0.1030, 0.0973, 0.1099)); p += dot(p, p.wzxy + 33.33); return frac((p.xxyz + p.yzzw) * p.zywx); }
+void sb_layer (float2 p, float wq, float per4, float2 off, float amount, inout float3 col, inout float2 n, inout float gl)
+{
+    float a = saturate(1.55 - wq * per4 * 0.6) * amount; if (a <= 0) return;
+    float2 q = frac(p * 0.25 + off) * per4, c = floor(q); q.x += 0.5 * fmod(c.y, 2); c.x = floor(q.x); if (c.x >= per4) c.x -= per4; float2 f = frac(q) - 0.5; float4 h = sb_h4(c + off * 71);
+    float rad = 0.36 + 0.15 * h.w; f -= (h.xy - 0.5) * 0.22; f *= float2(1 + (h.x - 0.5) * 0.4, 1 + (h.y - 0.5) * 0.4); float d = length(f) / rad, m = saturate((1 - d) * 5);
+    float3 tint = h.z < 0.13 ? float3(1.42, 1.44, 1.42) : h.z < 0.23 ? float3(0.52, 0.46, 0.44) : h.z < 0.42 ? float3(1.18, 0.94, 0.70) : lerp(float3(0.84, 0.82, 0.80), float3(1.16, 1.12, 1.06), h.w);
+    col = lerp(col, col * lerp(float3(0.56, 0.52, 0.50), tint * (1.10 - 0.22 * d * d), m), a); n = lerp(n, n * 0.4 + f / rad * m * 1.15, a); gl = max(gl, step(0.955, h.w) * step(0.42, h.z) * saturate(1 - d) * a);
+}
+void sb_grains (float2 p, float k, inout float3 col, inout float2 n, inout float gl)
+{
+    float2 fw = fwidth(p); float wq = max(fw.x, fw.y); if (_Grains * k <= 0.01) return; k *= _Grains; sb_layer(p, wq, 420, float2(0.13, 0.37), k, col, n, gl); sb_layer(p.yx, wq, 760, float2(0.71, 0.19), k * 0.75, col, n, gl); sb_layer(p, wq, 1500, float2(0.41, 0.83), k * 0.65, col, n, gl);
+    // here and there a small stone
+    float a = saturate(1.5 - wq * 57) * k; if (a > 0) { float2 q = frac(p * 0.25 + 0.57) * 104, c = floor(q); float4 h = sb_h4(c + 311); if (h.z > 0.93) { float2 f = q - c - 0.5 - (h.xy - 0.5) * 0.5; float r = 0.10 + 0.16 * h.w * h.w; f.x *= 0.7 + h.y * 0.5; float d = length(f) / r, m = saturate((1 - d) * 6) * a, sh = saturate((1 - length(f + float2(0.03, 0.02)) / (r * 1.35)) * 3) * a; col *= 1 - sh * 0.35 * (1 - m); col = lerp(col, col * lerp(float3(0.62, 0.60, 0.60), float3(1.25, 1.15, 1.0), h.x), m); n = lerp(n, f / r * 1.2, m); } }
+}
+
 // Belts: one straight model bent in the vertex shader. bend = height at the start, at the end, -1/0/1 where loads come in from, is it moving; slope = slopes at both ends, lift in the middle, 1 = bend at all
 void sb_belt (float4 bend, float4 slope, inout float4 v, inout float3 n)
 {

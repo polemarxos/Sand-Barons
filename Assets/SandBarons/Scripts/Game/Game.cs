@@ -2,8 +2,8 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 namespace SandBarons
 {
     public static class L { public static bool El; public static string T(string en, string el) => El ? el : en; }
-    public static class Proto { public const int Version = 3; }
-    enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look }
+    public static class Proto { public const int Version = 4; }
+    enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg }
 
     /// <summary>Boot, menu state, single player and online play. The host runs the rules; the others show what it sends.</summary>
     public partial class Game : MonoBehaviour
@@ -39,7 +39,7 @@ namespace SandBarons
         /// <summary>For the self-test: back into a world that is already there.</summary>
         public void Resume(World w) { Show(w); playing = true; ctl.Spawn(myId); hud.Begin(); }
         public void Lesson() { net = null; myId = 1; slot = -1; Open(Tutorial.Desert()); tutor = new Tutorial(); ctl.pos = new Vector3(-9, world.f.Height(-9, 6), 6); ctl.yaw = 315; ctl.pitch = 8; }
-        void Open(World w) { tutor?.End(); tutor = null; w.players.Clear(); w.players[myId] = new Player { id = myId, name = myName, look = myLook }; Show(w); playing = true; paused = false; ctl.Spawn(myId); saveT = 0; hud.Begin(); }
+        void Open(World w) { tutor?.End(); tutor = null; w.players.Clear(); w.players[myId] = new Player { id = myId, name = myName, look = myLook }; Show(w); playing = true; paused = false; ctl.Spawn(myId); saveT = 0; Income.Reset(); hud.Begin(); }
         public void HostSteam(int s, bool fresh) { SteamService.CreateLobby(Rules.MaxPlayers); Play(s, fresh, SteamTransport.Host()); }
         public void HostLan(int s, bool fresh) { try { Play(s, fresh, UdpTransport.Host(UdpTransport.DefaultPort)); } catch (Exception e) { status = e.Message; } }
         public void Join(ITransport t) { net = t; joining = true; status = L.T("Connecting...", "Σύνδεση..."); inbox.SetLength(0); }
@@ -48,7 +48,7 @@ namespace SandBarons
         {
             if (!IsHost || world == null || slot < 0 || AutoTest.Running) return; try { string p = SavePath(slot); using (var f = File.Create(p + ".new")) using (var z = new DeflateStream(f, System.IO.Compression.CompressionLevel.Fastest)) using (var o = new BinaryWriter(z)) world.Write(o); if (File.Exists(p)) File.Delete(p); File.Move(p + ".new", p); } catch (Exception e) { Debug.LogWarning("save: " + e.Message); }
         }
-        public void Leave(string why = "") { tutor?.End(); tutor = null; if (playing) Save(); CloseNet(); SteamService.LeaveLobby(); joining = false; playing = false; paused = false; status = why; ctl.Cancel(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; Backdrop(); }
+        public void Leave(string why = "") { Env.Under = false; tutor?.End(); tutor = null; if (playing) Save(); CloseNet(); SteamService.LeaveLobby(); joining = false; playing = false; paused = false; status = why; ctl.Cancel(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; Backdrop(); }
         void OnApplicationQuit() { if (playing) Save(); CloseNet(); SteamService.Shutdown(); }
 
         void Update()
@@ -57,30 +57,33 @@ namespace SandBarons
             if (IsHost) { bool stop = paused && net == null; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / Rules.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
             else views.beltFrac = Mathf.Clamp01((Time.time - beltAt) / Rules.BeltStep);
             if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) world.time += dt; Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
-            env.Tick(world, dt); ground.Tick(cam.transform.position); tutor?.Tick(dt); views.Tick(dt, cam.transform.position, playing ? myId : 0); sfx.Tick(world, cam.transform.position); if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); }
+            env.Tick(world, dt); ground.Tick(cam.transform.position); tutor?.Tick(dt); views.Tick(dt, cam.transform.position, playing ? myId : 0); sfx.Tick(world, cam.transform.position); if (playing) { Income.Tick(world, dt); Goals.Tick(world, dt); } if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); }
         }
 
         float builtT; public void OnEvent(Ev e)
         {
             var p = new Vector3(e.x, e.y, e.z); switch (e.k)
             {
-                case EvKind.Sold: sfx.At("cash", p, .8f); if (e.a == myId) hud.Pop("+$" + Hud.N(e.b), 0); break; case EvKind.Dumped: sfx.At("pour", p, 1); break;
+                case EvKind.Dug: if (e.a == myId && tutor == null) Goals.Add("spoon", e.b); break; case EvKind.Sold: sfx.At("cash", p, .8f); if (e.a == myId) hud.Pop("+$" + Hud.N(e.b), 0); break; case EvKind.Dumped: sfx.At("pour", p, 1); break;
                 case EvKind.Built: { bool small = e.b == (int)BKind.Belt; if (!small || Time.time - builtT > .05f) sfx.At("build", p, small ? .6f : .9f); builtT = Time.time; views.Puff(p, small ? .6f : 1.2f, small ? 2 : 6, .4f); break; } case EvKind.Turned: sfx.At("click", p, .7f); break; case EvKind.Removed: sfx.At("remove", p, .9f); views.Puff(p, 1.2f, 8, .5f); break;
-                case EvKind.Found: { if (!IsHost) world.finds[e.a].taken = true; sfx.At("find", p, 1); int v = world.finds[e.a].value; if (e.b == 3) break; hud.Pop(e.b == 2 ? L.T("Relic found: everything sells 3% higher", "Βρέθηκε κειμήλιο: όλα πουλιούνται 3% ακριβότερα") : (e.b == 1 ? L.T("Buried crate", "Θαμμένο κιβώτιο") : L.T("Desert crystal", "Κρύσταλλος της ερήμου")) + "  +$" + Hud.N((long)(v * world.Deal)), 1); break; }
+                case EvKind.Found: { if (!IsHost) world.finds[e.a].taken = true; sfx.At("find", p, 1); int v = world.finds[e.a].value; if (e.b == 3) break; if (e.b == 5) { hud.Pop(L.T("A sandworm egg", "Αυγό σκουληκιού"), 1); var ca = world.CaveAt(e.x, e.z); if (World.Below(ctl.pos.y) && ca == world.CaveAt(ctl.pos.x, ctl.pos.z)) ctl.Shake(e.a); break; } hud.Pop(e.b == 2 ? L.T("Relic found: everything sells 3% higher", "Βρέθηκε κειμήλιο: όλα πουλιούνται 3% ακριβότερα") : (e.b == 1 ? L.T("Buried crate", "Θαμμένο κιβώτιο") : e.b == 4 ? L.T("Cave crystal", "Κρύσταλλος της σπηλιάς") : L.T("Desert crystal", "Κρύσταλλος της ερήμου")) + "  +$" + Hud.N((long)(v * world.Deal)), 1); break; }
                 case EvKind.Upgraded: sfx.Play("up", .9f); hud.Pop(L.T(Rules.UpEn[e.a], Rules.UpEl[e.a]) + (e.a == 0 ? ": " + L.T(Rules.ToolEn[e.b], Rules.ToolEl[e.b]) : "  " + (e.b + (e.a == 1 ? 1 : 0))), 1); break;
                 case EvKind.Licence: sfx.Play("rank", 1); hud.Rank(e.a); break; case EvKind.WormCalled: sfx.Play("rumble", 1); hud.Pop(L.T("Something big is coming through the sand...", "Κάτι μεγάλο έρχεται μέσα από την άμμο..."), 2); break;
                 case EvKind.WormTamed: sfx.At("roar", p, 1); hud.Pop(L.T("A sandworm now works for you", "Ένα σκουλήκι δουλεύει πια για σένα"), 1); break; case EvKind.WormBurst: sfx.At("burst", p, 1); for (int i = 0; i < 3; i++) views.Puff(p, 3.6f, 8, 2.6f); break;
-                case EvKind.StormWarn: sfx.Play("siren", .5f); hud.Pop(L.T("Sandstorm in 25 seconds", "Αμμοθύελλα σε 25 δευτερόλεπτα"), 2); break; case EvKind.StormStart: sfx.Play("thunder", .8f); hud.Pop(L.T("The storm is here: the dunes are moving", "Ήρθε η θύελλα: οι αμμόλοφοι μετακινούνται"), 2); break; case EvKind.StormEnd: hud.Pop(L.T("The storm has passed", "Πέρασε η θύελλα"), 0); break;
+                case EvKind.StormWarn: sfx.Play("siren", .5f); hud.Pop(L.T("Sandstorm in 25 seconds", "Αμμοθύελλα σε 25 δευτερόλεπτα"), 2); break; case EvKind.StormStart: sfx.Play("thunder", .8f); hud.Pop(L.T("The storm is here: the dunes are moving", "Ήρθε η θύελλα: οι αμμόλοφοι μετακινούνται"), 2); break; case EvKind.StormEnd: Goals.Add("storm"); hud.Pop(L.T("The storm has passed", "Πέρασε η θύελλα"), 0); break;
                 case EvKind.Launch: sfx.At("launch", p, 1); views.Launch(e.a); hud.Pop(L.T("Lift-off! ", "Εκτόξευση! ") + "+$" + Hud.N(e.b), 1); break; case EvKind.Bought: sfx.At("cash", p, .9f); views.Puff(p, 1.6f, 8, .5f); break; case EvKind.Broken: sfx.At("clang", p, 1); views.Puff(p, 3f, 14, 2f); hud.Pop(L.T("A wild worm broke a machine: repair it with E", "Άγριο σκουλήκι χάλασε μια μηχανή: φτιάξ' την με E"), 2); break; case EvKind.Repaired: sfx.At("clang", p, 1); hud.Pop(L.T("Repaired", "Φτιάχτηκε"), 0); break;
-                case EvKind.WildComing: sfx.At("roar", p, 1); sfx.Play("rumble", .8f); hud.Pop(L.T("A wild sandworm is heading for the base! Hit it, or build sonic towers", "Άγριο σκουλήκι έρχεται στη βάση! Χτύπα το, ή χτίσε ηχητικούς πύργους"), 2); break; case EvKind.WildGone: sfx.At("roar", p, .8f); if (e.b == 1) sfx.At("sonic", p, 1); hud.Pop(e.b == 2 ? L.T("You drove the worm away! ", "Το έδιωξες! ") + "+$" + Hud.N((long)(1500 * world.Deal)) : e.b == 1 ? L.T("The sonic tower turned the worm away", "Ο ηχητικός πύργος έδιωξε το σκουλήκι") : L.T("The wild worm is gone", "Το άγριο σκουλήκι έφυγε"), e.b == 0 ? 2 : 1); break;
+                case EvKind.WildComing: sfx.At("roar", p, 1); sfx.Play("rumble", .8f); hud.Pop(L.T("A wild sandworm is heading for the base! Hit it, or build sonic towers", "Άγριο σκουλήκι έρχεται στη βάση! Χτύπα το, ή χτίσε ηχητικούς πύργους"), 2); break; case EvKind.WildGone: if (e.b == 2) Goals.Add("wild"); sfx.At("roar", p, .8f); if (e.b == 1) sfx.At("sonic", p, 1); hud.Pop(e.b == 2 ? L.T("You drove the worm away! ", "Το έδιωξες! ") + "+$" + Hud.N((long)(1500 * world.Deal)) : e.b == 1 ? L.T("The sonic tower turned the worm away", "Ο ηχητικός πύργος έδιωξε το σκουλήκι") : L.T("The wild worm is gone", "Το άγριο σκουλήκι έφυγε"), e.b == 0 ? 2 : 1); break;
                 case EvKind.WormGrew: { sfx.At("roar", p, .8f); var wo = world.worms.Find(o => o.id == e.a); hud.Pop((wo?.name ?? "") + L.T(" has grown to level ", ": μεγάλωσε, επίπεδο ") + e.b, 1); break; } case EvKind.Spill: views.Puff(p, .8f, 1, .5f); break;
                 case EvKind.LastWind: if (e.a == 0) { sfx.Play("thunder", 1); sfx.Play("rumble", 1); hud.Pop(L.T("The last wind is blowing...", "Φυσάει ο τελευταίος άνεμος..."), 1); } else { if (!IsHost) world.finds.Add(new Find { kind = FindKind.Grain, x = e.x, y = e.y + .02f, z = e.z }); sfx.Play("find", 1); hud.Pop(L.T("One grain of sand is left. It shines near the trade pad", "Έμεινε ένας κόκκος άμμου. Λάμπει κοντά στην πίστα εμπορίου"), 1); } break;
+                case EvKind.Linked: sfx.At("build", p, 1); sfx.Play("rank", .6f); hud.Pop(L.T("The rails are laid", "Στρώθηκαν οι ράγες") + "  -$" + Hud.N(e.b), 1); break; case EvKind.Departed: sfx.At("horn", p, .55f); break; case EvKind.Arrived: sfx.At("clang", p, .5f); break;
+                case EvKind.Hatched: sfx.At("roar", p, .7f); views.Puff(p, 2.5f, 12, 1.5f); Goals.Add("hatch"); { var wo = world.worms.Find(o => o.id == e.a); hud.Pop(L.T("The egg hatched: ", "Το αυγό εκκολάφθηκε: ") + (wo?.name ?? L.T("a small worm", "ένα σκουληκάκι")), 1); } break; case EvKind.LostEgg: if (!IsHost) world.finds[e.a].taken = false; break;
                 case EvKind.End: world.ending = 3; sfx.Play("rank", 1); hud.Ending(); break;
                 case EvKind.Denied: if (e.a > 0) hud.Deny(e.a); break;
             }
         }
         public void Use(Building b)
         {
+            if (b.kind == BKind.Filter) { hud.PickItem(b.id); return; } if (b.kind == BKind.Station) { if (world.TrackOf(b.id) == null) AskLink(b.id); return; } if (b.kind == BKind.WormDock) { if (world.eggs > 0 && !world.worms.Exists(q => q.dock == b.id && !q.wild)) AskHatch(b.id); return; }
             bool takes = b.kind == BKind.TradePad || b.kind == BKind.Hopper || b.kind == BKind.Silo || b.kind == BKind.Furnace || b.kind == BKind.Sifter; if (!takes) return; if (Me.sand <= 0) { hud.Pop(L.T("Your pack is empty", "Το σακίδιό σου είναι άδειο"), 2); return; }
             if (b.kind != BKind.TradePad && Me.sand < 10) { hud.Pop(L.T("At least 10 sand are needed", "Χρειάζονται τουλάχιστον 10 άμμος"), 2); return; } if (b.kind != BKind.TradePad && world.Room(b, Item.Sand) < 1) { hud.Pop(L.T("It is full", "Είναι γεμάτο"), 2); return; } AskDump(b.id);
         }

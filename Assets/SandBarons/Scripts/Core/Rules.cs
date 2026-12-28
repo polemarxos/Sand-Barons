@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>What travels on belts. One belt item is a "load": 10 units of sand, or one piece of a product.</summary>
     public enum Item : byte { None, Sand, Glass, Crystal, Spice, Mirror, Chip, Rocket }
 
-    public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Furnace, Grower, Sifter, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, Polisher, ChipFab, RocketWorks, LaunchPad, MassDriver, Count }
+    public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Furnace, Grower, Sifter, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, Polisher, ChipFab, RocketWorks, LaunchPad, MassDriver, Filter, Station, Count }
     public enum VKind : byte { Buggy, Dozer, Count }
 
     public enum Up : byte { Tool, Pack, Boots, Digger, Furnace, Grower, Sifter, Worm, Power, Deals, Shop, Count }
@@ -76,6 +76,8 @@ namespace SandBarons
             D(BKind.RocketWorks, "Rocket works", "Ναυπηγείο πυραύλων", "2 chips, 2 mirrors and 2 spice become 1 rocket part.", "2 τσιπ, 2 καθρέφτες και 2 μπαχαρικά γίνονται 1 κομμάτι πυραύλου.", 4,4, 90000, 5, 25, 12, true),
             D(BKind.LaunchPad, "Launch pad", "Εξέδρα εκτόξευσης", "12 rocket parts and it flies: $150,000, and everything sells 5% higher for good.", "Με 12 κομμάτια ο πύραυλος φεύγει: $150.000, και όλα πουλιούνται 5% ακριβότερα για πάντα.", 6,6, 120000, 5, 10, 12, false),
             D(BKind.MassDriver, "Mass driver", "Εκτοξευτής άμμου", "Shoots the sand of worm docks within 42 m into orbit, at half price.", "Πετάει σε τροχιά την άμμο από αποβάθρες ως 42 μ., στη μισή τιμή.", 4,4, 60000, 4, 25, 0, false),
+            D(BKind.Filter, "Filter", "Φίλτρο", "Put it on a belt and choose a material with E: it goes straight on, the rest goes left and right.", "Βάλ' το πάνω σε ιμάντα και διάλεξε υλικό με E: αυτό πάει ίσια, τα υπόλοιπα αριστερά και δεξιά.", 1,1, 120, 2, 0, 2, true),
+            D(BKind.Station, "Train station", "Σταθμός τρένου", "Build two: the rails lay themselves ($15 a metre) and the train carries 120 loads each way.", "Χτίσε δύο: οι ράγες στρώνονται μόνες τους ($15 το μέτρο) και το τρένο κουβαλάει 120 φορτία σε κάθε διαδρομή.", 8,4, 4500, 3, 0, 240, true),
         };
         static BDef D(BKind k, string en, string el, string ie, string il, int w, int d, int cost, int lic, int pow, int buf, bool o) =>
             new BDef { kind = k, en = en, el = el, infoEn = ie, infoEl = il, w = w, d = d, cost = cost, licence = lic, power = pow, buffer = buf, output = o };

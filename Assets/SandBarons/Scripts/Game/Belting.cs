@@ -6,14 +6,14 @@ namespace SandBarons
     {
         static readonly int Bend = Shader.PropertyToID("_Bend"), Slope = Shader.PropertyToID("_Slope"); static MaterialPropertyBlock mpb; int beltTurn, seenLayout = -1;
         /// <summary>How far a machine's body stands back from the edge of its ground, by kind.</summary>
-        static float Reach(BKind k) => k == BKind.Hopper || k == BKind.Furnace || k == BKind.Silo ? .8f : k == BKind.WormDock || k == BKind.RocketWorks || k == BKind.LaunchPad ? .95f : k == BKind.Grower || k == BKind.ChipFab ? .45f : .6f;
+        static float Reach(BKind k) => k == BKind.Hopper || k == BKind.Furnace || k == BKind.Silo ? .8f : k == BKind.WormDock || k == BKind.RocketWorks || k == BKind.LaunchPad ? .95f : k == BKind.Station ? .3f : k == BKind.Grower || k == BKind.ChipFab ? .45f : .6f;
         public static void Lay(Transform t, Building o, BeltShape q, bool run) { t.SetPositionAndRotation(new Vector3(o.x + .5f, q.y, o.z + .5f), Quaternion.Euler(0, o.rot * 90, 0)); if (mpb == null) mpb = new MaterialPropertyBlock(); mpb.SetVector(Bend, new Vector4(q.h0, q.h1, q.turn, run ? 1 : 0)); mpb.SetVector(Slope, new Vector4(q.m0, q.m1, q.lift, 1)); }
         public static void Dress(Model m, BeltShape q, MeshRenderer[] all) { foreach (var r in all) r.SetPropertyBlock(mpb); Set(m, "railL", !q.left); Set(m, "gapL", q.left); Set(m, "railR", !q.right); Set(m, "gapR", q.right); Set(m, "start", !q.fed); Set(m, "stop", q.ends); }
         static void Set(Model m, string p, bool on) { var g = m.P(p).gameObject; if (g.activeSelf != on) g.SetActive(on); }
         void PoseBelt(BView v)
         {
             var o = v.b; var q = v.shape = w.Shape(o); bool run = o.moved != 0; if (!run) { run = true; foreach (var s in o.slot) if (s != Item.None) run = false; } if (v.all == null) v.all = v.m.GetComponentsInChildren<MeshRenderer>(true); Lay(v.m.transform, o, q, run); Dress(v.m, q, v.all);
-            bool mouth = q.into != null && q.into.kind != BKind.Splitter; if (mouth != (v.extra != null)) { if (mouth) v.extra = Model.Make("inlet", transform); else { Destroy(v.extra.gameObject); v.extra = null; } }
+            bool mouth = q.into != null && !World.Split(q.into.kind); if (mouth != (v.extra != null)) { if (mouth) v.extra = Model.Make("inlet", transform); else { Destroy(v.extra.gameObject); v.extra = null; } }
             if (mouth) { v.extra.transform.SetPositionAndRotation(new Vector3(o.x + .5f + World.DX(o.rot) * .5f, q.into.y, o.z + .5f + World.DZ(o.rot) * .5f), Quaternion.Euler(0, o.rot * 90, 0)); v.extra.transform.localScale = new Vector3(1, 1, Reach(q.into.kind)); }
         }
         void Belt(BView v, Vector3 cam)
@@ -54,8 +54,8 @@ namespace SandBarons
             long k = ((long)t.kind * 8 + t.rot) * 8 + state; if (k != key)
             {
                 Clear(); key = k; LastRot = t.rot; top = Mathf.Min(3.4f, Views.Solid[(int)t.kind] + .3f); var mat = state == 2 ? Blue : Mats.Ghost(state == 0); var m = Model.Make(t.kind.ToString().ToLower(), null, mat); all.Add(m); Views.FixExit(m, t);
-                if (t.Def.output) { if (t.kind == BKind.Splitter) for (int i = -1; i < 2; i++) Arrow(m.transform, Quaternion.Euler(0, i * 90, 0) * new Vector3(0, .62f, .95f), i * 90, mat); else Arrow(m.transform, Views.Exit(t) + Vector3.up * .62f, 0, mat, 1.5f); }
-                if (World.Takes(t.kind)) for (int i = t.kind == BKind.Splitter ? 2 : 1; i < (t.kind == BKind.Splitter ? 3 : 4); i++) { float d = ((i & 1) == 0 ? t.Def.d : t.Def.w) * .5f + .45f; Arrow(m.transform, Quaternion.Euler(0, i * 90, 0) * new Vector3(0, .62f, d), i * 90 + 180, Blue, .8f); }
+                if (t.Def.output) { if (World.Split(t.kind)) for (int i = -1; i < 2; i++) Arrow(m.transform, Quaternion.Euler(0, i * 90, 0) * new Vector3(0, .62f, .95f), i * 90, mat); else Arrow(m.transform, Views.Exit(t) + Vector3.up * .62f, 0, mat, 1.5f); }
+                if (World.Takes(t.kind)) for (int i = World.Split(t.kind) ? 2 : 1; i < (World.Split(t.kind) ? 3 : 4); i++) { float d = ((i & 1) == 0 ? t.Def.d : t.Def.w) * .5f + .45f; Arrow(m.transform, Quaternion.Euler(0, i * 90, 0) * new Vector3(0, .62f, d), i * 90 + 180, Blue, .8f); }
             }
             Views.Pose(w, t, all[0].transform);
         }

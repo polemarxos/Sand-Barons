@@ -26,12 +26,12 @@ namespace SandBarons
     {
         /// <summary>Goes up each time something is built, removed or turned.</summary>
         public int layout;
-        public static bool Takes(BKind k) => k == BKind.Splitter || k == BKind.TradePad || k == BKind.Hopper || k == BKind.Silo || k == BKind.DronePort || k == BKind.LaunchPad || k == BKind.Thumper || k == BKind.WormDock || Rules.Of(k) != null;
+        public static bool Takes(BKind k) => Split(k) || k == BKind.Station || k == BKind.TradePad || k == BKind.Hopper || k == BKind.Silo || k == BKind.DronePort || k == BKind.LaunchPad || k == BKind.Thumper || k == BKind.WormDock || Rules.Of(k) != null;
         /// <summary>Does n put loads into this cell, moving in direction dir?</summary>
         public static bool Feeds(Building n, int x, int z, int dir)
         {
             dir &= 3; if (n == null || !n.Def.output) return false; if (n.kind == BKind.Belt) return n.rot == dir && n.x + DX(dir) == x && n.z + DZ(dir) == z;
-            if (n.kind == BKind.Splitter) return dir != ((n.rot + 2) & 3) && n.x + DX(dir) == x && n.z + DZ(dir) == z; if (n.rot != dir) return false; OutCell(n, out int ox, out int oz); return ox == x && oz == z;
+            if (Split(n.kind)) return dir != ((n.rot + 2) & 3) && n.x + DX(dir) == x && n.z + DZ(dir) == z; if (n.rot != dir) return false; OutCell(n, out int ox, out int oz); return ox == x && oz == z;
         }
         void Inputs(Building b, Func<int, int, Building> at, out bool back, out bool left, out bool right, out int turn)
         {
@@ -68,7 +68,7 @@ namespace SandBarons
         /// <summary>A line from a to b with at most one corner. Starts at the exit of a machine, turns a loose end towards the new line, stops at what it reaches.</summary>
         public List<PlanCell> Plan(int ax, int az, int bx, int bz, int rot, bool flip, out Building into)
         {
-            into = null; var l = new List<PlanCell>(); var A = At(ax, az); int start = -1; Building from = null; if (A != null && A.kind != BKind.Belt) { from = A; if (At(bx, bz) == A) return l; if (A.Def.output && A.kind != BKind.Splitter) { OutCell(A, out ax, out az); start = A.rot; A = At(ax, az); if (A != null && A.kind != BKind.Belt) return l; } }
+            into = null; var l = new List<PlanCell>(); var A = At(ax, az); int start = -1; Building from = null; if (A != null && A.kind != BKind.Belt) { from = A; if (At(bx, bz) == A) return l; if (A.Def.output && !Split(A.kind)) { OutCell(A, out ax, out az); start = A.rot; A = At(ax, az); if (A != null && A.kind != BKind.Belt) return l; } }
             if (A != null && A.kind == BKind.Belt) start = A.rot; else if (start < 0) { start = Feeder(ax, az); if (start < 0) start = Loose(ax, az); }
             int dx = Math.Max(-40, Math.Min(40, bx - ax)), dz = Math.Max(-40, Math.Min(40, bz - az)); if (dx == 0 && dz == 0) l.Add(new PlanCell { x = ax, z = az, rot = from != null && start >= 0 ? start : rot, old = A != null });
             else
