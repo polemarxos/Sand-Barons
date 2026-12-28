@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>Sky, sun, haze, day and night, storms and the far dunes.</summary>
     public class Env : MonoBehaviour
     {
-        public static Light sun; public static Vector3 SunDir = Vector3.up; public static float DayK = 1, Storm; public static bool Dark => DayK < .32f || Storm > .5f || Under; public static bool Under; Material sky; float probeT; Color fogNow;
+        public static Light sun; public static Vector3 SunDir = Vector3.up; public static float DayK = 1, Storm; public static bool Dark => DayK < .32f || Storm > .5f || Under; public static bool Under, Giant; Material sky; float probeT; Color fogNow;
         Texture2D land; int gen = 2; GameObject far; ReflectionProbe probe; static readonly Vector3 East = new Vector3(.86f, 0, .30f), Side = new Vector3(-.30f, 0, .86f) * .62f, Moon = new Vector3(-.72f, .52f, .62f).normalized;
         void Awake()
         {
@@ -21,13 +21,13 @@ namespace SandBarons
             float s = up ? 1.8f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, .13f, e)) : .30f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, -.12f, e)); sun.transform.rotation = Quaternion.LookRotation(-(up ? SunDir : Moon)); sun.intensity = s * (1 - .82f * storm); sun.shadowStrength = up ? Mathf.Lerp(.82f, .35f, storm) : .75f;
             sun.color = up ? Color.Lerp(new Color(1, .56f, .30f), new Color(1, .90f, .77f), Mathf.InverseLerp(.02f, .42f, e)) : new Color(.55f, .68f, 1f);
             Color L(Color n, Color d) => Color.Lerp(n, d, DayK); RenderSettings.ambientSkyColor = L(new Color(.36f, .44f, .66f), new Color(.60f, .66f, .78f)) * (1 - .25f * storm); RenderSettings.ambientEquatorColor = L(new Color(.30f, .34f, .50f), Color.Lerp(new Color(.64f, .54f, .45f), new Color(.66f, .42f, .32f), low)); RenderSettings.ambientGroundColor = L(new Color(.17f, .17f, .23f), new Color(.50f, .36f, .25f));
-            var clear = L(new Color(.115f, .14f, .21f), Color.Lerp(new Color(.80f, .645f, .50f), new Color(.86f, .50f, .32f), low)); fogNow = Color.Lerp(clear, L(new Color(.10f, .075f, .055f), new Color(.66f, .44f, .27f)), storm); RenderSettings.fogColor = fogNow; RenderSettings.fogDensity = Mathf.Lerp(.0021f, .034f, storm * storm);
+            var clear = L(new Color(.115f, .14f, .21f), Color.Lerp(new Color(.80f, .645f, .50f), new Color(.86f, .50f, .32f), low)); fogNow = Color.Lerp(clear, L(new Color(.10f, .075f, .055f), new Color(.66f, .44f, .27f)), storm); RenderSettings.fogColor = fogNow; RenderSettings.fogDensity = Mathf.Lerp(.0021f, Giant ? .058f : .034f, storm * storm);
             sky.SetVector("_SunDir", SunDir); sky.SetColor("_FogCol", fogNow.linear); sky.SetFloat("_DayK", DayK); sky.SetFloat("_LowK", low); sky.SetFloat("_Storm", storm);
             RenderSettings.reflectionIntensity = Under ? .07f : 1; if (!Under) return;
             // under the rock: no sun, only lamps and what glows
             sun.intensity = 0; RenderSettings.ambientSkyColor = new Color(.105f, .10f, .13f); RenderSettings.ambientEquatorColor = new Color(.10f, .09f, .11f); RenderSettings.ambientGroundColor = new Color(.09f, .075f, .07f); RenderSettings.fogColor = new Color(.030f, .026f, .034f); RenderSettings.fogDensity = .030f;
         }
-        public void Tick(World w, float dt) { Under = World.Below(Game.I.cam.transform.position.y); Set(w.Day, Mathf.MoveTowards(Storm, w.storm > 0 ? 1 : 0, dt / 7)); probeT -= dt; if (probeT < 0 && !Under) { probeT = 6; probe.RenderProbe(); } }
+        public void Tick(World w, float dt) { Under = World.Below(Game.I.cam.transform.position.y); Giant = w.giant; Set(w.Day, Mathf.MoveTowards(Storm, w.storm > 0 ? 1 : 0, dt / 7)); probeT -= dt; if (probeT < 0 && !Under) { probeT = 6; probe.RenderProbe(); } }
         public void Now(World w, float storm) { Set(w.Day, storm); probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing; probe.RenderProbe(); probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; }
         public void Build(int seed, int gen = 2)
         {

@@ -45,11 +45,11 @@ namespace SandBarons
         static System.Numerics.Vector3 N(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z); public static Vector3 U(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
         public void Clear() => all.Clear();
         public Rig Of(int id) => all.TryGetValue(id, out var c) && c.mine ? c.r : null;
-        static readonly Vector3[] Half = { new Vector3(1.05f, .95f, 1.75f), new Vector3(1.38f, 1.25f, 1.85f) }, Mid = { new Vector3(0, 1.0f, 0), new Vector3(0, 1.3f, 0) };
+        static readonly Vector3[] Half = { new Vector3(1.05f, .95f, 1.75f), new Vector3(1.38f, 1.25f, 1.85f), new Vector3(1.28f, .95f, 3.1f), new Vector3(4.2f, 3, 5.7f) }, Mid = { new Vector3(0, 1.0f, 0), new Vector3(0, 1.3f, 0), new Vector3(0, 1.45f, 0), new Vector3(0, 2.8f, 0) };
         Car Get(Vehicle v)
         {
             if (all.TryGetValue(v.id, out var c)) return c; c = new Car { r = new Rig(v.kind), id = v.id }; var k = c; c.r.ground = (x, z, y) => k.near.Ground(x, z, y);
-            c.r.inside = a => Mathf.Abs(a.X) > 153 || Mathf.Abs(a.Z) > 153 || k.near.Hit(a.X, a.Z, a.Y - .12f, a.Y + .12f, true) || Near.Rim(W, a.X, a.Z, a.Y) || Game.I.views.TrainHit(U(a)); c.near.At(W, v.x, v.z); Set(c, v); return all[v.id] = c;
+            c.r.inside = a => Mathf.Abs(a.X) > 153 || Mathf.Abs(a.Z) > 153 || k.near.Hit(a.X, a.Z, a.Y - .12f, a.Y + .12f, true) || Near.Rim(W, a.X, a.Z, a.Y) || Game.I.views.TrainHit(U(a)) || Game.I.views.InTitan(U(a)); c.near.At(W, v.x, v.z); Set(c, v); return all[v.id] = c;
         }
         void Set(Car c, Vehicle v) { float y = v.phys ? v.y : W.f.Height(v.x, v.z) + .05f; c.r.Place(v.x, y, v.z, v.yaw, v.pitch, v.roll, v.speed); c.r.idle = true; c.r.gas = c.r.turn = 0; }
         /// <summary>The player's own car: what the hands do, then one step.</summary>
@@ -57,18 +57,18 @@ namespace SandBarons
         public void Tick(float dt)
         {
             if (W == null) return; gone.Clear(); foreach (int k in all.Keys) if (!W.cars.Exists(o => o.id == k)) gone.Add(k); foreach (int k in gone) all.Remove(k); int me = Game.I.playing ? Game.I.myId : 0; bool host = Game.I.IsHost;
-            foreach (var v in W.cars) { if (v.driver == me && me != 0 && Game.I.ctl.enabled) continue; var c = Get(v); bool mine = host && (v.driver == 0 || v.driver == me); if (!mine) { c.mine = false; c.near.At(W, v.x, v.z); Set(c, v); continue; } if (!c.mine) { c.mine = true; Set(c, v); } c.r.gas = c.r.turn = 0; c.r.idle = true; v.blade = false;
+            foreach (var v in W.cars) { if (v.kind == VKind.Titan) continue; if (v.driver == me && me != 0 && Game.I.ctl.enabled) continue; var c = Get(v); bool mine = host && (v.driver == 0 || v.driver == me); if (!mine) { c.mine = false; c.near.At(W, v.x, v.z); Set(c, v); continue; } if (!c.mine) { c.mine = true; Set(c, v); } c.r.gas = c.r.turn = 0; c.r.idle = true; v.blade = false;
                 c.look -= dt; if (c.r.asleep) { if (c.look > 0) continue; c.look = .4f; c.near.At(W, v.x, v.z); foreach (var f in c.r.feet) if (Mathf.Abs(c.near.Ground(f.point.X, f.point.Z, f.point.Y + .5f) - f.point.Y) > .035f) c.r.asleep = false; if (c.r.asleep) { v.speed = 0; continue; } } Move(c, v, dt); }
         }
         void Move(Car c, Vehicle v, float dt)
         {
             var r = c.r; c.near.At(W, v.x, v.z); float yw = v.yaw * Mathf.Deg2Rad, s = Mathf.Sin(yw), q = Mathf.Cos(yw); r.drag = 0; if (v.blade && r.Speed > -.2f) { float edge = v.y - Mathf.Sin(v.pitch * Mathf.Deg2Rad) * 2.2f - .07f; r.drag = Mathf.Min(48000, W.f.Heap(v.x + s * 2.4f, v.z + q * 2.4f, s, q, edge, World.BladeHalf, 1.8f) * 8900); }
-            r.Run(Mathf.Min(dt, .1f)); foreach (var o in W.cars) if (o.id != v.id) Touch(c, v, o); var p = r.Origin; v.x = p.X; v.y = p.Y; v.z = p.Z; v.yaw = r.Yaw; v.pitch = r.Pitch; v.roll = r.Roll; v.speed = r.Speed; v.steer = r.steer * Mathf.Rad2Deg; v.phys = true;
+            r.Run(Mathf.Min(dt, .1f)); foreach (var o in W.cars) if (o.id != v.id && o.kind != VKind.Titan) Touch(c, v, o); var p = r.Origin; v.x = p.X; v.y = p.Y; v.z = p.Z; v.yaw = r.Yaw; v.pitch = r.Pitch; v.roll = r.Roll; v.speed = r.Speed; v.steer = r.steer * Mathf.Rad2Deg; v.phys = true;
             c.clang -= dt; if (r.hit > 1.2f && c.clang <= 0) { c.clang = .25f; var a = U(r.hitAt); Game.I.sfx.At(r.hit > 4 ? "clang" : "thump", a, Mathf.Clamp01(r.hit / 9) * .9f + .1f); Game.I.views.Puff(a, .6f, 2, .4f); } r.hit = 0;
         }
         void Touch(Car a, Vehicle v, Vehicle o)
         {
-            if ((new Vector2(v.x - o.x, v.z - o.z)).sqrMagnitude > 36) return; var b = Get(o); One(a, b); One(b, a); void One(Car p, Car q) // corners of p in the box of q
+            if ((new Vector2(v.x - o.x, v.z - o.z)).sqrMagnitude > 49) return; var b = Get(o); One(a, b); One(b, a); void One(Car p, Car q) // corners of p in the box of q
             {
                 var inv = System.Numerics.Quaternion.Conjugate(q.r.q); int k = (int)q.r.kind; var or = q.r.Origin; foreach (var h in p.r.Hull)
                 {
@@ -80,7 +80,7 @@ namespace SandBarons
         /// <summary>Pushes someone on foot out of the cars. Gives how the car that touched him moves.</summary>
         public Vector3? Push(ref Vector3 p)
         {
-            Vector3? hit = null; foreach (var v in W.cars) { if (Mathf.Abs(v.x - p.x) > 5 || Mathf.Abs(v.z - p.z) > 5 || Mathf.Abs(v.y - p.y) > 4) continue; int k = (int)v.kind; var rot = Quaternion.Euler(v.pitch, v.yaw, v.roll); var at = new Vector3(v.x, v.y, v.z); var l = Quaternion.Inverse(rot) * (p + Vector3.up * .9f - at) - Mid[k]; float hx = Half[k].x + .3f, hz = Half[k].z + .3f; if (k == 1 && l.z > 1.2f) { hx = 2.15f; hz = 2.55f; } if (Mathf.Abs(l.x) > hx || Mathf.Abs(l.z) > hz || Mathf.Abs(l.y) > Half[k].y + .85f) continue; if (hx - Mathf.Abs(l.x) < hz - Mathf.Abs(l.z)) l.x = Mathf.Sign(l.x) * hx; else l.z = Mathf.Sign(l.z) * hz; var q = at + rot * (l + Mid[k]); p.x = q.x; p.z = q.z; hit = Quaternion.Euler(0, v.yaw, 0) * Vector3.forward * v.speed; }
+            Vector3? hit = null; foreach (var v in W.cars) { if (Mathf.Abs(v.x - p.x) > 8 || Mathf.Abs(v.z - p.z) > 8 || Mathf.Abs(v.y - p.y) > 4) continue; int k = (int)v.kind; var rot = Quaternion.Euler(v.pitch, v.yaw, v.roll); var at = new Vector3(v.x, v.y, v.z); var l = Quaternion.Inverse(rot) * (p + Vector3.up * .9f - at) - Mid[k]; float hx = Half[k].x + .3f, hz = Half[k].z + .3f; if (k == 1 && l.z > 1.2f) { hx = 2.15f; hz = 2.55f; } if (Mathf.Abs(l.x) > hx || Mathf.Abs(l.z) > hz || Mathf.Abs(l.y) > Half[k].y + .85f) continue; if (hx - Mathf.Abs(l.x) < hz - Mathf.Abs(l.z)) l.x = Mathf.Sign(l.x) * hx; else l.z = Mathf.Sign(l.z) * hz; var q = at + rot * (l + Mid[k]); p.x = q.x; p.z = q.z; hit = Quaternion.Euler(0, v.yaw, 0) * Vector3.forward * v.speed; }
             return hit;
         }
         public bool Clear(float x, float z, float r) { foreach (var v in W.cars) if (new Vector2(v.x - x, v.z - z).magnitude < r + 2) return false; return true; }

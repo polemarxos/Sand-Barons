@@ -48,7 +48,7 @@ namespace SandBarons
         public static void Add(string k, int by = 1) { int v = (int)N(k) + by; n[k] = v; if (!AutoTest.Running) PlayerPrefs.SetInt("n_" + k, v); }
         public static double Now(Goal g, World w) => g.done ? g.max : System.Math.Min(g.max, g.now(w)); public static int Done { get { int k = 0; foreach (var g in All) if (g.done) k++; return k; } }
         public static Goal ForHat(int h) => All.Find(g => g.hat == h); public static Goal ForSuit(int s) => All.Find(g => g.suit == s); public static Goal ForTrim(int c) => All.Find(g => g.trim == c); public static bool Open(Goal g) => g == null || g.done;
-        public static string Prize(Goal g) => g.hat >= 0 ? L.T("Hat: ", "Καπέλο: ") + L.T(Looks.HatEn[g.hat], Looks.HatEl[g.hat]) : g.suit >= 0 ? L.T("New suit", "Νέα στολή") : g.trim >= 0 ? L.T("New colour", "Νέο χρώμα") : "";
+        public static string Prize(Goal g) => g.hat >= 0 ? L.T("Hat: ", "Καπέλο: ") + L.T(Looks.HatEn[g.hat], Looks.HatEl[g.hat]) : g.suit >= 0 ? L.T("New suit", "Νέα ρούχα") : g.trim >= 0 ? L.T("New colour", "Νέο χρώμα") : "";
         public static void Tick(World w, float dt)
         {
             t -= dt; if (t > 0) return; t = 1; if (Game.I.tutor != null || w.time < 2) return; foreach (var g in All) if (!g.done && g.now(w) >= g.max) { g.done = true; if (!AutoTest.Running) PlayerPrefs.SetInt("goal_" + g.key, 1); Game.I.hud.Won(g); }
