@@ -79,7 +79,7 @@ namespace SandBarons
         /// <summary>Hold E with something solid in sight: the rope takes hold and pulls.</summary>
         void Roped(float dt)
         {
-            if (!Pad.Get(KeyCode.E)) { rope = null; return; } if (rope == null && Pad.Hit(KeyCode.E)) { rope = Anchor(); if (rope == null) G.hud.Pop(L.T("Nothing solid there. Look at a rock, a machine or a car within 18 m", "Τίποτα στερεό εκεί. Κοίτα βράχο, μηχανή ή όχημα ως 18 μ."), 2); else G.sfx.Play("clang", .5f); } if (rope != null) G.views.Rope(0, cam.transform.position + cam.transform.rotation * new Vector3(-.25f, -.3f, .5f), rope.Value);
+            if (!Pad.Get(KeyCode.E)) { rope = null; return; } if (rope == null && Pad.Hit(KeyCode.E)) { rope = Anchor(); if (rope == null) G.hud.Pop(L.T("Nothing solid there. Look at a rock, a machine or a car within 18 m", "Τίποτα στερεό εκεί. Κοίτα βράχο, μηχανή ή όχημα ως 18 μ."), 2); else G.sfx.Play("clang", .5f); } if (rope != null) G.views.Rope(0, cam.transform.position + cam.transform.rotation * new Vector3(-.3f, -.55f, .8f), rope.Value);
         }
         public Vector3? Anchor()
         {
