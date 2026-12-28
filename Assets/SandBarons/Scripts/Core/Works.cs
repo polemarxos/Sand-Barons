@@ -49,7 +49,7 @@ namespace SandBarons
         }
 
         // ---------------- explosives
-        public const float Fuse = 5, BlastR = 5.5f; public const float BlastV = 48; readonly List<Building> burnt = new List<Building>();
+        public const float Fuse = 5, BlastR = 5.5f; public const float BlastV = 100; readonly List<Building> burnt = new List<Building>();
         public bool Light(int id) { if (!byId.TryGetValue(id, out var b) || b.kind != BKind.Charge || b.on) return false; b.on = true; b.work = Fuse; b.sent = -1; E(EvKind.Lit, b.CX, b.y, b.CZ, b.id); return true; }
         void RunCharge(Building b, float dt) { if (!b.on) return; b.work -= dt; b.fed = Math.Max(0, (int)(b.work * 10)); if (b.work <= 0) burnt.Add(b); }
         void Blasts() { if (burnt.Count == 0) return; var l = burnt.ToArray(); burnt.Clear(); foreach (var b in l) { if (!byId.ContainsKey(b.id)) continue; Drop(b); E(EvKind.Removed, b.CX, b.y, b.CZ, b.id, (int)b.kind); Blast(b.CX, b.CZ); } }
