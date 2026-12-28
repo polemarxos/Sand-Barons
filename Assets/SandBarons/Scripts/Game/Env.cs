@@ -31,7 +31,7 @@ namespace SandBarons
         public void Now(World w, float storm) { Set(w.Day, storm); probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.NoTimeSlicing; probe.RenderProbe(); probe.timeSlicingMode = ReflectionProbeTimeSlicingMode.IndividualFaces; }
         public void Build(int seed, int gen = 2)
         {
-            this.gen = gen; if (!land) land = new Texture2D(256, 256, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp }; var lc = new Color[] { new Color(.82f, 1.08f, 1.62f, .8f), new Color(1.02f, 1.0f, .90f, 1), new Color(1.16f, .70f, .52f, 1), new Color(.44f, .60f, .86f, .3f) }; for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) { float X = (x / 255f - .5f) * 1024, Z = (y / 255f - .5f) * 1024; var c = Color.white; if (gen > 1) for (int k = 0; k < 4; k++) c = Color.Lerp(c, lc[k], Field.Land(X, Z, k)); land.SetPixel(x, y, new Color(c.r / 2, c.g / 2, c.b / 2, c.a)); } land.Apply(); Ground.Mat.SetTexture("_Land", land);
+            this.gen = gen; if (!land) land = new Texture2D(256, 256, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp }; var lc = new Color[] { new Color(.82f, 1.08f, 1.62f, .8f), new Color(1.02f, 1.0f, .90f, 1), new Color(1.16f, .70f, .52f, 1), new Color(.44f, .60f, .86f, .3f) }; for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) { float X = (x / 255f - .5f) * 1024, Z = (y / 255f - .5f) * 1024; var c = Color.white; if (gen > 1) for (int k = 0; k < 4; k++) c = Color.Lerp(c, lc[k], Field.Land(X, Z, k)); land.SetPixel(x, y, new Color(c.r / 2, c.g / 2, c.b / 2, c.a)); } land.Apply(); Ground.Mat.SetTexture("_Land", land); Ground.Mat.SetFloat("_Lands", gen > 1 ? 1 : 0);
 
             if (far) { foreach (var f in far.GetComponentsInChildren<MeshFilter>()) Destroy(f.sharedMesh); Destroy(far); } far = new GameObject("Far dunes");
             Frame(seed, 156, 420, 4, .25f); Frame(seed, 412, 2000, 22, 1.5f); probe.RenderProbe();
@@ -39,7 +39,7 @@ namespace SandBarons
         void Frame(int seed, float inner, float outer, float step, float sink)
         {
             int n = Mathf.CeilToInt(outer / step); var id = new Dictionary<long, int>(); var v = new List<Vector3>(); var t = new List<int>(); var c = new List<Color32>();
-            int V(int x, int z) { long k = (long)(x + 5000) * 10000 + z + 5000; if (id.TryGetValue(k, out int i)) return i; float X = x * step, Z = z * step; Field.Ground(X, Z, seed, out float s, out _, gen); float e = Mathf.Max(Mathf.Abs(X), Mathf.Abs(Z)); s += Mathf.Clamp01((e - 200) / 900) * 38 * Mathf.Pow(Field.Noise(X / 330, Z / 330, seed + 9), 1.6f) + Mathf.Clamp01((e - 170) / 200) * 5 * Field.Noise(X / 70, Z / 70, seed + 8); if (e < inner + step) s -= sink; i = v.Count; id[k] = i; v.Add(new Vector3(X, s, Z)); c.Add(new Color32(0, 0, 255, 255)); return i; }
+            int V(int x, int z) { long k = (long)(x + 5000) * 10000 + z + 5000; if (id.TryGetValue(k, out int i)) return i; float X = x * step, Z = z * step; Field.Ground(X, Z, seed, out float s, out _, gen); float e = Mathf.Max(Mathf.Abs(X), Mathf.Abs(Z)); s += Mathf.Clamp01((e - 200) / 900) * 38 * Mathf.Pow(Field.Noise(X / 330, Z / 330, seed + 9), 1.6f) + Mathf.Clamp01((e - 170) / 200) * 5 * Field.Noise(X / 70, Z / 70, seed + 8); if (e < inner + step) s -= sink; i = v.Count; id[k] = i; v.Add(new Vector3(X, s, Z)); c.Add(new Color32(0, 0, 255, 0)); return i; }
             for (int z = -n; z < n; z++) for (int x = -n; x < n; x++)
             {
                 float mx = Mathf.Max(Mathf.Abs(x + .5f), Mathf.Abs(z + .5f)) * step; if (mx < inner) continue;
@@ -53,7 +53,9 @@ namespace SandBarons
     /// <summary>Draws the diggable desert in 16 m squares. Only squares that changed are rebuilt, the nearest first.</summary>
     public class Ground : MonoBehaviour
     {
-        static Material mat; public static Material Mat { get { if (!mat) { mat = new Material(Resources.Load<Shader>("Shaders/Sand")); Shader.SetGlobalTexture("_RunT", Texture2D.blackTexture); foreach (var p in new[] { ("_Sand", "sand"), ("_Dune", "dune"), ("_Bed", "bed") }) { mat.SetTexture(p.Item1, Mats.Tex(p.Item2 + "_diff")); mat.SetTexture(p.Item1 + "N", Mats.Tex(p.Item2 + "_nor")); } } return mat; } }
+        /// <summary>The floors of the lands in one texture: old sea, paved city, lava.</summary>
+        static Texture2DArray Stack(string kind, bool linear) { var t = new[] { "sea", "city", "lava" }; var a = Mats.Tex(t[0] + kind); var r = new Texture2DArray(a.width, a.height, 3, a.format, true, linear) { wrapMode = TextureWrapMode.Repeat, anisoLevel = 8, filterMode = FilterMode.Trilinear }; for (int i = 0; i < 3; i++) { var q = Mats.Tex(t[i] + kind); for (int m = 0; m < Mathf.Min(a.mipmapCount, q.mipmapCount); m++) Graphics.CopyTexture(q, 0, m, r, i, m); } return r; }
+        static Material mat; public static Material Mat { get { if (!mat) { mat = new Material(Resources.Load<Shader>("Shaders/Sand")); Shader.SetGlobalTexture("_RunT", Texture2D.blackTexture); foreach (var p in new[] { ("_Sand", "sand"), ("_Dune", "dune"), ("_Bed", "bed") }) { mat.SetTexture(p.Item1, Mats.Tex(p.Item2 + "_diff")); mat.SetTexture(p.Item1 + "N", Mats.Tex(p.Item2 + "_nor")); } mat.SetTexture("_Floors", Stack("_diff", false)); mat.SetTexture("_FloorsN", Stack("_nor", true)); } return mat; } }
         const int C = 32, K = Field.Cells / C; Field f; readonly Mesh[] mesh = new Mesh[K * K]; readonly bool[] dirty = new bool[K * K]; readonly int[] lod = new int[K * K]; readonly byte[] dug = new byte[Field.N * Field.N];
         readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Color32> c = new List<Color32>(); readonly List<int> t = new List<int>(); int dirtyCount;
         public void Build(Field field)
@@ -90,7 +92,7 @@ namespace SandBarons
             {
                 int x = x0 + i * st, z = z0 + j * st, q = z * Field.N + x; float h = f.h[q]; v.Add(new Vector3(x * Field.Size - Field.Half, h, z * Field.Size - Field.Half));
                 float gx = Hh(x - 1, z) - Hh(x + 1, z), gz = Hh(x, z - 1) - Hh(x, z + 1); n.Add(new Vector3(gx, 2 * Field.Size, gz).normalized);
-                float round = (Hh(x - 3, z) + Hh(x + 3, z) + Hh(x, z - 3) + Hh(x, z + 3)) * .25f - h; c.Add(new Color32((byte)(255 * Mathf.Clamp01(1 - (h - f.rock[q]) / .12f)), dug[q], (byte)(255 * Mathf.Clamp(1 - round * .30f, .68f, 1)), 255));
+                float round = (Hh(x - 3, z) + Hh(x + 3, z) + Hh(x, z - 3) + Hh(x, z + 3)) * .25f - h; c.Add(new Color32((byte)(255 * Mathf.Clamp01(1 - (h - f.rock[q]) / .12f)), dug[q], (byte)(255 * Mathf.Clamp(1 - round * .30f, .68f, 1)), Field.G(f.Top(q))));
             }
             for (int j = 0; j < w - 1; j++) for (int i = 0; i < w - 1; i++) { int a = j * w + i; if (Mathf.Abs(v[a].y - v[a + w + 1].y) < Mathf.Abs(v[a + 1].y - v[a + w].y)) { t.Add(a); t.Add(a + w); t.Add(a + w + 1); t.Add(a); t.Add(a + w + 1); t.Add(a + 1); } else { t.Add(a); t.Add(a + w); t.Add(a + 1); t.Add(a + 1); t.Add(a + w); t.Add(a + w + 1); } }
             // skirts hide the cracks between squares of different detail

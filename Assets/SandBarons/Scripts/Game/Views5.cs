@@ -46,6 +46,17 @@ namespace SandBarons
             for (int k = 0; k < n; k++) { var (i, d) = run[Random.Range(0, run.Count)]; if (Random.value > .45f + d * 40) continue; float x = i % Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f), z = i / Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f); var p = new Vector3(x, w.f.Height(x, z), z); if ((p - cam).sqrMagnitude > 700) continue; var q = new Vector3(w.f.Height(x - .4f, z) - w.f.Height(x + .4f, z), 0, w.f.Height(x, z - .4f) - w.f.Height(x, z + .4f)) / .8f; dust.Run(p, new Vector3(q.x, -q.sqrMagnitude, q.z), Mathf.Clamp01(d * 25)); }
         }
 
+        // ---------------- machines full of storm sand
+        MaterialPropertyBlock dustB; static Mesh drift; static readonly int DustId = Shader.PropertyToID("_Dust");
+        /// <summary>Sand lies on and round a machine that a storm has filled.</summary>
+        void Silted(BView v)
+        {
+            float k = v.b.silt; if (Mathf.Abs(k - v.silt) < .02f && (k > 0) == (v.silt > 0)) return; v.silt = k; if (dustB == null) dustB = new MaterialPropertyBlock(); if (v.all == null) v.all = v.m.GetComponentsInChildren<MeshRenderer>(true);
+            foreach (var r in v.all) { if (!r || r.name == "heap") continue; if (k <= 0) { r.SetPropertyBlock(null); continue; } float d = r.sharedMaterial.HasProperty(DustId) ? r.sharedMaterial.GetFloat(DustId) : 0; dustB.Clear(); dustB.SetFloat(DustId, d + k * 2.6f); r.SetPropertyBlock(dustB); }
+            if (!v.heap) { if (k <= 0) return; if (!drift) drift = Lump(1, 1, 11); v.heap = new GameObject("heap").transform; v.heap.SetParent(v.m.transform, false); v.heap.gameObject.AddComponent<MeshFilter>().sharedMesh = drift; v.heap.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Mats.Get("sand"); } v.heap.gameObject.SetActive(k > .01f); var q = Quaternion.Inverse(v.m.transform.rotation) * new Vector3(-Rules.WindX, 0, -Rules.WindZ) * (v.b.Def.w * .22f); v.heap.localPosition = new Vector3(q.x, -.05f, q.z); v.heap.localScale = new Vector3(v.b.Def.w * .72f, .25f + .85f * k, v.b.Def.d * .72f);
+        }
+        public void Sparks(Vector3 p) { for (int i = 0; i < 9; i++) dust.Hit(p); }
+
         // ---------------- tracks in the sand
         class Trail { public readonly List<(Vector3 p, Vector3 s, float t, float d, bool gap)> l = new List<(Vector3, Vector3, float, float, bool)>(); public Mesh m; public GameObject g; public float len, wide; public bool dirty; } readonly Dictionary<int, Trail> trails = new Dictionary<int, Trail>(); static Material trailMat; float trailT; readonly List<Vector3> tv = new List<Vector3>(); readonly List<Vector3> tu = new List<Vector3>(); readonly List<Color> tc = new List<Color>(); readonly List<int> tt = new List<int>();
         void Mark(int key, Vector3 p, Vector3 side, float wide, bool ground, bool bars)
@@ -66,7 +77,7 @@ namespace SandBarons
             }
         }
         // the links of the bulldozer's tracks go round
-        static Mesh link; readonly List<Matrix4x4> links = new List<Matrix4x4>(); const float LoopL = 2.60f, LoopR = .44f; public const float LoopLen = 2 * LoopL + 2 * Mathf.PI * LoopR;
+        static Mesh link; static Material linkMat; readonly List<Matrix4x4> links = new List<Matrix4x4>(); const float LoopL = 2.60f, LoopR = .44f; public const float LoopLen = 2 * LoopL + 2 * Mathf.PI * LoopR;
         void Links(Transform t, float side, float at)
         {
             const int N = 37; for (int i = 0; i < N; i++)
@@ -75,7 +86,7 @@ namespace SandBarons
                 links.Add(t.localToWorldMatrix * Matrix4x4.TRS(new Vector3(side * 1.08f, y, z), Quaternion.Euler(a, 0, 0), Vector3.one));
             }
         }
-        void DrawLinks() { if (links.Count == 0) return; if (!link) link = Model.MeshOf("tracklink", "dark"); var m = mm[6]; if (link && m) for (int k = 0; k < links.Count; k += 1023) { int n = Mathf.Min(1023, links.Count - k); links.CopyTo(k, buf, 0, n); Graphics.DrawMeshInstanced(link, 0, m, buf, n, null, ShadowCastingMode.On, true); } links.Clear(); }
+        void DrawLinks() { if (links.Count == 0) return; if (!link) link = Model.MeshOf("tracklink", "dark"); if (!linkMat) { linkMat = new Material(Mats.Get("dark")) { enableInstancing = true }; } var m = linkMat; if (link && m) for (int k = 0; k < links.Count; k += 1023) { int n = Mathf.Min(1023, links.Count - k); links.CopyTo(k, buf, 0, n); Graphics.DrawMeshInstanced(link, 0, m, buf, n, null, ShadowCastingMode.On, true); } links.Clear(); }
         void End5() { foreach (var t in trails.Values) { Destroy(t.m); Destroy(t.g); } trails.Clear(); run.Clear(); if (hAt != null) System.Array.Clear(hAt, 0, hAt.Length); scan = 2; Running = 0; if (runB != null) { System.Array.Clear(runB, 0, runB.Length); runT.SetPixelData(runB, 0); runT.Apply(false); } Solids.Forget(); Game.I.garage.Clear(); }
     }
 }

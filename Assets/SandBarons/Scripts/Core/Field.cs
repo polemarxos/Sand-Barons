@@ -98,6 +98,8 @@ namespace SandBarons
             if (Math.Abs(h[i] - v) < 1e-5f) return;
             if (v < h[i]) Take(i, h[i] - v); else Lay(i, v - h[i], h[i] - low[i] > 1e-4f ? mix[i] : 1); h[i] = v; Touch(i); if (wake) Wake(i);
         }
+        /// <summary>For the other players: the host says how high and what colour.</summary>
+        public void Show(int i, float v, float g) { if (Math.Abs(h[i] - v) < 1e-5f && Math.Abs(mix[i] - g) < .01f) return; h[i] = v; low[i] = v - 1; mix[i] = g; Touch(i); }
         /// <summary>Sand of a known worth is laid down.</summary>
         void Put(int i, float t, float g) { if (t <= 0) return; Lay(i, t, g); h[i] += t; Touch(i); Wake(i); }
         float Off(int i, float t) { float v = Take(i, t); h[i] -= t; Touch(i); Wake(i); return v; }

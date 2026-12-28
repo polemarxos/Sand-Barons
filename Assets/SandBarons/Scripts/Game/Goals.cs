@@ -15,8 +15,8 @@ namespace SandBarons
             G("lesson", "Good student", "Καλός μαθητής", "Finish the building lesson", "Τελείωσε το μάθημα χτισίματος", 1, w => N("lesson"));
             G("belts", "Moving along", "Όλα κυλάνε", "Have 150 belts", "Στρώσε 150 ιμάντες", 150, w => Count(w, BKind.Belt));
             G("filter", "Sorted", "Κάθε κατεργάρης στον πάγκο του", "Put a filter to work", "Βάλε ένα φίλτρο σε δουλειά", 1, w => w.list.Exists(b => b.kind == BKind.Filter && b.cargo > 0) ? 1 : 0);
-            G("glass", "Glassmaker", "Υαλουργός", "Sell 1,000 glass", "Πούλα 1.000 γυαλιά", 1000, w => w.sold[2], -1, -1, 8);
-            G("chips", "Silicon desert", "Έρημος του πυριτίου", "Sell 200 chips", "Πούλα 200 τσιπ", 200, w => w.sold[6]);
+            G("glass", "Seeing red", "Στα κόκκινα", "Sell 1,000 loads of red sand", "Πούλα 1.000 φορτία κόκκινη άμμο", 1000, w => w.sold[2], -1, -1, 8);
+            G("chips", "Black gold", "Μαύρος χρυσός", "Sell 1,000 loads of black sand", "Πούλα 1.000 φορτία μαύρη άμμο", 1000, w => w.sold[3]);
             G("money", "Good business", "Καλές δουλειές", "Earn $10,000 in one minute", "Βγάλε $10.000 σε ένα λεπτό", 10000, w => Income.PerMin);
             G("money2", "Money like sand", "Λεφτά σαν άμμος", "Earn $100,000 in one minute", "Βγάλε $100.000 σε ένα λεπτό", 100000, w => Income.PerMin, -1, 7);
             G("baron", "Sand Baron", "Βαρόνος της Άμμου", "Get the Sand Baron licence", "Πάρε την άδεια Βαρόνου", 4, w => w.LicenceLevel, -1, 6);
@@ -34,10 +34,10 @@ namespace SandBarons
             G("train", "All aboard", "Επιβιβαστείτε", "Join two stations with rails", "Ένωσε δύο σταθμούς με ράγες", 1, w => w.tracks.Count);
             G("line", "Desert express", "Εξπρές της ερήμου", "Have a railway over 150 m long", "Φτιάξε γραμμή τρένου πάνω από 150 μ.", 150, w => { float l = 0; foreach (var q in w.tracks) l = Mathf.Max(l, q.len); return l; }, -1, 9);
             G("green", "Gardener", "Κηπουρός", "Let an oasis grow to its full size", "Άφησε μια όαση να μεγαλώσει τελείως", 100, w => { int m = 0; foreach (var b in w.list) if (b.kind == BKind.Well) m = Mathf.Max(m, Mathf.Min(b.cargo, b.fed + 15)); return m; });
-            G("dates", "Sweet desert", "Γλυκιά έρημος", "Sell 300 dates", "Πούλα 300 χουρμάδες", 300, w => w.sold[8]);
+            G("dates", "Swept clean", "Παστρικά", "Empty one whole land", "Άδειασε μια ολόκληρη περιοχή", 1, w => w.LandsDone);
             G("robots", "Many small hands", "Πολλά μικρά χέρια", "Have 9 robots", "Απόκτησε 9 ρομπότ", 9, w => w.bots.Count);
             G("mother", "Mother's day", "Γιορτή της μητέρας", "Beat the mother of the worms", "Νίκησε τη μάνα των σκουληκιών", 1, w => N("mother"), 10);
-            G("rocket", "Lift-off", "Εκτόξευση", "Launch a rocket", "Εκτόξευσε έναν πύραυλο", 1, w => w.rockets, 7);
+            G("rocket", "Let it blow", "Ας φυσάει", "Have 10 sand walls and 20 desert trees", "Απόκτησε 10 τοίχους άμμου και 20 δέντρα", 30, w => Mathf.Min(10, Count(w, BKind.Wall)) + Mathf.Min(20, Count(w, BKind.Tree)), 7);
             G("crew", "Company", "Παρέα", "Play with a friend", "Παίξε με έναν φίλο", 2, w => w.players.Count);
             G("half", "Half a desert", "Μισή έρημος", "Remove half of all the sand", "Βγάλε τη μισή άμμο της ερήμου", 50, w => 100 * (1 - Mathf.Clamp01(w.LeftShown)));
             G("end", "Every last grain", "Ως τον τελευταίο κόκκο", "Take the last grain of sand", "Πάρε τον τελευταίο κόκκο άμμου", 3, w => w.ending, 9);

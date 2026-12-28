@@ -61,7 +61,7 @@ namespace SandBarons
         /// <summary>Only the nearest few flood lights are real lights.</summary>
         void Lamps(Vector3 cam, float dt)
         {
-            lampT -= dt; if (lampT > 0) return; lampT = .5f; lampAt.Clear(); foreach (var v in b.Values) if (v.b.on && (v.b.kind == BKind.Lamp || Env.Dark && v.b.kind == BKind.Furnace)) lampAt.Add(v); lampAt.Sort((x, y) => (x.m.transform.position - cam).sqrMagnitude.CompareTo((y.m.transform.position - cam).sqrMagnitude));
+            lampT -= dt; if (lampT > 0) return; lampT = .5f; lampAt.Clear(); foreach (var v in b.Values) if (v.b.on && v.b.kind == BKind.Lamp) lampAt.Add(v); lampAt.Sort((x, y) => (x.m.transform.position - cam).sqrMagnitude.CompareTo((y.m.transform.position - cam).sqrMagnitude));
             int max = PostFx.quality == 0 ? 3 : 7; while (lights.Count < max) { var l = new GameObject("flood").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; lights.Add(l); }
             for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count && w.PowerRatio > .2f; lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, 1, 1.7f)); lights[i].range = la ? 19 : 8; lights[i].intensity = la ? 2.3f : 1.7f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .42f, .14f); }
         }
@@ -74,17 +74,9 @@ namespace SandBarons
                 case BKind.Battery: m.P("gauge").localScale = new Vector3(1, Mathf.Max(.02f, w.Store > 0 ? w.charge / w.Store : 0), 1); break;
                 case BKind.Lamp: if (v.lampOn != (o.on ? 1 : 0)) { v.lampOn = o.on ? 1 : 0; foreach (var r in m.GetComponentsInChildren<MeshRenderer>()) if (r.name == "floodlamp") r.enabled = o.on; } break;
                 case BKind.Sonic: { var t = m.P("rings"); float k = 1 + .10f * Mathf.Sin(Time.time * 7) * v.pow; t.localScale = new Vector3(k, 1, k); break; }
-                case BKind.Polisher: m.P("disc").Rotate(0, dt * 260 * v.pow, 0); m.P("pads").Rotate(0, -dt * 80 * v.pow, 0); break;
-                case BKind.RocketWorks: { var c = m.P("crane"); c.localPosition = new Vector3(0, 3.8f, Mathf.Sin(v.spin * .6f) * 1.1f); m.P("piece").localScale = new Vector3(1, o.on ? Mathf.Clamp(.15f + o.work / 20f, .15f, 1) : .15f, 1); break; }
                 case BKind.MassDriver: { var g = m.P("gun"); if (w.byId.TryGetValue(o.turn, out _)) g.Rotate(0, Mathf.Sin(Time.time * .3f) * dt * 4, 0); if (v.pow > .3f && (v.shot -= dt) < 0) { v.shot = .55f; var d = g.rotation * new Vector3(0, .81f, .58f); dust.Shot(g.position + g.rotation * new Vector3(0, 5.9f, 3.0f), d); } g.localPosition = new Vector3(0, .7f - Mathf.Max(0, v.shot - .42f) * 1.2f, 0); break; }
-                case BKind.LaunchPad:
-                {
-                    if (!v.extra) { v.extra = Model.Make("rocket", transform); v.extra.transform.SetPositionAndRotation(m.transform.position + Vector3.up * .45f, m.transform.rotation); } var r = v.extra.transform; if (v.fly > 0) { v.fly += dt; float h = v.fly * v.fly * 4.5f; r.position = m.transform.position + Vector3.up * (.45f + h) + new Vector3(h * h * .0006f, 0, 0); if (h < 900) for (int i = 0; i < 3; i++) dust.Flame(r.position + Vector3.up * .5f, h < 25); if (v.fly > 17) v.fly = 0; }
-                    else { r.position = m.transform.position + Vector3.up * .45f; float k = o.fed / (float)Rules.RocketParts; r.localScale = new Vector3(1, Mathf.Max(.001f, k), 1); v.extra.gameObject.SetActive(k > .01f); if (o.on && Random.value < dt * 20) dust.Smoke(m.transform.position + Vector3.up); } break;
-                }
             }
         }
-        public void Launch(int id) { if (b.TryGetValue(id, out var v)) { v.fly = .01f; if (v.extra) { v.extra.gameObject.SetActive(true); v.extra.transform.localScale = Vector3.one; } for (int i = 0; i < 14; i++) dust.Puff(v.m.transform.position + new Vector3(Random.Range(-4, 4), .5f, Random.Range(-4, 4)), 4.5f, 4, 1.2f); } }
 
         // what stands or lies on the sand goes down with it
         readonly Dictionary<GameObject, float> sit = new Dictionary<GameObject, float>(); int sinkAt;
@@ -93,9 +85,11 @@ namespace SandBarons
             for (int k = 0; k < 24 && scenery.Count > 0; k++) { var g = scenery[sinkAt = (sinkAt + 1) % scenery.Count]; if (!g || g.name == "city") continue; var p = g.transform.position; float h = w.f.Height(p.x, p.z); if (!sit.TryGetValue(g, out float d)) { sit[g] = p.y - h; continue; } float y = Mathf.Max(h + d, w.f.Rock(p.x, p.z) + Mathf.Min(d, 0)); if (y < p.y - .02f) { p.y = y; g.transform.position = p; } }
             for (int i = 0; i < finds.Length; i++) if (finds[i] && !World.Below(w.finds[i].y)) { var q = w.finds[i]; float d = q.kind == FindKind.Crystal ? .42f : q.kind == FindKind.Crate ? .47f : .52f, y = w.f.Height(q.x, q.z) + d - .04f; if (y < q.y) { q.y = y; var p = finds[i].transform.position; p.y = y - d; finds[i].transform.position = p; } }
         }
+        Quaternion OnRock(float x, float z, float yaw, float l) { float s = Mathf.Sin(yaw * Mathf.Deg2Rad), c = Mathf.Cos(yaw * Mathf.Deg2Rad), q = l * .5f; return Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(-Mathf.Atan2(w.f.Rock(x + s * l, z + c * l) - w.f.Rock(x - s * l, z - c * l), 2 * l) * Mathf.Rad2Deg, 0, Mathf.Atan2(w.f.Rock(x + c * q, z - s * q) - w.f.Rock(x - c * q, z + s * q), 2 * q) * Mathf.Rad2Deg * .6f); }
         void Lands(System.Random r)
         {
-            foreach (var p in w.props) { var m = Model.Make(p.kind == 0 ? "city_house" : p.kind == 1 ? "city_tower" : "city_dome", transform); m.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), Quaternion.Euler(0, p.yaw, 0)); scenery.Add(m.gameObject); m.gameObject.name = "city"; m.Dye("stone", new Color(.95f, .80f, .60f)); }
+            foreach (var p in w.props) { if (p.kind == World.PBlock) continue; var m = Model.Make(new[] { "city_house", "city_tower", "city_dome", "whale", "fountain", "statue", "columns", "basalt" }[p.kind], transform); m.transform.SetPositionAndRotation(new Vector3(p.x, p.y, p.z), p.kind < 3 ? Quaternion.Euler(0, p.yaw, 0) : OnRock(p.x, p.z, p.yaw, p.kind == World.PWhale ? 4f : 2f)); scenery.Add(m.gameObject); m.gameObject.name = "city"; m.Dye("stone", new Color(.95f, .80f, .60f)); }
+            if (w.relicsBelow && w.f.Gen > 1) for (int i = 0; i < 26; i++) { float a = (float)r.NextDouble() * 6.283f, d = 10 + 56 * (float)r.NextDouble(), x = Mathf.Cos(a) * d, z = Mathf.Sin(a) * d; if (new Vector2(x, z - 8).magnitude < 8 || new Vector2(x - World.TentX, z - World.TentZ).magnitude < 7) continue; var m = Model.Make("ammonite", transform); m.transform.SetPositionAndRotation(new Vector3(x, w.f.Rock(x, z) - .01f, z), OnRock(x, z, r.Next(360), .5f)); m.transform.localScale = Vector3.one * (.5f + 1.3f * (float)(r.NextDouble() * r.NextDouble())); m.gameObject.name = "city"; scenery.Add(m.gameObject); }
             if (w.f.Gen < 2) return; for (int i = 0, n = 0; i < 900 && n < 120; i++)
             {
                 float x = (float)r.NextDouble() * 300 - 150, z = (float)r.NextDouble() * 300 - 150; bool c = Field.Land(x, z, 0) > .55f, g = Field.Land(x, z, 3) > .6f; if (!c && !g) continue; n++; var m = Model.Make(c ? "spire" : "fulgurite", transform); float k = c ? 1.0f + 1.5f * (float)(r.NextDouble() * r.NextDouble()) : 1f + 1.6f * (float)r.NextDouble(); m.transform.SetPositionAndRotation(new Vector3(x, (c ? Mathf.Max(w.f.Rock(x, z), w.f.Height(x, z) - .5f * k) : w.f.Height(x, z) - .15f), z), Quaternion.Euler(r.Next(-12, 12), r.Next(360), r.Next(-12, 12))); m.transform.localScale = Vector3.one * k; if (c) m.Dye("crystal", new Color(.20f, .47f, .66f)); scenery.Add(m.gameObject);

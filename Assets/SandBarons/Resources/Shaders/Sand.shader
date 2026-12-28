@@ -1,7 +1,7 @@
-// The desert. Vertex colour: r = how thin the sand is over the rock, g = freshly dug, b = open sky.
+// The desert. Vertex colour: r = how thin the sand is over the rock, g = freshly dug, b = open sky, a = worth of the sand on top (1 light .. 6 black).
 Shader "SB/Sand"
 {
-    Properties { _Sand ("", 2D) = "white" {} _SandN ("", 2D) = "bump" {} _Dune ("", 2D) = "white" {} _DuneN ("", 2D) = "bump" {} _Bed ("", 2D) = "white" {} _BedN ("", 2D) = "bump" {} }
+    Properties { _Sand ("", 2D) = "white" {} _SandN ("", 2D) = "bump" {} _Dune ("", 2D) = "white" {} _DuneN ("", 2D) = "bump" {} _Bed ("", 2D) = "white" {} _BedN ("", 2D) = "bump" {} _Floors ("", 2DArray) = "" {} _FloorsN ("", 2DArray) = "" {} }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
@@ -9,9 +9,10 @@ Shader "SB/Sand"
         #pragma surface surf Dune fullforwardshadows vertex:vert addshadow
         #pragma target 3.5
         #include "SB.cginc"
+        UNITY_DECLARE_TEX2DARRAY(_Floors); UNITY_DECLARE_TEX2DARRAY(_FloorsN); float _Lands;
         sampler2D _RunT, _Green, _Land, _Sand, _SandN, _Dune, _DuneN, _Bed, _BedN; float4 _Cam;
         struct Input { float3 wp; float4 color : COLOR; float3 wn; };
-        struct SO { fixed3 Albedo; fixed3 Normal; half3 Emission; half Rough; half Glint; fixed Alpha; half Occ; };
+        struct SO { fixed3 Albedo; fixed3 Normal; half3 Emission; half Rough; half Glint; fixed Alpha; half Occ; half Gloss; };
         void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz; o.wn = UnityObjectToWorldNormal(v.normal); v.tangent = float4(1, 0, 0, -1); }
         // sand scatters: soft at the edge of light, a little warm glow against the sun, tiny glints
         half4 LightingDune (SO s, half3 V, UnityGI gi)
@@ -24,11 +25,29 @@ Shader "SB/Sand"
             #ifdef UNITY_PASS_FORWARDBASE
             amb = max(amb, lerp(unity_AmbientGround.rgb, unity_AmbientSky.rgb, s.Normal.y * 0.5 + 0.5) * 0.85);   // many lamps on one piece of ground can push the sum below zero
             #endif
-            half4 c; c.rgb = s.Albedo * (gi.light.color * (d + rim) + amb * s.Occ) + gi.light.color * sp * saturate(nl * 3); c.a = 1; return c;
+            half3 sky = 0; if (s.Gloss > 0.01) { half3 R = reflect(-V, s.Normal); half fr = 0.05 + 0.95 * pow(1 - saturate(dot(s.Normal, V)), 5); sp += pow(saturate(dot(R, L)), 260) * 7 * s.Gloss;
+            #ifdef UNITY_PASS_FORWARDBASE
+            sky = lerp(unity_AmbientEquator.rgb, unity_AmbientSky.rgb, saturate(R.y * 1.6)) * fr * s.Gloss * 1.5;
+            #endif
+            }
+            half4 c; c.rgb = sky + s.Albedo * (gi.light.color * (d + rim) + amb * s.Occ) + gi.light.color * sp * saturate(nl * 3); c.a = 1; return c;
         }
         void LightingDune_GI (SO s, UnityGIInput data, inout UnityGI gi) { gi = UnityGlobalIllumination(data, 1, s.Normal); }
         // noise smeared along the slope: threads of sand
         float sb_run (float2 p, float2 d) { float v = 0; for (int i = 0; i < 5; i++) { float2 q = p + d * (i - 2) * 0.11; v += sb_noise(q * 17) * 0.6 + sb_noise(q * 41) * 0.4; } return v * 0.2; }
+        // how much a point belongs to a land: 0 rift, 1 city, 2 deeps, 3 glass (the same sum as Field.Land)
+        float4 sb_lands (float2 p) { float d = length(p); float2 q = p / max(d, 1) * 0.70711; return smoothstep(62, 92, d) * smoothstep(0.55, 0.86, float4(q.x + q.y, q.y - q.x, -q.x - q.y, q.x - q.y)) * _Lands; }
+        // six-sided columns: xy = the middle of the cell, z = distance to the edge
+        float3 sb_hex (float2 p) { float2 s = float2(1, 1.7320508), a = frac(p / s) * s - s * 0.5, b = frac((p - s * 0.5) / s) * s - s * 0.5, g = dot(a, a) < dot(b, b) ? a : b; float2 e = abs(g); return float3(p - g, 0.5 - max(dot(e, s * 0.5), e.x)); }
+        // a round mosaic in the paving of the old city
+        void sb_mosaic (float2 p, inout float3 col, inout half2 n)
+        {
+            float2 c = floor(p / 17) , h = float2(sb_hash(c + 3.1), sb_hash(c + 8.7)), m = p - (c + 0.35 + 0.3 * h) * 17; float r = length(m), R = 2.6 + 2 * h.x; if (h.y < 0.45 || r > R) return;
+            float ring = floor(r / 0.13), cnt = max(6, floor(ring * 6.283)), an = atan2(m.y, m.x) / 6.2831853 + 0.5, t = an * cnt; float2 f = float2(frac(t), frac(r / 0.13)); float2 id = float2(floor(t), ring); float edge = min(min(f.x, 1 - f.x) , min(f.y, 1 - f.y)), fade = saturate(1 - fwidth(r) * 9);
+            float ray = abs(frac(an * 8) - 0.5) * 2, k = r / R; float3 cream = float3(0.52, 0.44, 0.31), blue = float3(0.045, 0.17, 0.21), red = float3(0.30, 0.075, 0.035), gold = float3(0.46, 0.27, 0.06);
+            float3 a = k > 0.92 ? blue : k > 0.86 ? cream : k > 0.78 ? (frac(an * 24) < 0.5 ? red : cream) : k > 0.72 ? blue : k > 0.2 ? (ray > (k - 0.2) * 1.9 ? gold : ray > (k - 0.2) * 1.9 - 0.16 ? red : blue) : k > 0.12 ? cream : red;
+            a *= 0.75 + 0.5 * sb_hash(id + c); a = lerp(a, float3(0.12, 0.09, 0.06), (1 - smoothstep(0.04, 0.12, edge)) * fade); float worn = smoothstep(0.30, 0.45, sb_noise(p * 0.9 + 5)); col = lerp(col, a * (0.8 + 0.4 * sb_noise(p * 6)), worn); n = lerp(n, n * 0.35, worn);
+        }
         void surf (Input IN, inout SO o)
         {
             float2 p = IN.wp.xz; float dist = distance(IN.wp, _WorldSpaceCameraPos); float farK = saturate((dist - 12) / 60);
@@ -39,17 +58,33 @@ Shader "SB/Sand"
             float3 light = float3(0.74, 0.50, 0.305), deep = float3(0.56, 0.335, 0.185);
             float4 land = tex2D(_Land, p / 1024 + 0.5); float3 col = lerp(light, deep, saturate(dug * 0.55 + (1 - macro) * 0.4)) * shade * land.rgb * 2;
             half3 n = UnpackNormal(tex2D(_SandN, p * 0.42)); n.xy *= 0.8 * (1 - farK * 0.7);
+            // red sand lies under the light sand, black sand on the floor
+            float worth = 1 + IN.color.a * 5.1 + (sb_noise(p * 1.1 + 20) - 0.5) * 0.25 * step(0.01, IN.color.a), rd = smoothstep(1.02, 2.45, worth), bk = smoothstep(2.6, 5.2, worth); float grade = lerp(shade, 1, 0.35);
+            col = lerp(col, float3(0.50, 0.150, 0.058) * grade, rd * 0.92); col = lerp(col, float3(0.050, 0.044, 0.050) * grade, bk * 0.94); col *= 1 + 0.10 * sin(IN.wp.y * 21 + sb_noise(p * 0.8) * 4) * saturate(rd * 2) * saturate((1 - IN.wn.y) * 5);
             // wind ripples run along the slope, fade where people have dug
             float2 q = p + (sb_noise(p * 0.35) - 0.5) * 2.4; float w = q.x * 0.78 + q.y * 0.62, br = sb_noise(p * float2(0.9, 0.7) + 9);
             float rip = cos(w * 26 + br * 5), amp = saturate(1.1 - dug * 2) * smoothstep(0.25, 0.6, sb_noise(p / 9 + 3)) * saturate(1 - dist / 42) * saturate((IN.wn.y - 0.8) * 7);
             n.xy += float2(0.78, 0.62) * rip * 0.20 * amp; col *= 1 + 0.05 * sin(w * 26 + br * 5) * amp;
-            fixed3 rk = tex2D(_Bed, p * 0.31).rgb; half3 rn = UnpackNormal(tex2D(_BedN, p * 0.31)); float hgt = dot(rk, 0.33);
-            float k = smoothstep(0.35, 0.62, bare + ((hgt - 0.35) * 0.5 + (sb_noise(p * 3.1) - 0.5) * 0.55) * step(0.02, bare) * (1 - bare * bare)); col = lerp(col, rk * float3(0.62, 0.47, 0.37) * lerp(1, land.rgb * 2, 0.7), k); n = lerp(n, rn * float3(1.4, 1.4, 1), k);
+            fixed3 rk = tex2D(_Bed, p * 0.31).rgb; half3 rn = UnpackNormal(tex2D(_BedN, p * 0.31)); float hgt = dot(rk, 0.33), gloss = 0;
+            float k = smoothstep(0.35, 0.62, bare + ((hgt - 0.35) * 0.5 + (sb_noise(p * 3.1) - 0.5) * 0.55) * step(0.02, bare) * (1 - bare * bare));
+            float3 fl = rk * float3(0.62, 0.47, 0.37) * lerp(1, land.rgb * 2, 0.7); half3 fn = rn * float3(1.4, 1.4, 1);
+            // every land has its own floor
+            float4 ld = sb_lands(p); float br2 = (sb_noise(p * 0.7) - 0.5) * 0.7 + (sb_noise(p * 2.9) - 0.5) * 0.3; float home = 1 - max(max(ld.x, ld.y), max(ld.z, ld.w)); float city = step(0.5, ld.y + br2 * saturate(4 * ld.y * (1 - ld.y))), lava = step(0.5, ld.z + br2 * saturate(4 * ld.z * (1 - ld.z))), sea = step(0.5, home + br2 * saturate(4 * home * (1 - home))) * _Lands, glas = smoothstep(0.42, 0.58, ld.w + br2 * saturate(4 * ld.w * (1 - ld.w)));
+            float3 uv = float3(p * 0.25, city > 0.5 ? 1 : lava > 0.5 ? 2 : 0); float any = max(sea, max(city, lava)); fixed3 fd = UNITY_SAMPLE_TEX2DARRAY(_Floors, uv).rgb; half3 fm = UnpackNormal(UNITY_SAMPLE_TEX2DARRAY(_FloorsN, uv)); fd *= lerp(0.78, 1.2, macro);
+            if (k > 0.01)
+            {
+                if (sea > 0.5) fd *= float3(1.02, 1.05, 1.12);
+                if (city > 0.5) { fd *= 1.45; sb_mosaic(p, fd, fm.xy); }
+                if (lava > 0.5) { float3 hx = sb_hex(p * 0.92 + (sb_noise(p * 0.6) - 0.5) * 0.35); float hh = sb_hash(hx.xy + 4), big = smoothstep(0.35, 0.55, sb_noise(p / 8 + 6)); fd = fd * 1.6 + 0.010; fd *= lerp(1, (0.65 + 0.7 * hh) * lerp(0.22, 1, smoothstep(0.015, 0.075, hx.z)), big); fm.xy += (float2(hh, sb_hash(hx.xy + 9)) - 0.5) * 0.35 * big; }
+                fl = lerp(fl, fd, any); fn = lerp(fn, fm * float3(1.25, 1.25, 1), any);
+                if (glas > 0.01) { float2 g2 = p * 0.33; float wv = sb_noise(g2) - 0.5, cr = abs(sb_noise(p * 0.55 + 3) - 0.5), cr2 = abs(sb_noise(p * 1.7 + 11) - 0.5); float bub = sb_noise(p * 5.5); float3 gc = lerp(float3(0.030, 0.075, 0.060), float3(0.115, 0.165, 0.105), saturate(0.5 + wv + (bub - 0.5) * 0.35)); gc = lerp(gc, float3(0.30, 0.38, 0.32), (1 - smoothstep(0.002, 0.012, cr)) * 0.6 + (1 - smoothstep(0.002, 0.014, cr2)) * 0.25); fl = lerp(fl, gc, glas); fn = lerp(fn, float3((sb_noise(g2 * 3 + 30) - 0.5) * 0.10, (sb_noise(g2 * 3 + 60) - 0.5) * 0.10, 1), glas); gloss = glas * k * smoothstep(0.55, 0.95, bare); }
+            }
+            col = lerp(col, fl, k); n = lerp(n, fn, k);
             // grass where water has reached bare rock
             float gr = tex2D(_Green, p / 320 + 0.5).r; if (gr > 0.01) { float gn = sb_noise(p * 1.3 + 7), gf = sb_noise(p * 9) * 0.5 + sb_noise(p * 31) * 0.5; gr = smoothstep(0.25, 0.75, gr * 1.35 - 0.35 + (gn - 0.5) * 0.9 + (gf - 0.5) * 0.35) * smoothstep(0.25, 0.8, bare); float3 gc = lerp(float3(0.045, 0.075, 0.018), float3(0.155, 0.175, 0.05), gf * 0.75 + (gn - 0.5) * 0.5) * (0.75 + 0.5 * gf); col = lerp(col, gc, gr); n.xy = lerp(n.xy, float2(sb_noise(p * 23) - 0.5, sb_noise(p * 23 + 40) - 0.5) * 1.1, gr); k = max(k, gr); }
             // sand that is running: threads of it stream down the slope
             float run = tex2D(_RunT, (p + 160.25) / 320.5).r; if (run > 0.01) { float2 dn = normalize(IN.wn.xz + 1e-4); float t = _Time.y * 0.8, h0 = frac(t), h1 = frac(t + 0.5), s = lerp(sb_run(p - dn * h0 * 1.3, dn), sb_run(p - dn * h1 * 1.3 + 31.7, dn), abs(h0 * 2 - 1)); run = saturate(run * 1.5) * (1 - k); float th = saturate((s - 0.5) * 3.2 + 0.5); col = lerp(col, light * land.rgb * 2 * 0.92, run * 0.30); col *= 1 + (th - 0.45) * 0.50 * run; n.xy = lerp(n.xy, n.xy * 0.4 + float2(-dn.y, dn.x) * (th - 0.5) * 0.7, run); }
-            float spark = 0; sb_grains(p, 1 - k * 0.85, col, n.xy, spark); o.Albedo = col; o.Normal = normalize(n); o.Rough = lerp(0.35, 0.8, k) - (1 - land.a) * 1.6 * (1 - k); o.Occ = IN.color.b;
+            float spark = 0; sb_grains(p, 1 - k * 0.85, col, n.xy, spark); o.Albedo = col; o.Normal = normalize(n); o.Rough = lerp(0.35, 0.8, k) - (1 - land.a) * 1.6 * (1 - k); o.Occ = IN.color.b; o.Gloss = gloss * (1 - saturate(gr));
             float2 gq = frac(p * 0.25) * 640, g = floor(gq), gc = gq - g - 0.5; o.Glint = step(0.993, frac(sin(dot(g, float2(12.9898, 78.233))) * 43758.5453)) * saturate(1 - dot(gc, gc) * 5) * saturate(1 - dist / 5) * (1 - k); o.Glint = max(o.Glint * (1 - _Grains * 0.6), spark); o.Alpha = 1;
         }
         ENDCG

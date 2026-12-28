@@ -10,7 +10,9 @@ namespace SandBarons
             var s = new Shape(); foreach (var (name, pivot, l) in Model.Parts(model)) { if (!still.Contains(name) && !(name == "gun" && model == "massdriver")) continue; var o = name == "out" ? new Vector3(exit, pivot.y, pivot.z) : pivot; foreach (var (mat, mesh) in l) { if (soft.Contains(mat)) continue; var v = mesh.vertices; var t = mesh.triangles; for (int i = 0; i < v.Length; i++) v[i] = q * ((v[i] + o) * scale); for (int i = 0; i < t.Length; i += 3) { Vector3 a = v[t[i]], b = v[t[i + 1]], c = v[t[i + 2]]; s.Add(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); } } }
             return s.Done();
         }
-        public static Shape Of(Building b) { string k = (int)b.kind + "/" + b.rot; if (!made.TryGetValue(k, out var s)) made[k] = s = Build(b.kind.ToString().ToLower(), Quaternion.Euler(0, b.rot * 90, 0), 1, Views.Exit(b).x); return s; }
+        public static Shape Of(Building b) { if (b.kind == BKind.Tree) return Of(b.fed); string k = (int)b.kind + "/" + b.rot; if (!made.TryGetValue(k, out var s)) made[k] = s = Build(b.kind.ToString().ToLower(), Quaternion.Euler(0, b.rot * 90, 0), 1, Views.Exit(b).x); return s; }
+        /// <summary>Only the trunk of a tree is in the way, thicker as it grows.</summary>
+        static Shape Of(int grown) { string k = "tree" + grown / 25; if (!made.TryGetValue(k, out var s)) made[k] = s = Build("tree", Quaternion.identity, .18f + .82f * (grown / 25) / 4f, 0); return s; }
         static readonly Dictionary<GameObject, Shape> rocks = new Dictionary<GameObject, Shape>();
         public static Shape Of(GameObject g, string model) { if (!rocks.TryGetValue(g, out var s)) rocks[g] = s = Build(model, g.transform.rotation, g.transform.localScale.x, 0); return s; }
         public static void Forget() { rocks.Clear(); }
@@ -26,7 +28,7 @@ namespace SandBarons
         public void At(World world, float x, float z)
         {
             if (w == world && Mathf.Abs(x - cx) < 1.5f && Mathf.Abs(z - cz) < 1.5f && Time.time - when < .25f && layout == w.layout) return; w = world; cx = x; cz = z; when = Time.time; layout = w.layout; l.Clear(); rounds.Clear(); low.Clear(); const float R = 6.5f;
-            foreach (var b in w.list) { if (Mathf.Abs(b.CX - x) > R + b.W * .5f + 1 || Mathf.Abs(b.CZ - z) > R + b.D * .5f + 1) continue; if (Solids.Low(b.kind)) low.Add(b); if (b.kind == BKind.Belt) continue; l.Add((Solids.Of(b), new Vector3(b.CX, b.y, b.CZ), b, null)); if (b.kind == BKind.LaunchPad && b.fed > 0) rounds.Add(new Round { x = b.CX, z = b.CZ, r = 1.0f, lo = b.y, hi = b.y + .45f + 8.5f * b.fed / Rules.RocketParts }); }
+            foreach (var b in w.list) { if (Mathf.Abs(b.CX - x) > R + b.W * .5f + 1 || Mathf.Abs(b.CZ - z) > R + b.D * .5f + 1) continue; if (Solids.Low(b.kind)) low.Add(b); if (b.kind == BKind.Belt) continue; l.Add((Solids.Of(b), new Vector3(b.CX, b.y, b.CZ), b, null)); }
             Game.I.views.Around(x, z, R, this);
         }
         public bool Hit(float x, float z, float lo, float hi, bool fat = false) { foreach (var q in l) if (q.s.Hits(x - q.at.x, z - q.at.z, lo - q.at.y, hi - q.at.y, fat)) return true; foreach (var q in rounds) { float a = x - q.x, b = z - q.z, r = q.r + (fat ? .12f : 0); if (a * a + b * b < r * r && lo < q.hi && hi > q.lo) return true; } return false; }

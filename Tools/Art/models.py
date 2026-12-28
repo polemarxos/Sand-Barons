@@ -189,45 +189,6 @@ def turbine():
         f = [(i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j) for i in range(n) for j in range(4)] + [(0, 1, 2, 3), (n * 4, n * 4 + 1, n * 4 + 2, n * 4 + 3)]
         o = hull(v, f, 'white', 0, True); o.data.transform(Matrix.Translation((0, 0, 8.4)) @ Matrix.Rotation(a, 4, 'Y'))
 @model
-def furnace():
-    part('body'); box((0, 0, .14), (2.9, 2.9, .28), 'concrete', .04); box((0, -.2, 1.0), (2.1, 1.9, 1.5), 'rust', .06)
-    for z in (.45, 1.0, 1.55): box((0, -.2, z), (2.2, 2.0, .1), 'dark', .015)
-    for x in (-1.0, 0, 1.0): box((x, -1.17, 1.0), (.1, .06, 1.4), 'dark', .012); box((x, .77, 1.0), (.1, .06, 1.4), 'dark', .012)
-    lathe([(.75, 0), (.68, .5), (.42, .85), (.3, .95), (.27, 1.9), (.33, 1.95), (.33, 2.1), (.24, 2.1), (.24, 1.7)], 'rust', (0, -.3, 1.72)); box((0, .8, .95), (.95, .1, .75), 'dark', .02); box((0, .855, .95), (.72, .03, .5), 'heat', .01)
-    for k in range(5): box((-.3 + k * .15, .88, .95), (.035, .04, .54), 'dark', .006)
-    hull([(-.45, .86, .75), (.45, .86, .75), (.45, .86, .5), (-.45, .86, .5), (-.3, 1.5, .62), (.3, 1.5, .62), (.3, 1.5, .36), (-.3, 1.5, .36)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'paint', .02)
-    frustum((0, -1.05, 1.75), (.5, .5), (1.0, .8), .5, 'paint', .02, True); pipe(bend([(1.05, .3, .6), (1.32, .3, .6), (1.32, .3, 1.9), (.5, -.1, 2.3)], .16), .07, 'copper'); pipe(bend([(1.05, -.5, .6), (1.32, -.5, .6), (1.32, -.5, 1.6), (.9, -.5, 1.9)], .16), .07, 'copper')
-    cyl((-1.28, .2, .85), .2, 1.1, 'red', n=20, bevel=.04); cyl((-1.28, -.3, .85), .2, 1.1, 'red', n=20, bevel=.04); pipe(bend([(-1.28, .2, 1.4), (-1.28, .2, 1.6), (-.9, .2, 1.6)], .08), .02, 'copper'); panel((-1.12, .95, 1.0), .34, .5, (0, 0, 0)); lamp((.9, .6, 1.75))
-@model
-def grower():
-    part('body'); box((0, 0, .12), (2.9, 3.9, .24), 'concrete', .03); box((0, 0, .45), (2.6, 3.5, .45), 'white', .05); box((0, 0, 2.25), (2.6, 3.5, .3), 'white', .06); chute(2.0, .3)
-    for x in (-1.2, 1.2):
-        for y in (-1.6, 1.6): box((x, y, 1.35), (.16, .16, 1.6), 'grey', .02)
-    for i, (x, y) in enumerate(((-.62, -1), (.62, -1), (-.62, .15), (.62, .15))):
-        cyl((x, y, .72), .46, .12, 'steel', n=32); cyl((x, y, 2.06), .46, .12, 'steel', n=32); cyl((x, y, 1.4), .4, 1.26, 'tubeglass', n=32, bevel=0)
-    pipe(bend([(1.0, -1.75, .6), (1.0, -1.95, .6), (1.0, -1.95, 2.25), (1.0, -1.7, 2.25)], .1), .06, 'copper'); pipe(bend([(.7, -1.75, .6), (.7, -1.95, .6), (.7, -1.95, 2.25), (.7, -1.7, 2.25)], .1), .06, 'copper')
-    box((0, .3, 2.55), (1.2, 1.4, .34), 'grey', .04)
-    for x in (-.3, .3): cyl((x, .3, 2.74), .24, .06, 'dark', n=24)
-    panel((-.8, 1.8, 1.25), .5, .6); box((0, 1.3, 1.0), (1.2, .5, .7), 'white', .05); lamp((1.1, 1.5, 2.42))
-    part('crystals')
-    for i, (x, y) in enumerate(((-.62, -1), (.62, -1), (-.62, .15), (.62, .15))): cluster((x, y, .78), .55, 7, 40 + i)
-def cluster(at, s, n, seed, mat='crystal'):
-    r = random.Random(seed)
-    for k in range(n):
-        a = r.random() * 6.28; t = r.random() * .5 * (k > 0); h = s * (1.6 if k == 0 else r.uniform(.6, 1.2)); w = h * r.uniform(.13, .18); d = Vector((sin(t) * cos(a), sin(t) * sin(a), cos(t)))
-        b = Vector(at) + Vector((cos(a), sin(a), 0)) * s * .25 * (k > 0); lathe([(0, -.1 * h), (w * .8, 0), (w, h * .72), (0, h)], mat, b, d.to_track_quat('Z', 'Y').to_euler(), n=6)
-@model
-def sifter():
-    part('body'); box((0, 0, .1), (2.8, 2.8, .2), 'concrete', .03); chute(1.5, .3)
-    for x in (-1.15, 1.15):
-        for y in (-1.1, 1.0): box((x, y, .95), (.13, .13, 1.6), 'paint', .015)
-        box((x, -.05, 1.72), (.13, 2.3, .13), 'paint', .015); tube((x, -1.1, .3), (x, 1.0, 1.6), .03, 'steel')
-    frustum((0, .4, .3), (.5, .5), (1.7, 1.6), .6, 'steel', .02, True); frustum((0, -1.05, 1.7), (.5, .4), (1.1, .8), .5, 'paint', .02, True); motor((1.15, -1.1, 1.95), (pi / 2, 0, 0)); panel((-1.2, 1.12, 1.1), .34, .45); box((0, 1.05, .55), (.7, .5, .3), 'paint', .03); lamp((-1.15, 1.0, 1.78))
-    part('drum', (0, -.05, 1.35)); A = (pi / 2, 0, 0)
-    for y in (-1.05, -.35, .35, .95): lathe([(.76, -.045), (.82, -.045), (.82, .045), (.76, .045), (.76, -.045)], 'paint', (0, y, 1.35), A, 36)
-    for k in range(30): a = 2 * pi * k / 30; box((.78 * cos(a), -.05, 1.35 + .78 * sin(a)), (.03, 2.0, .06), 'steel', .004, (0, -a, 0))
-    for k in range(12): lathe([(.745, -.008), (.765, -.008), (.765, .008), (.745, .008), (.745, -.008)], 'copper', (0, -.95 + k * .165, 1.35), A, 30)
-@model
 def silo():
     part('body'); cyl((0, 0, .1), 1.42, .2, 'concrete', n=40); lathe([(1.2, .2), (1.2, 3.3), (1.12, 3.42), (.35, 3.95), (.3, 4.05), (0, 4.05)], 'white', n=48)
     for k in range(14): lathe([(1.2, 0), (1.235, .04), (1.2, .08)], 'white', (0, 0, .4 + k * .2), n=48)
@@ -361,6 +322,108 @@ def tent():
         for x, y, ex, ey in ((s * X, Y, s * 1.35, 1.35), (s * X, -Y, s * 1.35, -1.35), (s * X, 0, s * 1.7, 0), (s * 1.72, Y, 0, 1.7), (s * 1.5, -Y, 0, -1.7)): tube((x, y, 2.1), (x + ex, y + ey, .08), .011, 'canvas', 6); cyl((x + ex * 1.02, y + ey * 1.02, .06), .025, .34, 'wood', (.3 * -ey, .3 * ex, 0), n=8, bevel=.004)
     tube((-R, 0, 3.8), (-R, 0, 5.0), .02, 'wood', 8)
     part('flag', (-R, 0, 4.72)); sheet(lambda u, v: (-R + .02 + u * .95, .07 * math.sin(u * 7) * u, 4.95 - v * .46 - .04 * u), 16, 5, ('stripe',), .012)
+@model
+def wall():
+    """3 m of corrugated steel on posts, across the wind"""
+    part('body'); random.seed(2); L = 3.96
+    for x in (-1.9, -.64, .64, 1.9): box((x, .06, 1.45), (.12, .14, 3.0), 'steel', .015); tube((x, .1, 2.2), (x, .46, .1), .035, 'steel', 8); box((x, .3, .05), (.24, .5, .1), 'dark', .015)
+    n = 66
+    for k in range(3):
+        x0 = -1.96 + k * 1.31; w = 1.33; P = lambda u, v, x0=x0, k=k: (x0 + u * w, -.06 - .03 * math.sin(u * 13 * 2 * pi) - (k % 2) * .025, .02 + v * (2.95 - .05 * (k == 1)))
+        sheet(P, n, 6, (('paint', 'rust', 'canvas')[k] if k != 2 else 'rust',), .012)
+    for z in (.45, 1.5, 2.6): box((0, .02, z), (L, .05, .09), 'dark', .01)
+    for x in (-1.3, 0, 1.3):
+        for z in (.45, 1.5, 2.6): cyl((x, -.11, z), .03, .03, 'steel', (pi / 2, 0, 0), n=8, bevel=0)
+    box((0, -.02, 3.0), (L, .16, .07), 'paint', .015); lamp((-1.9, .06, 3.02), 'red', .035)
+@model
+def tree():
+    part('body'); r = random.Random(11); top = []
+    def limb(p, d, l, w, k):
+        q = p + d * l; m = p + d * l * .5 + Vector((r.uniform(-.1, .1), r.uniform(-.1, .1), .05)) * l; tube(p, m, w, 'trunk', 9); tube(m, q, w * .82, 'trunk', 9)
+        if k == 0: top.append(q); return
+        for i in range(3 if k == 2 else 2): a = r.random() * 6.28; e = (d * .55 + Vector((cos(a), sin(a), .42 + .2 * r.random())) * .75).normalized(); limb(q, e, l * r.uniform(.62, .82), w * .62, k - 1)
+    limb(Vector((0, 0, -.1)), Vector((.12, .05, 1)).normalized(), 1.15, .105, 2)
+    v = []; f = []
+    for c in top:
+        for n in range(64):
+            a = r.random() * 6.28; b = r.uniform(-.35, 1); d = r.random() ** .5 * .62; p = c + Vector((cos(a) * d, sin(a) * d, .10 + b * .26 * (1 - d))); g = r.random() * 6.28; u = Vector((cos(g), sin(g), r.uniform(-.35, .35))) * r.uniform(.10, .17); w = Vector((-sin(g), cos(g), r.uniform(-.3, .3))) * r.uniform(.028, .045); i = len(v); v += [p - u, p + w, p + u, p - w]; f += [(i, i + 1, i + 2, i + 3)]
+    leaf(v, f)
+@model
+def blower():
+    part('body'); box((0, 0, .08), (1.9, 1.9, .16), 'concrete', .03); box((0, -.25, .42), (1.1, 1.0, .55), 'paint', .06); [box((s * .56, -.25, .42 + k * .09), (.02, .7, .035), 'dark', .003) for s in (-1, 1) for k in range(-2, 3)]; panel((.72, -.82, .75), .3, .4); [tube((s * .5, .1, .6), (s * .62, .2, 1.45), .05, 'steel') for s in (-1, 1)]
+    lathe([(.70, -.42), (.78, -.38), (.72, -.1), (.70, .3), (.76, .46), (.70, .48), (.64, .3), (.66, -.1), (.70, -.38)], 'paint', (0, .15, 1.45), (-pi / 2, 0, 0), 48); lathe([(.17, -.36), (.17, .22), (.10, .34), (0, .36)], 'dark', (0, .15, 1.45), (-pi / 2, 0, 0), 28)
+    for k in range(3): a = k * 2 * pi / 3; tube((.15 * cos(a), .40, 1.45 + .15 * sin(a)), (.68 * cos(a), .40, 1.45 + .68 * sin(a)), .02, 'steel', 8)
+    [lathe([(q, 0), (q + .012, .01), (q, .02)], 'steel', (0, .60, 1.45), (-pi / 2, 0, 0), 40) for q in (.2, .34, .48, .62)]; lamp((0, -.3, .69), 'glow', .05)
+    part('fan', (0, .02, 1.45))
+    for k in range(7):
+        a = k * 2 * pi / 7; c, q = cos(a), sin(a); R = lambda d, t, y: (d * c - t * q, .02 + y, 1.45 + d * q + t * c); hull([R(.16, -.05, -.06), R(.16, .05, .06), R(.62, .13, .08), R(.62, -.13, -.08), R(.16, -.05, -.045), R(.16, .05, .075), R(.62, .13, .095), R(.62, -.13, -.065)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'steel', .004)
+# ---------------- what lies on the floor of the desert
+def star(z0, z1, r0, r1, mat, at, n=16, dip=.07):
+    """a fluted shaft"""
+    x, y, z = at; m = n * 4; bm = bmesh.new(); rings = []
+    for k in range(7):
+        t = k / 6; r = r0 + (r1 - r0) * t; rings.append([bm.verts.new((x + r * (1 - dip * (.5 + .5 * cos(i * 2 * pi / 4)) ** .6 * 1.0) * cos(i * 2 * pi / m), y + r * (1 - dip * (.5 + .5 * cos(i * 2 * pi / 4)) ** .6) * sin(i * 2 * pi / m), z + z0 + (z1 - z0) * t)) for i in range(m)])
+    for a, b in zip(rings, rings[1:]): [bm.faces.new((a[i], a[(i + 1) % m], b[(i + 1) % m], b[i])) for i in range(m)]
+    bm.faces.new(rings[-1]); bm.faces.new(list(reversed(rings[0]))); add(bm, mat, 0, True)
+@model
+def whale():
+    """14 m of bones, half sunk in the floor of the old sea; the head is forward"""
+    part('body'); r = random.Random(4); sp = lambda t: Vector((.35 * math.sin(t * 2.2), 3.6 - 10.4 * t, 1.25 + .28 * math.sin(t * 3.0) - 1.15 * t * t))
+    for k in range(30):
+        t = k / 29; p = sp(t); q = .25 * (1 - .68 * t); d = (sp(min(1, t + .02)) - sp(max(0, t - .02))).to_track_quat('Z', 'Y').to_euler(); lathe([(0, -q * .52), (q * .8, -q * .52), (q * .62, 0), (q * .8, q * .52), (0, q * .52)], 'bone', p, d, 16)
+        if t < .8: hull([p + Vector((-.03, -.09, q * .4)), p + Vector((.03, -.09, q * .4)), p + Vector((.03, .09, q * .4)), p + Vector((-.03, .09, q * .4)), p + Vector((-.02, -.28, q * 2.5)), p + Vector((.02, -.28, q * 2.5)), p + Vector((.02, -.12, q * 2.6)), p + Vector((-.02, -.12, q * 2.6))], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'bone', .01); [tube(p, p + Vector((s * q * 2.2, -.1, -.03)), q * .2, 'bone', 8) for s in (-1, 1)]
+    for k in range(12):
+        t = .04 + k * .047; p = sp(t); g = 1.0 + .75 * math.sin(pi * min(1, (k + 1.5) / 9)); w = 1.0 + .55 * math.sin(pi * min(1, (k + 2) / 10))
+        for s in (-1, 1):
+            if (k, s) in ((4, 1), (9, -1)): continue
+            cut = .62 if (k, s) in ((7, 1), (2, -1)) else 1; pipe([p + Vector((s * w * math.sin(a * 1.95) * 1.02, -.42 * a, .16 + .42 * math.sin(a * 2.2) - g * 1.15 * a * a)) for a in [q / 12 * cut * 1.28 for q in range(13)]], .062 - .0016 * k, 'bone', 8)
+    pipe([(1.15, 1.7, .12), (1.9, 1.3, .16), (2.7, .5, .06)], .07, 'bone', 8)
+    # the skull: a long beak, two brows, the jaw bones beside it
+    hull([(-.95, 3.7, .35), (.95, 3.7, .35), (.62, 5.2, .25), (-.62, 5.2, .25), (-.62, 3.8, 1.7), (.62, 3.8, 1.7), (.40, 5.1, 1.15), (-.40, 5.1, 1.15)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'bone', .16)
+    hull([(-.5, 5.0, .3), (.5, 5.0, .3), (.09, 8.0, .10), (-.09, 8.0, .10), (-.34, 5.0, 1.1), (.34, 5.0, 1.1), (.06, 7.9, .34), (-.06, 7.9, .34)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'bone', .07)
+    for s in (-1, 1): pipe([(s * 1.05, 4.0, .28), (s * 1.35, 5.2, .22), (s * 1.05, 6.8, .16), (s * .32, 8.25, .10)], .115, 'bone', 10); lathe([(.10, -.05), (.30, -.02), (.33, .05), (.22, .10), (.12, .02)], 'bone', (s * .80, 4.25, .95), (0, s * pi / 2, 0), 20)
+@model
+def ammonite():
+    part('body'); P = []; n = 110
+    for k in range(n): t = k / (n - 1); a = t * 6.2 * pi; rr = .06 + .52 * t ** 1.6; P.append((Vector((rr * cos(a), rr * sin(a), .02 + .05 * t)), .03 + .135 * t ** 1.5))
+    bm = bmesh.new(); rings = []
+    for i, (p, w) in enumerate(P):
+        d = (P[min(n - 1, i + 1)][0] - P[max(0, i - 1)][0]).normalized(); s = d.cross(Vector((0, 0, 1))).normalized(); q = w * (1 + .11 * (i % 2)); rings.append([bm.verts.new(p + s * cos(b) * q + Vector((0, 0, 1)) * sin(b) * q * .8) for b in [j * pi / 6 for j in range(12)]])
+    for a, b in zip(rings, rings[1:]): [bm.faces.new((a[j], a[(j + 1) % 12], b[(j + 1) % 12], b[j])) for j in range(12)]
+    bm.faces.new(rings[0]); bm.faces.new(rings[-1]); add(bm, 'bone', 0, True)
+def drum_stone(at, r, h, rot=(0, 0, 0)): cyl(at, r, h, 'stone', rot, n=40, bevel=.035)
+@model
+def columns():
+    part('body')
+    for k, y in enumerate((-4.2, -1.4, 1.4, 4.2)):
+        box((0, y, .12), (1.25, 1.25, .5), 'stone', .05); lathe([(.52, .37), (.56, .42), (.52, .50), (.45, .53), (.49, .60), (.44, .66)], 'stone', (0, y, 0), n=40); h = (3.7, 3.7, 1.55, 3.7)[k]; star(.62, h, .40, .34, 'stone', (0, y, 0))
+        if h > 3: lathe([(.34, h - .02), (.40, h + .05), (.36, h + .09), (.50, h + .26), (0, h + .26)], 'stone', (0, y, 0), n=40); box((0, y, h + .34), (1.1, 1.1, .16), 'stone', .03)
+    box((0, -2.8, 4.36), (.82, 4.0, .48), 'stone', .06); box((0, -2.8, 4.66), (1.0, 4.2, .14), 'stone', .03)
+    drum_stone((1.25, 1.9, .28), .36, 1.0, (pi / 2, 0, .5)); drum_stone((1.9, 3.1, .26), .35, .8, (pi / 2, .2, 1.3)); box((-1.1, 3.2, .18), (.9, 1.3, .4), 'stone', .06, (.15, .1, .5))
+@model
+def statue():
+    """a robed keeper with a bowl in his hands"""
+    part('body'); box((0, 0, .15), (2.1, 2.1, .5), 'stone', .06); box((0, 0, .7), (1.5, 1.5, .8), 'stone', .05); box((0, 0, 1.14), (1.7, 1.7, .14), 'stone', .03); z = 1.2; n = 72; bm = bmesh.new(); rings = []
+    prof = [(.60, 0), (.57, .15), (.50, .6), (.44, 1.1), (.41, 1.5), (.44, 1.85), (.46, 2.1), (.40, 2.32), (.20, 2.46), (.15, 2.54)]
+    for r0, h in prof: rings.append([bm.verts.new((r0 * (1 + .075 * max(0, 1 - h / 1.7) * math.sin(k * 2 * pi / n * 13)) * cos(k * 2 * pi / n) * 1.08, r0 * (1 + .075 * max(0, 1 - h / 1.7) * math.sin(k * 2 * pi / n * 13)) * sin(k * 2 * pi / n) * .82, z + h)) for k in range(n)])
+    for a, b in zip(rings, rings[1:]): [bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k])) for k in range(n)]
+    bm.faces.new(rings[-1]); add(bm, 'stone', 0, True)
+    lathe([(0, -.24), (.13, -.21), (.19, -.05), (.20, .08), (.15, .21), (0, .26)], 'stone', (0, .03, z + 2.80), n=32); lathe([(.21, -.2), (.26, -.1), (.265, .1), (.2, .26), (0, .34)], 'stone', (0, -.04, z + 2.78), n=32); lathe([(.30, .0), (.31, .05), (.27, .06), (.27, 0)], 'gold', (0, -.03, z + 2.98), n=36)
+    for s in (-1, 1): pipe(bend([(s * .46, 0, z + 2.12), (s * .56, .10, z + 1.62), (s * .20, .50, z + 1.62)], .14), .105, 'stone', 12)
+    lathe([(0, 0), (.12, .0), (.30, .13), (.34, .21), (.31, .21), (.26, .14), (0, .06)], 'stone', (0, .56, z + 1.60), n=36)
+@model
+def fountain():
+    part('body'); prism([(3.1 * cos(k * pi / 4 + pi / 8), 3.1 * sin(k * pi / 4 + pi / 8)) for k in range(8)], .3, 'stone', bevel=.05)
+    lathe([(2.35, .3), (2.55, .34), (2.55, .82), (2.65, .88), (2.65, .98), (2.3, .98), (2.3, .42), (0, .42)], 'stone', n=64); star(.4, 1.55, .32, .24, 'stone', (0, 0, 0)); lathe([(.24, 1.5), (.5, 1.62), (1.05, 1.82), (1.12, 1.92), (1.02, 1.92), (.5, 1.76), (0, 1.74)], 'stone', n=56); lathe([(.14, 1.74), (.11, 2.1), (.30, 2.24), (.36, 2.32), (.28, 2.31), (0, 2.24)], 'stone', n=40); lathe([(0, 2.24), (.09, 2.3), (.12, 2.42), (.05, 2.56), (0, 2.66)], 'gold', n=24)
+    for k in range(8): a = k * pi / 4; box((2.6 * cos(a), 2.6 * sin(a), .62), (.18, .5, .5), 'stone', .03, (0, 0, a))
+@model
+def basalt():
+    part('body'); r = random.Random(8); s = .36
+    for q in range(-4, 5):
+        for k in range(-4, 5):
+            x, y = s * 1.732 * (q + k / 2), s * 1.5 * k; d = math.hypot(x, y)
+            if d > 1.95: continue
+            h = max(.25, 2.5 * (1 - (d / 2.1) ** 1.4) + r.uniform(-.35, .35)); prism([(x + s * .985 * cos(pi / 6 + j * pi / 3), y + s * .985 * sin(pi / 6 + j * pi / 3)) for j in range(6)], h + .5, 'basalt', (0, 0, -.5), bevel=.022)
 @model
 def find_crystal(): part('body'); cluster((0, 0, 0), .42, 9, 3)
 @model
@@ -550,44 +613,6 @@ def intake():
         part('roll%d' % i, (0, y, .2)); cyl((0, y, .2), .13, 2.4, 'dark', (0, pi / 2, 0), n=20)
         for k in range(24): q = k * pi / 4; box((-1.13 + k * .098, y + .2 * cos(q), .2 + .2 * sin(q)), (.09, .06, .16), 'steel', .008, (q - pi / 2, 0, 0))
 @model
-def polisher():
-    part('body'); box((0, 0, .1), (2.9, 2.9, .2), 'concrete', .03); box((0, -.1, .62), (2.3, 2.1, .9), 'white', .06); box((0, -.1, 1.1), (2.4, 2.2, .08), 'dark', .02); chute(1.5, .3); pipe(bend([(-1.0, .9, .6), (-1.0, .9, 2.35), (0, 0, 2.35), (0, 0, 2.1)], .2), .08, 'paint'); panel((1.0, 1.0, 1.0), .4, .6); frustum((0, -1.1, 1.1), (.6, .4), (1.2, .7), .4, 'paint', .02, True); lamp((-1.0, .9, 2.42))
-    lathe([(.98, 0), (1.02, 0), (1.02, .1), (.98, .1), (.98, 0)], 'steel', (0, 0, 1.14), n=48)
-    part('disc', (0, 0, 1.2)); cyl((0, 0, 1.2), .93, .05, 'mirror', n=56); cyl((0, 0, 1.24), .1, .06, 'paint', n=20)
-    part('pads', (0, 0, 1.7)); cyl((0, 0, 1.95), .09, .5, 'steel'); box((0, 0, 1.7), (1.4, .12, .1), 'paint', .02); [(cyl((s * .55, 0, 1.5), .05, .35, 'steel'), cyl((s * .55, 0, 1.31), .24, .1, 'cloth', n=28, bevel=.02)) for s in (-1, 1)]
-@model
-def chipfab():
-    part('body'); box((0, 0, .1), (3.9, 2.9, .2), 'concrete', .03); box((0, -.1, 1.2), (3.6, 2.4, 2.0), 'white', .1); box((0, -.1, .4), (3.66, 2.46, .3), 'dark', .03); box((0, 1.12, 1.45), (2.6, .05, .8), 'cleanglow', .01); [box((-1.3 + k * .65, 1.15, 1.45), (.05, .04, .84), 'white', .008) for k in range(5)]
-    for x in (-1.1, 0, 1.1): lathe([(.30, 0), (.36, 0), (.36, .3), (.30, .3), (.30, 0)], 'grey', (x, -.3, 2.2), n=32); cyl((x, -.3, 2.24), .3, .03, 'dark', n=28)
-    pipe(bend([(1.84, -.8, .5), (2.0, -.8, .5), (2.0, -.8, 2.5), (1.2, -.8, 2.5), (1.2, -.8, 2.2)], .15), .08, 'copper'); pipe(bend([(-1.84, -.5, .6), (-1.98, -.5, .6), (-1.98, -.5, 2.45), (-1.2, -.9, 2.45), (-1.2, -.9, 2.2)], .15), .06, 'copper'); panel((1.5, 1.2, .95), .4, .6); lamp((1.6, .9, 2.2), 'cleanglow'); box((-1.4, -.9, 2.5), (.5, .5, .6), 'paint', .05)
-    part('out'); chute(1.5, .3, .62)
-    for i, x in enumerate((-1.1, 0, 1.1)): part('fan%d' % i, (x, -.3, 2.42)); cyl((x, -.3, 2.42), .06, .08, 'paint', n=16); [box((x + .16 * cos(q), -.3 + .16 * sin(q), 2.42), (.24, .1, .012), 'steel', .003, (.5, 0, q)) for q in [k * pi / 2.5 for k in range(5)]]
-@model
-def rocketworks():
-    part('body'); box((0, 0, .1), (3.9, 3.9, .2), 'concrete', .04); pass
-    for s in (-1, 1):
-        for y in (-1.6, 1.4): box((s * 1.7, y, 2.0), (.22, .22, 3.7), 'dark', .03); box((s * 1.7, y, .3), (.5, .5, .25), 'steel', .03)
-        box((s * 1.7, -.1, 3.8), (.26, 3.5, .3), 'paint', .03); tube((s * 1.7, -1.6, .5), (s * 1.7, 1.4, 3.6), .05, 'steel'); tube((s * 1.7, 1.4, .5), (s * 1.7, -1.6, 3.6), .05, 'steel')
-    cyl((0, -.3, .42), 1.05, .45, 'steel', n=48); cyl((0, -.3, .68), .8, .08, 'dark', n=40); panel((1.15, 1.6, 1.0), .5, .7); [lamp((s * 1.7, 1.4, 3.95)) for s in (-1, 1)]; box((-1.1, 1.5, .6), (.9, .7, .8), 'paint', .05)
-    part('piece', (0, -.3, .75)); rocket_stage((0, -.3, .75), .72, 1.7)
-    part('crane', (0, 0, 3.8)); box((0, -.3, 3.92), (3.5, .34, .26), 'paint', .03); box((0, -.3, 3.65), (.5, .5, .3), 'dark', .04); tube((0, -.3, 3.5), (0, -.3, 2.9), .03, 'steel'); box((0, -.3, 2.85), (.7, .12, .12), 'steel', .02)
-def rocket_stage(at, r, h):
-    x, y, z = at; lathe([(r, 0), (r, h)], 'white', at, n=48); [lathe([(r - .02, k), (r + .025, k), (r + .025, k + .1), (r - .02, k + .1)], 'paint', at, n=48) for k in (.05, h - .15)]; cyl((x, y, z + h - .02), r * .97, .04, 'dark', n=40); [box((x + (r + .02) * cos(a), y + (r + .02) * sin(a), z + h / 2), (.06, .1, h * .6), 'grey', .015, (0, 0, a)) for a in (0, pi)]
-    part('out'); chute(2.0, .3, .8)
-@model
-def launchpad():
-    part('body'); prism([(2.98 * cos(a + pi / 8) * 1.05, 2.98 * sin(a + pi / 8) * 1.05) for a in [k * pi / 4 for k in range(8)]], .45, 'concrete', bevel=.06); cyl((0, 0, .5), 1.5, .12, 'dark', n=48); lathe([(1.9, .45), (1.9, .47), (2.05, .47), (2.05, .45)], 'glow', n=56)
-    for k in range(4): a = k * pi / 2 + pi / 4; tube((1.6 * cos(a), 1.6 * sin(a), .45), (.95 * cos(a), .95 * sin(a), 1.25), .1, 'steel', 12)
-    for x in (-.35, .35):
-        for y in (-2.7, -2.1): box((x, y, 5.0), (.1, .1, 9.2), 'paint', .012)
-    for k in range(9):
-        z = .9 + k * 1.05; [tube((sx * .35, -2.7, z), (-sx * .35, -2.1, z + 1.0), .03, 'paint') for sx in (-1, 1)]; [tube((-.35, y, z), (.35, y, z), .03, 'paint') for y in (-2.7, -2.1)]; [tube((x, -2.7, z), (x, -2.1, z), .03, 'paint') for x in (-.35, .35)]
-    [box((0, -1.5, z), (.3, 1.3, .2), 'dark', .03) for z in (4.2, 7.4)]; lamp((0, -2.4, 9.6), 'red', .09); [lamp((2.6 * cos(a), 2.6 * sin(a), .45)) for a in [k * pi / 4 + .2 for k in range(8)]]; panel((2.2, -1.6, 1.0), .6, .8)
-@model
-def rocket():
-    part('body'); rocket_stage((0, 0, 1.3), .8, 2.4); rocket_stage((0, 0, 3.7), .8, 2.4); lathe([(.8, 6.1), (.78, 6.6), (.66, 7.4), (.42, 8.2), (.15, 8.75), (0, 8.85)], 'paint', n=48); lathe([(.3, 1.3), (.35, 1.1), (.62, .62), (.58, .62), (.3, 1.15)], 'dark', n=36); [lathe([(0, 0), (.16, 0), (.2, .02), (.2, .05), (.15, .06), (0, .06)], 'screen', (0, .78, z), (-pi / 2, 0, 0), 24) for z in (5.4, 6.4)]
-    for k in range(4): a = k * pi / 2 + pi / 4; o = hull([(.75, -.05, 1.3), (1.55, -.03, .75), (1.55, -.03, 1.5), (.78, -.05, 3.0), (.75, .05, 1.3), (1.55, .03, .75), (1.55, .03, 1.5), (.78, .05, 3.0)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'red', .015); o.data.transform(Matrix.Rotation(a, 4, 'Z'))
-@model
 def massdriver():
     part('body'); box((0, 0, .15), (3.9, 3.9, .3), 'concrete', .05); cyl((0, 0, .45), 1.5, .35, 'dark', n=48); [box((s * 1.6, -1.5, .8), (.6, .7, 1.0), 'white', .06) for s in (-1, 1)]; panel((-1.55, 1.4, .85), .5, .7); [pipe(bend([(s * 1.6, -1.2, 1.1), (s * 1.6, -.3, 1.1), (s * .8, 0, .7)], .3), .09, 'copper') for s in (-1, 1)]
     part('gun', (0, 0, .7)); [box((s * .72, 0, 1.3), (.24, 1.3, 1.4), 'paint', .05) for s in (-1, 1)]; R = (-.95, 0, 0); D = Vector((0, sin(.95), cos(.95))); D = Vector((0, .58, .81)); c = Vector((0, -.6, .9))
@@ -764,12 +789,6 @@ def palmtree(x, y, h, lean, seed, dates=True):
         for k in range(4): a = k * 1.57 + .5; c = t + Vector((cos(a) * .32, sin(a) * .32, -.32)); tube(t, c, .015, 'leafstem', 5); [lathe([(0, -.05), (.03, -.02), (.03, .02), (0, .05)], 'date', c + Vector((r.uniform(-.09, .09), r.uniform(-.09, .09), r.uniform(-.22, .06))), n=6) for q in range(14)]
 @model
 def palm(): part('body'); palmtree(0, 0, 3.4, .45, 3)
-@model
-def garden():
-    part('body'); box((0, 0, .1), (3.9, 3.9, .3), 'concrete', .04); [box(p, s, 'wood', .03) for p, s in (((0, 1.72, .36), (3.6, .16, .34)), ((0, -1.72, .36), (3.6, .16, .34)), ((1.72, 0, .36), (.16, 3.3, .34)), ((-1.72, 0, .36), (.16, 3.3, .34)))]; box((0, 0, .34), (3.3, 3.3, .2), 'soil', .01)
-    palmtree(-.95, -.7, 2.9, .3, 1); palmtree(1.0, -.95, 2.5, -.25, 2); palmtree(.75, .85, 3.2, .2, 4); random.seed(7)
-    for k in range(26): x, y = random.uniform(-1.45, 1.45), random.uniform(-1.45, 1.1); tuft(x, y, .44, random.uniform(.12, .26), k)
-    box((-.9, 1.15, .62), (.9, .7, .5), 'wood', .03); [lathe([(0, -.05), (.035, -.02), (.035, .02), (0, .05)], 'date', (-.9 + random.uniform(-.36, .36), 1.15 + random.uniform(-.26, .26), .89 + random.uniform(-.02, .04)), (random.random() * 3, random.random() * 3, 0), 6) for k in range(60)]; tube((-1.6, -1.6, .4), (1.6, -1.6, .4), .03, 'steel'); part('out'); chute(1.8, .3)
 def tuft(x, y, z, h, seed):
     r = random.Random(seed); v = []; f = []
     for k in range(9): a = r.random() * 6.28; w = h * .042; o = Vector((x + r.uniform(-.05, .05), y + r.uniform(-.05, .05), z)); s = Vector((-sin(a), cos(a), 0)) * w; t = Vector((cos(a), sin(a), 0)) * h * r.uniform(.25, .8); b = len(v); v += [o - s, o + s, o + t * .45 + s * .8 + Vector((0, 0, h * .65)), o + t * .45 - s * .8 + Vector((0, 0, h * .65)), o + t + Vector((0, 0, h * r.uniform(.85, 1.1)))]; f += [(b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4)]

@@ -69,13 +69,13 @@ jobs:
           body: |
             **This is a beta.** Expect bugs, and numbers may still change. Everyone in a co-op game needs the same version. Saves of the very first version open too, but keep the old small desert.
 
-            New: everything is solid now, for you and for the vehicles. A digger that has run dry drives on by itself and lays its belt behind it. A big tent is your home now, walk in. The buggy and the bulldozer have weight: springs, drifting, jumps, knocks, tracks in the sand, and a view from the seat (V). Sand runs down by itself wherever something takes it away: a digger stands still and opens a crater, the dune flows to it like an hourglass, and at the end its arm reaches further out.
+            New: the game is now about one thing, emptying the desert. Glass, chips, rockets and dates are gone: you earn from sand alone. It lies in layers, light, red and black, and the deeper it is the more it pays. A bar always shows how much is left, the map turns green where you reached the floor, and every land you empty pays a reward. The sandstorm is the enemy now: it fills machines, pushes you and carries sand back onto clean ground. Stop it with walls, trees and blowers. And under the sand waits an old world: a sea floor with a whale, a city with mosaics, black lava, and glass that shines. Saves from 0.6 open, and the money for the old machines comes back.
 
             Unzip and run SandBarons.exe. Steam has to be running for invites. Later versions install themselves from the main menu.
 
             **Αυτή είναι beta.** Περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Στο co-op χρειάζεστε όλοι την ίδια έκδοση. Ανοίγουν και τα παιχνίδια της πρώτης έκδοσης, αλλά κρατούν την παλιά έρημο.
 
-            Νέα: όλα είναι πια στέρεα, για εσένα και για τα οχήματα. Εσκαφέας που ξέμεινε προχωράει μόνος του και στρώνει ιμάντα πίσω του. Σπίτι σου είναι τώρα μια μεγάλη σκηνή, μπες μέσα. Το buggy και η μπουλντόζα έχουν βάρος: αναρτήσεις, γλιστρήματα, άλματα, χτυπήματα, ίχνη στην άμμο και κάμερα από τη θέση του οδηγού (V). Η άμμος κατεβαίνει μόνη της όπου κάτι τη μαζεύει: ο εσκαφέας μένει ακίνητος και ανοίγει κρατήρα, ο αμμόλοφος κυλάει προς τα εκεί σαν κλεψύδρα, και στο τέλος ο βραχίονάς του φτάνει πιο μακριά.
+            Νέα: το παιχνίδι έχει πια έναν σκοπό, να αδειάσεις την έρημο. Γυαλί, τσιπ, πύραυλοι και χουρμάδες έφυγαν: βγάζεις λεφτά μόνο από την άμμο. Είναι σε στρώματα, ανοιχτή, κόκκινη και μαύρη, και όσο πιο βαθιά τόσο πιο ακριβή. Μια μπάρα δείχνει πάντα πόση μένει, ο χάρτης πρασινίζει όπου έφτασες στον πάτο, και κάθε περιοχή που αδειάζεις δίνει αμοιβή. Η αμμοθύελλα είναι πια ο αντίπαλος: γεμίζει τις μηχανές, σε σπρώχνει και φέρνει πίσω άμμο. Τη σταματάς με τοίχους, δέντρα και φυσητήρες. Και κάτω από την άμμο περιμένει ένας παλιός κόσμος: βυθός με φάλαινα, πόλη με ψηφιδωτά, μαύρη λάβα και γυαλί που λάμπει. Τα παιχνίδια της 0.6 ανοίγουν, και τα λεφτά για τις παλιές μηχανές επιστρέφονται.
 
             Αποσυμπίεσε και τρέξε το SandBarons.exe. Για προσκλήσεις πρέπει να είναι ανοιχτό το Steam. Οι επόμενες εκδόσεις εγκαθίστανται μόνες τους από το αρχικό μενού.
           files: SandBarons-Windows.zip
