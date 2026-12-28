@@ -463,15 +463,6 @@ def ruin_hull():
 def capsule(a, b, r, mat, r2=None, n=16):
     a, b = Vector(a), Vector(b); d = b - a; L = d.length; r2 = r2 or r
     lathe([(r * sin(t), -r * cos(t)) for t in [k * pi / 12 for k in range(7)]] + [(r + (r2 - r) * k / 7, L * k / 7) for k in range(1, 7)] + [(r2 * cos(t), L + r2 * sin(t)) for t in [k * pi / 12 for k in range(7)]], mat, a, d.to_track_quat('Z', 'Y').to_euler(), n)
-@model
-def suit():
-    part('hips', (0, 0, .95)); capsule((-.09, 0, .95), (.09, 0, .95), .15, 'cloth'); lathe([(.19, 0), (.2, .03), (.2, .08), (.19, .1)], 'dark', (0, 0, 1.0), n=24)
-    part('chest', (0, 0, 1.08)); capsule((0, 0, 1.18), (0, 0, 1.38), .19, 'cloth', .21, 24); box((0, .17, 1.32), (.3, .1, .24), 'paint', .04); box((0, -.24, 1.3), (.38, .2, .52), 'grey', .06); cyl((-.1, -.37, 1.3), .07, .44, 'paint', n=18, bevel=.03); cyl((.1, -.37, 1.3), .07, .44, 'paint', n=18, bevel=.03); box((.08, .225, 1.34), (.08, .01, .05), 'screen', .004)
-    for s in (-1, 1): capsule((s * .2, 0, 1.45), (s * .23, 0, 1.44), .1, 'paint')
-    part('head', (0, 0, 1.52)); lathe([(.14, 0), (.17, .02), (.17, .06), (.14, .08)], 'steel', (0, 0, 1.5), n=28); lathe([(.178 * sin(t), .01 - .178 * cos(t) * (1.0 if cos(t) < 0 else .92)) for t in [k * pi / 16 for k in range(17)]], 'white', (0, -.01, 1.7), n=36); lathe([(.142 * sin(t), .062 - .062 * cos(t)) for t in [k * pi / 16 for k in range(9)]], 'visor', (0, .185, 1.7), (pi / 2, 0, 0), n=32)
-    for s, n in ((-1, 'L'), (1, 'R')):
-        part('arm' + n, (s * .26, 0, 1.44)); capsule((s * .26, 0, 1.42), (s * .3, 0, 1.18), .075, 'cloth', .065); part('fore' + n, (s * .3, 0, 1.16)); capsule((s * .3, 0, 1.15), (s * .3, .02, .94), .065, 'cloth', .055); cyl((s * .3, .02, .95), .065, .05, 'dark', n=18); capsule((s * .3, .03, .87), (s * .3, .04, .83), .055, 'rubber')
-        part('leg' + n, (s * .11, 0, .92)); capsule((s * .11, 0, .88), (s * .12, 0, .54), .1, 'cloth', .08); part('shin' + n, (s * .12, 0, .5)); capsule((s * .12, 0, .5), (s * .12, 0, .16), .078, 'cloth', .07); box((s * .12, .06, .52), (.12, .06, .16), 'paint', .03); cyl((s * .12, 0, .17), .085, .08, 'dark', n=18); part('foot' + n, (s * .12, 0, .12)); box((s * .12, .04, .06), (.14, .32, .12), 'rubber', .04); cyl((s * .12, 0, .125), .07, .07, 'rubber', n=18)
 def flesh(bones, mat, voxel=.0032):
     """One smooth skin over a set of bones (a, b, radius a, radius b)"""
     bm = bmesh.new()
@@ -480,6 +471,50 @@ def flesh(bones, mat, voxel=.0032):
         for k in range(n): t = k / (n - 1); q = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=ra + (rb - ra) * t); bmesh.ops.translate(bm, vec=a.lerp(b, t), verts=q['verts'])
     me = bpy.data.meshes.new('f'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('f', me); bpy.context.scene.collection.objects.link(o)
     r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = voxel; r.use_smooth_shade = True; q = o.modifiers.new('s', 'SMOOTH'); q.factor = .5; q.iterations = 5; d = o.modifiers.new('d', 'DECIMATE'); d.ratio = .55; cur['objs'].append((o, mat))
+def drape(bones, mat, voxel=.011, fold=.014, scale=.09, ratio=.32, up=.24):
+    """Cloth: a skin over bones, with long soft folds that hang down (up = how much shorter the pattern is along z)"""
+    flesh(bones, mat, voxel); o = cur['objs'].pop()[0]; o.modifiers['d'].ratio = ratio; me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); from mathutils import noise; q = 1 / scale
+    N = [v.normal.copy() for v in me.vertices]
+    for v, n in zip(me.vertices, N): c = v.co; k = noise.noise(Vector((c.x * q + 7, c.y * q, c.z * q * up))); k2 = noise.noise(Vector((c.x * q * .7 + 3, c.y * q * .7, c.z * q * .55 + 9))); v.co = c + n * fold * ((1 - 2.2 * abs(k)) * .8 + k2 * .5 - .35)
+    bm = bmesh.new(); bm.from_mesh(me); [bmesh.ops.smooth_vert(bm, verts=bm.verts, factor=.4, use_axis_x=True, use_axis_y=True, use_axis_z=True) for _ in range(1)]; return add(bm, mat, 0, True)
+def wrap(at, rx, ry, tilt, r, mat, roll=0, n=36, wob=.006):
+    """One turn of a rolled cloth round the head or a limb"""
+    M4 = Matrix.Translation(at) @ Euler((tilt, roll, 0)).to_matrix().to_4x4(); bm = bmesh.new(); R = []
+    for k in range(n):
+        a = 2 * pi * k / n; q = r * (1 + .16 * sin(a * 3 + rx * 90 + tilt * 9)); c = Vector((cos(a) * rx, sin(a) * ry, wob * sin(a * 2 + tilt * 7))); u = Vector((cos(a), sin(a), 0))
+        R.append([bm.verts.new(M4 @ (c + u * (q * .62 * cos(t) * (1 + .10 * cos(t * 5 + a))) + Vector((0, 0, q * sin(t))))) for t in [2 * pi * m / 9 for m in range(9)]])
+    for k in range(n): A, B = R[k], R[(k + 1) % n]; [bm.faces.new((A[m], A[(m + 1) % 9], B[(m + 1) % 9], B[m])) for m in range(9)]
+    return add(bm, mat, 0, True)
+@model
+def suit():
+    """The desert traveller: turban and veil, sand goggles, tunic with a sash, baggy trousers, wrapped shins, boots, a rucksack."""
+    part('hips', (0, 0, .95)); drape([((-.085, 0, .96), (.085, 0, .96), .145, .145), ((-.09, .0, .93), (-.10, .0, .86), .135, .135), ((.09, .0, .93), (.10, .0, .86), .135, .135)], 'cloth')
+    for k, (z, r) in enumerate(((.985, .032), (1.025, .034), (1.062, .030))): wrap((0, 0, z), .176, .150, .05 * (-1) ** k, r, 'wrap', .05 * (k - 1))
+    drape([((.13, .13, 1.0), (.155, .165, .88), .028, .034), ((.155, .165, .88), (.150, .16, .72), .034, .042)], 'wrap', .007, .010, .05); lathe([(.168, -.016), (.182, -.014), (.182, .014), (.168, .016)], 'leather', (0, 0, 1.022), n=30) if 0 else None
+    box((-.155, .115, .93), (.10, .075, .12), 'leather', .02, (0, 0, .75)); box((-.158, .118, .965), (.108, .083, .05), 'leather', .015, (0, 0, .75)); cyl((-.185, .147, .95), .010, .012, 'gold', (pi / 2, 0, .75), n=12)
+    cyl((.19, -.06, .92), .055, .13, 'leather', (0, .06, 0), n=20, bevel=.02); cyl((.187, -.06, 1.0), .02, .04, 'wood', (0, .06, 0), n=12)
+    part('chest', (0, 0, 1.08)); drape([((0, 0, 1.10), (0, 0, 1.24), .165, .185), ((0, 0, 1.24), (0, 0, 1.36), .185, .180), ((-.14, 0, 1.40), (.14, 0, 1.40), .115, .115)], 'cloth')
+    # shoulder cloth and scarf
+    [wrap((0, -.005 + .012 * k, 1.445 + .034 * k), .150 - .018 * k, .140 - .012 * k, .16 - .12 * k, .044, 'wrap', .07 * (-1) ** k, 40, .010) for k in range(3)]; drape([((.02, .15, 1.43), (.055, .20, 1.33), .040, .052), ((.055, .20, 1.33), (.05, .205, 1.21), .052, .046)], 'wrap', .008, .016, .05)
+    # rucksack with a rolled blanket
+    drape([((-.10, -.25, 1.14), (.10, -.25, 1.14), .095, .095), ((-.10, -.25, 1.34), (.10, -.25, 1.34), .088, .088), ((0, -.26, 1.12), (0, -.26, 1.36), .11, .10)], 'hide', .011, .008, .10); drape([((-.10, -.265, 1.40), (.10, -.265, 1.40), .062, .062), ((-.10, -.33, 1.36), (.10, -.33, 1.36), .035, .035)], 'leather', .010, .004, .08)
+    for s in (-1, 1): box((s * .07, -.362, 1.27), (.026, .012, .24), 'leather', .004); box((s * .07, -.370, 1.20), (.036, .012, .03), 'gold', .004); drape([((s * .21, -.24, 1.13), (s * .21, -.24, 1.25), .052, .048)], 'leather', .009, .004, .05); pipe(bend([(s * .13, -.17, 1.18), (s * .165, -.05, 1.15), (s * .165, .13, 1.28), (s * .13, .08, 1.45), (s * .11, -.17, 1.44)], .06), .017, 'leather', 8)
+    cyl((0, -.275, 1.52), .072, .50, 'stripe', (0, pi / 2, 0), n=24, bevel=.02); [cyl((x, -.275, 1.52), .076, .025, 'leather', (0, pi / 2, 0), n=24, bevel=.004) for x in (-.13, .13)]; [lathe([(.058, 0), (.05, .004), (.045, 0), (.034, .004), (.03, 0), (.016, .004), (0, 0)], 'canvas', (s * .251, -.275, 1.52), (0, s * pi / 2, 0), 20) for s in (-1, 1)]
+    # head: a little skin round the goggles, the rest is cloth
+    part('head', (0, 0, 1.52)); flesh([((0, .0, 1.56), (0, .0, 1.70), .085, .118), ((0, .02, 1.66), (0, .05, 1.70), .10, .095), ((0, .135, 1.668), (0, .150, 1.650), .016, .020)], 'face', .008)
+    drape([((-.04, .045, 1.60), (.04, .045, 1.60), .094, .094), ((0, .085, 1.63), (0, .10, 1.60), .062, .058), ((0, -.02, 1.55), (0, -.02, 1.66), .105, .120)], 'wrap', .009, .006, .06, .32, 1.6); [wrap((0, .012 - .004 * k, 1.628 - .034 * k), .130 - .004 * k, .150 - .010 * k, -.20 + .13 * k, .034, 'wrap', .06 * (-1) ** k, 40, .006) for k in range(3)]
+    for k, (z, rx, ry, t, r, ro) in enumerate(((1.755, .128, .142, .16, .040, .06), (1.785, .128, .140, -.10, .042, -.12), (1.812, .118, .130, .20, .040, .14), (1.838, .098, .108, -.14, .038, -.05))): wrap((0, -.012, z), rx, ry, t, r, 'wrap', ro)
+    drape([((0, -.01, 1.79), (0, -.015, 1.832), .115, .080)], 'wrap', .010, .010, .06); drape([((.06, -.13, 1.74), (.085, -.17, 1.60), .034, .042), ((.085, -.17, 1.60), (.09, -.175, 1.50), .042, .036)], 'wrap', .008, .012, .05)
+    for s in (-1, 1): at = (s * .050, .148, 1.690); ro = (-pi / 2 + .05, 0, -s * .30); lathe([(.052, -.030), (.054, .0), (.051, .010), (.041, .013), (.040, .006)], 'gold', at, ro, 28); lathe([(.041, .005), (.028, .012), (0, .015)], 'glassdark', at, ro, 24); lathe([(.050, -.032), (.058, -.026), (.056, -.010), (.050, -.006)], 'leather', at, ro, 28)
+    box((0, .160, 1.695), (.022, .014, .014), 'gold', .004); wrap((0, 0, 1.70), .137, .140, .0, .021, 'leather', 0, 40, 0)
+    for s, n in ((-1, 'L'), (1, 'R')):
+        part('arm' + n, (s * .26, 0, 1.44)); drape([((s * .235, 0, 1.43), (s * .27, 0, 1.36), .092, .086), ((s * .27, 0, 1.36), (s * .30, 0, 1.18), .084, .088)], 'cloth')
+        part('fore' + n, (s * .3, 0, 1.16)); drape([((s * .3, 0, 1.17), (s * .3, .005, 1.08), .082, .062)], 'cloth', .010); [wrap((s * .3, .008 + .004 * k, 1.055 - .030 * k), .047 - .0018 * k, .047 - .0018 * k, .22 * (-1) ** k, .021, 'canvas', .1 * (-1) ** k, 18, .002) for k in range(5)]; lathe([(.036, 0), (.050, .004), (.052, .03), (.044, .036)], 'leather', (s * .3, .025, .905), n=20)
+        flesh([((s * .3, .025, .92), (s * .3, .035, .86), .040, .042), ((s * .3, .045, .85), (s * .3, .062, .80), .036, .030), ((s * .285, .055, .87), (s * .272, .078, .835), .020, .016)], 'glove', .007)
+        part('leg' + n, (s * .11, 0, .92)); drape([((s * .11, 0, .87), (s * .122, .0, .68), .108, .106), ((s * .122, .0, .68), (s * .12, .005, .52), .108, .094)], 'pants'); drape([((s * .105, 0, .89), (s * .125, .004, .70), .120, .142), ((s * .125, .004, .70), (s * .13, .006, .665), .142, .138)], 'cloth', .010, .022, .07)
+        part('shin' + n, (s * .12, 0, .5)); drape([((s * .12, .005, .52), (s * .12, 0, .42), .096, .088), ((s * .12, 0, .42), (s * .12, 0, .36), .090, .070)], 'pants'); [wrap((s * .12, -.004, .345 - .030 * k), .060 - .001 * k, .062 - .001 * k, .20 * (-1) ** k, .022, 'canvas', .08 * (-1) ** k, 18, .002) for k in range(5)]
+        lathe([(.058, 0), (.074, .006), (.078, .05), (.070, .062)], 'leather', (s * .12, -.002, .155), n=24)
+        part('foot' + n, (s * .12, 0, .12)); flesh([((s * .12, -.012, .165), (s * .12, -.012, .085), .062, .062), ((s * .12, -.01, .075), (s * .12, .13, .062), .060, .052), ((s * .12, .13, .062), (s * .12, .165, .060), .052, .044)], 'leather', .010); prism([(-.046, -.074), (.046, -.074), (.050, .02), (.052, .12), (.038, .182), (0, .200), (-.038, .182), (-.052, .12), (-.050, .02)], .036, 'rubber', (s * .12, 0, .0), (0, 0, 0), .006); [wrap((s * .12, -.004 + .035 * k, .125 - .016 * k), .066 - .004 * k, .060, .5 + .1 * k, .007, 'dark', 0, 18, 0) for k in range(2)]
 def hand(M4, r, pose, arm, side=1):
     """A gloved hand closed round a handle of radius r that runs along the local y. pose 'along': trowel grip, thumb on top pointing ahead; 'across': pistol grip. arm: where the forearm goes, in tool space"""
     R = r + .0125; part('hand' + ('R' if side > 0 else 'L')); T = lambda p: tuple(M4 @ Vector((p[0] * side, p[1], p[2]))); on = lambda a, d, y: (d * cos(math.radians(a)), y, d * sin(math.radians(a)))
@@ -490,8 +525,9 @@ def hand(M4, r, pose, arm, side=1):
     if al: B += [((.022, -.066, .034), (.004, -.022, R + .013), .0185, .0165), ((.004, -.022, R + .013), (-.003, .012, R + .006), .0145, .0125), ((-.003, .012, R + .006), (-.004, .040, R + .0015), .0125, .0108), (wr, (.034, -.03, .012), .022, .018)]
     else: B += [((.012, .006, .076), (-.018, .026, .044), .0195, .0160), ((-.018, .026, .044), (-R - .008, .034, .012), .0145, .0125), ((-R - .008, .034, .012), (-R - .001, .034, -.018), .0125, .0106), (wr, (.024, -.02, .048), .022, .019)]
     flesh([(T(a), T(b), ra, rb) for a, b, ra, rb in B], 'glove'); w = Vector(T(wr)); d = Vector(arm).normalized(); q = d.to_track_quat('Z', 'Y').to_euler()
-    flesh([(tuple(w - d * .008), tuple(w + d * .045), .0235, .030)], 'glove', .004); lathe([(.030, 0), (.0415, .002), (.0435, .010), (.0435, .026), (.041, .034), (.034, .036)], 'cuff', w + d * .036, q, 32)
-    lathe([(.036, 0), (.041, .02), (.044, .05), (.0425, .062), (.047, .085), (.050, .13), (.0485, .145), (.053, .18), (.056, .26), (.058, .42)], 'cloth', w + d * .064, q, 32); lathe([(.0452, 0), (.0475, .003), (.0475, .012), (.0452, .015)], 'cuff', w + d * .150, q, 32)
+    flesh([(tuple(w - d * .008), tuple(w + d * .045), .0235, .030)], 'glove', .004); lathe([(.030, 0), (.0365, .002), (.0375, .008), (.0375, .020), (.036, .026), (.031, .028)], 'leather', w + d * .030, q, 32); X, Y, Z = (Euler(q).to_matrix() @ Vector(v) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+    for k in range(8): e = Matrix((X, Y, Z)).transposed() @ Euler(((.24 if k % 2 else -.20), .10 * (-1) ** (k // 2), 0)).to_matrix(); wrap(tuple(w + d * (.064 + .0145 * k)), .0315 + .0008 * k, .0315 + .0008 * k, 0, .0115, 'canvas', 0, 28, .0012); o = cur['objs'][-1][0]; c = w + d * (.064 + .0145 * k); o.data.transform(Matrix.Translation(c) @ e.to_4x4() @ Matrix.Translation(-c))
+    lathe([(.040, 0), (.0425, .003), (.0425, .012), (.040, .015)], 'wrap', w + d * .178, q, 32); a_ = w + d * .185; drape([(tuple(a_), tuple(a_ + d * .08), .040, .054), (tuple(a_ + d * .08), tuple(a_ + d * .27), .054, .064)], 'cloth', .0075, .012, .05, .6)
 def heap(at, r, h, ry=None):
     part('load', at); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1); random.seed(5)
     for v in bm.verts: k = 1 + .10 * math.sin(v.co.x * 7 + v.co.y * 5) + .06 * math.sin(v.co.y * 13 - v.co.x * 9); v.co = Vector((v.co.x * r * k, v.co.y * (ry or r) * k, max(v.co.z, -.35) * h * k))
