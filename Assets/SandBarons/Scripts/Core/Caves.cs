@@ -28,7 +28,7 @@ namespace SandBarons
         static float Seg((float, float, float, float) l, float x, float z) { float dx = l.Item3 - l.Item1, dz = l.Item4 - l.Item2, t = Math.Max(0, Math.Min(1, ((x - l.Item1) * dx + (z - l.Item2) * dz) / (dx * dx + dz * dz))); return D(x, z, l.Item1 + dx * t, l.Item2 + dz * t); }
         float S(float[] a, float wx, float wz) { float fx = Math.Max(0, Math.Min(N - 1.001f, (wx - ox + Half) / Cell)), fz = Math.Max(0, Math.Min(N - 1.001f, (wz - z + Half) / Cell)); int i = (int)fx, j = (int)fz, k = j * N + i; fx -= i; fz -= j; return (a[k] * (1 - fx) + a[k + 1] * fx) * (1 - fz) + (a[k + N] * (1 - fx) + a[k + N + 1] * fx) * fz; }
         public float Floor(float wx, float wz) => S(floor, wx, wz); public float Roof(float wx, float wz) => S(roof, wx, wz); public float Wall(float wx, float wz) => S(sd, wx, wz);
-        public bool Free(float wx, float wz) => Wall(wx, wz) > .55f && Roof(wx, wz) - Floor(wx, wz) > 1.8f;
+        public bool Free(float wx, float wz) => !Closed(wx, wz) && Wall(wx, wz) > .55f && Roof(wx, wz) - Floor(wx, wz) > 1.8f;
         public bool In(float wx, float wz) => Math.Abs(wx - ox) < Half && Math.Abs(wz - z) < Half;
     }
 

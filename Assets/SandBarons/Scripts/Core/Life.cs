@@ -1,9 +1,9 @@
 using System; using System.Collections.Generic; using System.IO;
 namespace SandBarons
 {
-    public enum BeastKind : byte { Camel, Scorpion, Bandit, Lost }
+    public enum BeastKind : byte { Camel, Scorpion, Bandit, Lost, Worker }
     /// <summary>Whoever walks the desert besides the crew. What "st" means depends on the kind, see World below.</summary>
-    public class Beast { public int id; public BeastKind kind; public float x, z, yaw, t, speed, tx, tz, hurt, scare, rich = 1; public int st, hp, load, owner; public int[] box = new int[Rules.Items]; public int target; }
+    public class Beast { public int id; public BeastKind kind; public float x, z, yaw, t, speed, tx, tz, hurt, scare, dig, rich = 1; public int st, hp, load, owner; public int[] box = new int[Rules.Items]; public int target; }
     /// <summary>A pool of quicksand.</summary>
     public struct Pool { public float x, z, r; }
 
@@ -34,7 +34,7 @@ namespace SandBarons
 
         // ---------------- everybody who walks
         public readonly List<Beast> beasts = new List<Beast>();
-        bool Firm(float x, float z) { if (Math.Abs(x) > 154 || Math.Abs(z) > 154) return true; var b = At((int)Math.Floor(x), (int)Math.Floor(z)); if (b != null && b.kind != BKind.Belt && b.kind != BKind.TradePad && b.kind != BKind.Charge) return false; if (Tent && Dist(x, z, TentX, TentZ) < 5) return false; foreach (var p in props) if (Dist(p.x, p.z, x, z) < p.r + .4f && p.y + p.h > f.Height(p.x, p.z)) return false; return true; }
+        bool Firm(float x, float z) { if (Math.Abs(x) > 154 || Math.Abs(z) > 154) return true; var b = At((int)Math.Floor(x), (int)Math.Floor(z)); if (b != null && b.kind != BKind.Belt && b.kind != BKind.TradePad && b.kind != BKind.Charge) return false; if (Tent && Dist(x, z, TentX, TentZ) < 5 || ByHull(x, z, .6f)) return false; foreach (var p in props) if (Dist(p.x, p.z, x, z) < p.r + .4f && p.y + p.h > f.Height(p.x, p.z)) return false; return true; }
         /// <summary>One step towards a place, round what stands in the way. Gives how far it still is.</summary>
         float Walk(Beast b, float tx, float tz, float sp, float dt)
         {
@@ -43,7 +43,7 @@ namespace SandBarons
         }
         Beast Come(BeastKind k, float x, float z, int hp) { var b = new Beast { id = nextId++, kind = k, x = Math.Max(-153, Math.Min(153, x)), z = Math.Max(-153, Math.Min(153, z)), hp = hp, yaw = (float)rng9.NextDouble() * 6 }; b.tx = b.x; b.tz = b.z; beasts.Add(b); return b; }
         public bool Lit(float x, float z) { foreach (var b in list) if (b.kind == BKind.Lamp && b.on && !b.broken && (powerMade > 0 || charge > 1) && Dist(b.CX, b.CZ, x, z) < Rules.LampReach) return true; return false; }
-        void RunLife(float dt) { Blasts(); if (!Wilds) return; if (ending == 0) { Herd(); Scorpions(dt); Bandits(dt); Radio(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; b.t += dt; b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else RunLost(b, dt); } }
+        void RunLife(float dt) { Blasts(); if (Wilds && ending == 0) { Herd(); Scorpions(dt); Bandits(dt); Radio(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else RunLost(b, dt); } }
         /// <summary>A blow with a tool, a harpoon or a blast.</summary>
         void Beat(Beast b, int d, int by)
         {

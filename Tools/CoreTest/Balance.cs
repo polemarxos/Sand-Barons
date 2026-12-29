@@ -6,7 +6,9 @@ static class Balance
     {
         public World w = new World(); public Player p = new Player { id = 1 }; Random r; public List<(double t, string s)> log = new List<(double, string)>(); int fails; public Dictionary<BKind, int> n = new Dictionary<BKind, int>(); readonly List<Building> pads = new List<Building>(); public double busy; public int modules;
         public Ply(int seed) { r = new Random(seed); w.New(seed); w.players[1] = p; p.x = 0; p.z = -2; p.y = w.f.Height(0, -2); pads.Add(w.list[0]); w.wildIn = 1e9f; }
-        public void Say(string s) { log.Add((w.time / 60, s)); Console.WriteLine($"  {w.time / 60,6:0.0} min  {s}   ${w.money:N0}   {Rate():N0}/min"); }
+        /// <summary>What a pack after the other would bring by hand now, with a pad 9 m away: money a minute.</summary>
+        public double ByHand() { double units = w.Pack, dig = units / Rules.ToolScoop[w.Tool] * Rules.ToolTime[w.Tool] * 1.15, walk = 2 * 9 / Rules.WalkSpeed(w.up[(int)Up.Boots]) + 1.5; return units / 10 * 10 * w.Deal / (dig + walk) * 60; }
+        public void Say(string s) { log.Add((w.time / 60, s)); double all = Rate(), h = ByHand(); Console.WriteLine($"  {w.time / 60,6:0.0} min  {s}   ${w.money:N0}   {all:N0}/min   by hand {h:N0}/min = {(all + h < 1 ? 0 : h / (all + h) * 100):0}%   sand {w.f.LeftPart * 100:0.0}%"); }
         readonly Queue<(double, long)> inc = new Queue<(double, long)>(); public double Rate() { if (inc.Count < 2) return 0; var a = inc.First(); return (w.earned - a.Item2) / Math.Max(1, w.time - a.Item1) * 60; }
         double incT; int lic; public void Wait(double s) { for (int i = 0; i < s * 20; i++) { w.Tick(.05f); w.ev.Clear(); if (w.time > incT) { incT = w.time + 5; inc.Enqueue((w.time, w.earned)); while (inc.Count > 24) inc.Dequeue(); } if (w.LicenceLevel > lic) { lic = w.LicenceLevel; Say("LICENCE " + lic + " " + Rules.LicenceEn[lic]); } } }
         /// <summary>One trip by hand: dig until the pack is full, walk back, sell.</summary>

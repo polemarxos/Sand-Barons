@@ -55,7 +55,7 @@ namespace SandBarons
         void Blasts() { if (burnt.Count == 0) return; var l = burnt.ToArray(); burnt.Clear(); foreach (var b in l) { if (!byId.ContainsKey(b.id)) continue; Drop(b); E(EvKind.Removed, b.CX, b.y, b.CZ, b.id, (int)b.kind); Blast(b.CX, b.CZ); } }
         /// <summary>The dune flies apart: a crater, and its sand in a loose ring round it. None is lost and none is made.</summary>
         public void Blast(float x, float z)
-        {
+        { Calm(x, z);
             float v = f.Dig(x, z, BlastR, BlastV, Locked), g = f.Got; int n = 0; var at = new List<(float, float)>(); for (int k = 0; k < 48; k++) { double a = k * .1309 + rng9.NextDouble() * .2; float d = 7.5f + (float)rng9.NextDouble() * 7, X = x + (float)Math.Cos(a) * d, Z = z + (float)Math.Sin(a) * d; if (Math.Abs(X) > 154 || Math.Abs(Z) > 154 || Locked(Field.CellX(X), Field.CellX(Z))) continue; at.Add((X, Z)); n++; }
             if (n == 0) f.Spread(x, z, BlastR, v, g); else foreach (var (X, Z) in at) f.Spread(X, Z, 3, v / n, g); E(EvKind.Boom, x, f.Height(x, z), z, (int)(v * 10));
             foreach (var b in list) { float d = Dist(b.CX, b.CZ, x, z); if (b.kind == BKind.Charge) { if (d < 9 && !b.on) { b.on = true; b.work = .3f + d * .03f; } continue; } if (d < 5 + Math.Max(b.W, b.D) * .3f && !b.broken && Fills(b.kind)) { b.broken = true; b.on = false; b.sent = -1; E(EvKind.Broken, b.CX, b.y, b.CZ, b.id, 2); } }

@@ -102,7 +102,7 @@ namespace SandBarons
 
         // ---------------- the giant digger
         public const float TitanArm = 13, TitanRate = 14, TitanR = 8.5f;
-        bool TitanFits(Vehicle c, float x, float z) { if (Math.Abs(x) > 146 || Math.Abs(z) > 146 || Dist(x, z, TentX, TentZ) < TitanR + 5) return false; foreach (var b in list) if (Math.Abs(b.CX - x) < TitanR + b.W * .5f && Math.Abs(b.CZ - z) < TitanR + b.D * .5f) return false; foreach (var o in cars) if (o != c && o.kind == VKind.Titan && Dist(o.x, o.z, x, z) < 24) return false; foreach (var q in props) if (q.y + q.h > f.Height(q.x, q.z) - .3f && Dist(q.x, q.z, x, z) < TitanR + q.r) return false; return true; }
+        bool TitanFits(Vehicle c, float x, float z) { if (Math.Abs(x) > 146 || Math.Abs(z) > 146 || Dist(x, z, TentX, TentZ) < TitanR + 5 || ByHull(x, z, TitanR)) return false; foreach (var b in list) if (Math.Abs(b.CX - x) < TitanR + b.W * .5f && Math.Abs(b.CZ - z) < TitanR + b.D * .5f) return false; foreach (var o in cars) if (o != c && o.kind == VKind.Titan && Dist(o.x, o.z, x, z) < 24) return false; foreach (var q in props) if (q.y + q.h > f.Height(q.x, q.z) - .3f && Dist(q.x, q.z, x, z) < TitanR + q.r) return false; return true; }
         float Sand(float x, float z) => Math.Abs(x) > 158 || Math.Abs(z) > 158 || Locked(Field.CellX(x), Field.CellX(z)) ? 0 : f.Height(x, z) - f.Rock(x, z);
         /// <summary>It drives by itself to the deepest sand, swings its wheel from side to side and sells what it digs on the spot.</summary>
         void RunTitan(Vehicle c, float dt)

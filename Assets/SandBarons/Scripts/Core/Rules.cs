@@ -5,9 +5,9 @@ namespace SandBarons
     public enum Item : byte { None, Sand, Red, Black }
 
     public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Wall, Tree, Blower, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, MassDriver, Filter, Station, Well, RobotHub, Harpoon, Cannon, Drum, Pump, Outlet, Crane, Charge, Count }
-    public enum VKind : byte { Buggy, Dozer, Truck, Titan, Count }
+    public enum VKind : byte { Buggy, Dozer, Truck, Titan, Airship, Count }
 
-    public enum Up : byte { Tool, Pack, Boots, Digger, Worm, Power, Deals, Seal, Engine, Tyres, Blade, Cargo, Count }
+    public enum Up : byte { Tool, Pack, Boots, Digger, Worm, Power, Deals, Seal, Engine, Tyres, Blade, Cargo, Hose, Count }
 
     public class BDef
     {
@@ -26,8 +26,8 @@ namespace SandBarons
         public const float DayLength = 1200, SunRise = .15f, SunSet = .88f, BatteryStore = 1200, LampReach = 14, SonicReach = 38, DriverReach = 42;
         /// <summary>How high the sun stands, 0 at the horizon and below, 1 at noon.</summary>
         public static float SunUp(float day) => day <= SunRise || day >= SunSet ? 0 : (float)Math.Sin(Math.PI * (day - SunRise) / (SunSet - SunRise));
-        public static readonly int[] VCost = { 900, 6500, 14000, 20000000 }, VLicence = { 2, 3, 3, 5 }; public static readonly float[] VSpeed = { 17f, 6.5f, 13f, 1.5f }, VRadius = { 1.25f, 1.8f, 1.6f, 6f };
-        public static readonly string[] VEn = { "Dune buggy", "Bulldozer", "Truck", "Giant digger" }, VEl = { "Μπάγκι", "Μπουλντόζα", "Φορτηγό", "Γιγάντιος εκσκαφέας" }, VInfoEn = { "Three times as fast as your legs, with room for two. E gets in and out.", "Hold left mouse to lower the blade and push sand, best into a sand intake.", "Carries 300 loads, with room for two. Park it by a digger, silo or worm dock and it fills up; by a trade pad it sells.", "20 m long, works alone. It drives to the deepest sand, digs 14 m3 a second and sells it on the spot." }, VInfoEl = { "Τρεις φορές πιο γρήγορο από τα πόδια σου, χωράει δύο. E για μέσα και έξω.", "Κράτα αριστερό κλικ: κατεβαίνει η λεπίδα και σπρώχνει άμμο, ιδανικά σε υποδοχή άμμου.", "Κουβαλάει 300 φορτία, χωράει δύο. Πάρκαρέ το δίπλα σε εκσκαφέα, σιλό ή αποβάθρα και γεμίζει. Δίπλα σε πίστα εμπορίου πουλάει.", "20 μ. μακρύς, δουλεύει μόνος. Πάει στην πιο βαθιά άμμο, σκάβει 14 κ.μ. το δευτερόλεπτο και την πουλάει επί τόπου." };
+        public static readonly int[] VCost = { 900, 6500, 14000, 20000000, 450000 }, VLicence = { 2, 3, 3, 5, 4 }; public static readonly float[] VSpeed = { 17f, 6.5f, 13f, 1.5f, 11f }, VRadius = { 1.25f, 1.8f, 1.6f, 6f, 1.5f };
+        public static readonly string[] VEn = { "Dune buggy", "Bulldozer", "Truck", "Giant digger", "Airship" }, VEl = { "Μπάγκι", "Μπουλντόζα", "Φορτηγό", "Γιγάντιος εκσκαφέας", "Αερόπλοιο" }, VInfoEn = { "Three times as fast as your legs, with room for two. E gets in and out.", "Hold left mouse to lower the blade and push sand, best into a sand intake.", "Carries 300 loads, with room for two. Park it by a digger, silo or worm dock and it fills up; by a trade pad it sells.", "20 m long, works alone. It drives to the deepest sand, digs 14 m3 a second and sells it on the spot.", "Flies by itself to far sand, sucks up 2,000 loads and brings them to a trade pad. Or stand under it, press E and fly it yourself." }, VInfoEl = { "Τρεις φορές πιο γρήγορο από τα πόδια σου, χωράει δύο. E για μέσα και έξω.", "Κράτα αριστερό κλικ: κατεβαίνει η λεπίδα και σπρώχνει άμμο, ιδανικά σε υποδοχή άμμου.", "Κουβαλάει 300 φορτία, χωράει δύο. Πάρκαρέ το δίπλα σε εκσκαφέα, σιλό ή αποβάθρα και γεμίζει. Δίπλα σε πίστα εμπορίου πουλάει.", "20 μ. μακρύς, δουλεύει μόνος. Πάει στην πιο βαθιά άμμο, σκάβει 14 κ.μ. το δευτερόλεπτο και την πουλάει επί τόπου.", "Πετάει μόνο του σε μακρινή άμμο, ρουφάει 2.000 φορτία και τα φέρνει σε πίστα εμπορίου. Ή στάσου από κάτω, πάτα E και οδήγησέ το εσύ." };
         public static readonly int[] WormXp = { 0, 800, 4000, 16000, 60000 };
         public static readonly string[] WormNames = { "Shai", "Goldie", "Noodle", "Vesta", "Crumb", "Tremor", "Pasha", "Biscuit", "Ozzy", "Granita", "Moby", "Duchess" };
         public static readonly string[] RegionEn = { "Home basin", "Crystal rift", "Buried city", "Red deeps", "Glass flats" }, RegionEl = { "Η λεκάνη", "Ρήγμα των κρυστάλλων", "Θαμμένη πόλη", "Κόκκινα βάθη", "Γυάλινη πεδιάδα" };
@@ -85,20 +85,20 @@ namespace SandBarons
         public static BDef Def(BKind k) => B[(int)k];
 
         // tools: spoon, trowel, spade, sand vacuum, twin vacuum
-        public static readonly string[] ToolEn = { "Tiny spoon", "Trowel", "Spade", "Sand vacuum", "Turbo vacuum" };
-        public static readonly string[] ToolEl = { "Κουταλάκι", "Μυστρί", "Φτυάρι", "Ρουφηχτήρας άμμου", "Τούρμπο ρουφηχτήρας" };
-        public static readonly int[] ToolScoop = { 1, 4, 14, 9, 24 };
-        public static readonly float[] ToolTime = { 0.42f, 0.5f, 0.75f, 0.12f, 0.12f };
-        public static readonly float[] ToolRadius = { 0.45f, 0.6f, 0.8f, 1.1f, 1.6f };
+        public static readonly string[] ToolEn = { "Tiny spoon", "Trowel", "Spade", "Sand vacuum", "Turbo vacuum", "Storm vacuum" };
+        public static readonly string[] ToolEl = { "Κουταλάκι", "Μυστρί", "Φτυάρι", "Ρουφηχτήρας άμμου", "Τούρμπο ρουφηχτήρας", "Σκούπα θύελλας" };
+        public static readonly int[] ToolScoop = { 1, 4, 14, 9, 24, 60 };
+        public static readonly float[] ToolTime = { 0.42f, 0.5f, 0.75f, 0.12f, 0.12f, 0.12f };
+        public static readonly float[] ToolRadius = { 0.45f, 0.6f, 0.8f, 1.1f, 1.6f, 2.5f };
         public static readonly int[] PackSize = { 20, 60, 200, 600, 2000 };
 
-        public static readonly string[] UpEn = { "Tool", "Backpack", "Boots", "Diggers", "Worm appetite", "Power plants", "Trade deals", "Storm seals", "Vehicles: engine", "Vehicles: tyres and tracks", "Bulldozer blade", "Truck box" };
-        public static readonly string[] UpEl = { "Εργαλείο", "Σακίδιο", "Μπότες", "Εκσκαφείς", "Όρεξη σκουληκιών", "Ρεύμα", "Συμφωνίες", "Στεγανά για θύελλα", "Οχήματα: μηχανή", "Οχήματα: λάστιχα", "Λεπίδα μπουλντόζας", "Καρότσα φορτηγού" };
+        public static readonly string[] UpEn = { "Tool", "Backpack", "Boots", "Diggers", "Worm appetite", "Power plants", "Trade deals", "Storm seals", "Vehicles: engine", "Vehicles: tyres and tracks", "Bulldozer blade", "Truck box", "Vacuum hose" };
+        public static readonly string[] UpEl = { "Εργαλείο", "Σακίδιο", "Μπότες", "Εκσκαφείς", "Όρεξη σκουληκιών", "Ρεύμα", "Συμφωνίες", "Στεγανά για θύελλα", "Οχήματα: μηχανή", "Οχήματα: λάστιχα", "Λεπίδα μπουλντόζας", "Καρότσα φορτηγού", "Λάστιχο ρουφηχτήρα" };
         static readonly int[][] upCost =
         {
-            new[]{ 45, 220, 2400, 18000 }, new[]{ 60, 300, 2200, 15000 }, new[]{ 120, 900, 6000 },
+            new[]{ 45, 220, 2400, 18000, 160000 }, new[]{ 60, 300, 2200, 15000 }, new[]{ 120, 900, 6000 },
             new[]{ 500, 2000, 8000, 30000 }, new[]{ 12000, 40000, 120000, 300000 }, new[]{ 700, 3500, 14000, 45000 }, new[]{ 1500, 8000, 35000, 120000 }, new[]{ 600, 3000, 12000, 40000 },
-            new[]{ 1500, 9000, 45000 }, new[]{ 1200, 7000, 35000 }, new[]{ 4000, 18000, 70000 }, new[]{ 6000, 25000, 90000 },
+            new[]{ 1500, 9000, 45000 }, new[]{ 1200, 7000, 35000 }, new[]{ 4000, 18000, 70000 }, new[]{ 6000, 25000, 90000 }, new[]{ 3000, 16000, 60000 },
         };
         public static int UpMax(Up u) => upCost[(int)u].Length;
         public static int UpCost(Up u, int level) => level < UpMax(u) ? upCost[(int)u][level] : -1;

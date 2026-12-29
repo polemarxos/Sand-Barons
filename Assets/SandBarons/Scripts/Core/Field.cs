@@ -82,6 +82,9 @@ namespace SandBarons
             for (int z = 0, i = 0; z < N; z++) for (int x = 0; x < N; x++, i++) { Ground(x * Size - Half, z * Size - Half, seed, out h[i], out rock[i], gen); Sum0 += h[i] - rock[i]; rich[i] = Math.Min(1.2f, (h[i] - rock[i]) / 4) * (gen > 1 ? 1 + .6f * Land(x * Size - Half, z * Size - Half, 2) : 1); } Bases(); Virgin();
         }
 
+        /// <summary>Something solid lies here, up to y. Sand above it stays.</summary>
+        public void Raise(int i, float y) { if (y <= rock[i]) return; float was = h[i] - rock[i]; rock[i] = y; if (h[i] < y) h[i] = y; if (low[i] < y) low[i] = Math.Min(h[i], y); low[i] = Math.Max(low[i], y); rich[i] = Math.Min(rich[i], Math.Max(.05f, (h[i] - y) / 4)); Sum0 -= Math.Max(0, was - (h[i] - y)); onTile?.Invoke(i); }
+
         public static bool In(int x, int z) => x >= 0 && z >= 0 && x < N && z < N;
         public static int CellX(float x) => (int)Math.Round((x + Half) / Size);
         static float Sample(float[] a, float x, float z)
