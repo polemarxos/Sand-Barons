@@ -32,6 +32,8 @@ namespace SandBarons
             G("wild", "Not today", "Όχι σήμερα", "Drive off a wild worm by hand", "Διώξε άγριο σκουλήκι με τα χέρια σου", 1, w => N("wild"));
             G("storm", "Weathered", "Θαλασσοδαρμένος", "Live through 3 sandstorms", "Άντεξε 3 αμμοθύελλες", 3, w => N("storm"));
             G("train", "All aboard", "Επιβιβαστείτε", "Join two stations with rails", "Ένωσε δύο σταθμούς με ράγες", 1, w => w.tracks.Count);
+            G("rope", "Over the hills", "Πάνω από τους λόφους", "Hang a cableway between two stations", "Κρέμασε τελεφερίκ ανάμεσα σε δύο σταθμούς", 1, w => w.ropes.Count);
+            G("slide", "Timber!", "Κάτω όλα", "Dig at the foot of a big dune until it comes down", "Σκάψε στους πρόποδες μεγάλου λόφου μέχρι να κατέβει", 1, w => N("slide"));
             G("line", "Desert express", "Εξπρές της ερήμου", "Have a railway over 150 m long", "Φτιάξε γραμμή τρένου πάνω από 150 μ.", 150, w => { float l = 0; foreach (var q in w.tracks) l = Mathf.Max(l, q.len); return l; }, -1, 9);
             G("green", "Gardener", "Κηπουρός", "Let an oasis grow to its full size", "Άφησε μια όαση να μεγαλώσει τελείως", 100, w => { int m = 0; foreach (var b in w.list) if (b.kind == BKind.Well) m = Mathf.Max(m, Mathf.Min(b.cargo, b.fed + 15)); return m; });
             G("dates", "Swept clean", "Παστρικά", "Empty one whole land", "Άδειασε μια ολόκληρη περιοχή", 1, w => w.LandsDone);

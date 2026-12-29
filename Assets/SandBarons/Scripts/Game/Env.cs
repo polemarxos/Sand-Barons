@@ -88,12 +88,18 @@ namespace SandBarons
             }
         }
         float Hh(int x, int z) => f.h[Mathf.Clamp(z, 0, Field.Cells) * Field.N + Mathf.Clamp(x, 0, Field.Cells)];
+        /// <summary>The height to show: on steep sides the little steps that sliding leaves are evened out.</summary>
+        float Even(int x, int z, int q)
+        {
+            float h = f.h[q]; if (x < 1 || z < 1 || x >= Field.Cells || z >= Field.Cells) return h; const int N = Field.N; float a = f.h[q - 1], b = f.h[q + 1], c0 = f.h[q - N], d = f.h[q + N], gx = b - a, gz = d - c0, steep = gx * gx + gz * gz; if (steep < .10f || h - f.rock[q] < .1f) return h;
+            float m = (a + b + c0 + d) * .125f + (f.h[q - N - 1] + f.h[q - N + 1] + f.h[q + N - 1] + f.h[q + N + 1]) * .125f; return Mathf.Max(f.rock[q], Mathf.Lerp(h, Mathf.Clamp(m, h - .14f, h + .14f), Mathf.Clamp01((steep - .10f) * 5) * .8f));
+        }
         void Make(int k, int st)
         {
             lod[k] = st; v.Clear(); n.Clear(); c.Clear(); t.Clear(); int x0 = k % K * C, z0 = k / K * C, w = C / st + 1;
             for (int j = 0; j < w; j++) for (int i = 0; i < w; i++)
             {
-                int x = x0 + i * st, z = z0 + j * st, q = z * Field.N + x; float h = f.h[q]; v.Add(new Vector3(x * Field.Size - Field.Half, h, z * Field.Size - Field.Half));
+                int x = x0 + i * st, z = z0 + j * st, q = z * Field.N + x; float h = Even(x, z, q); v.Add(new Vector3(x * Field.Size - Field.Half, h, z * Field.Size - Field.Half));
                 float gx = (Hh(x - 1, z) - Hh(x + 1, z)) * .5f + (Hh(x - 1, z - 1) - Hh(x + 1, z - 1) + Hh(x - 1, z + 1) - Hh(x + 1, z + 1)) * .25f, gz = (Hh(x, z - 1) - Hh(x, z + 1)) * .5f + (Hh(x - 1, z - 1) - Hh(x - 1, z + 1) + Hh(x + 1, z - 1) - Hh(x + 1, z + 1)) * .25f; n.Add(new Vector3(gx, 2 * Field.Size, gz).normalized);
                 float round = (Hh(x - 3, z) + Hh(x + 3, z) + Hh(x, z - 3) + Hh(x, z + 3)) * .25f - h; c.Add(new Color32((byte)(255 * Mathf.Clamp01(1 - (h - f.rock[q]) / .12f)), dug[q], (byte)(255 * Mathf.Clamp(1 - round * .30f, .68f, 1)), Field.G(f.Top(q))));
             }

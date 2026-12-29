@@ -31,7 +31,7 @@ namespace SandBarons
         public int Level { get { int l = 1; while (l < Rules.WormXp.Length && xp >= Rules.WormXp[l]) l++; return l; } } public float Size => boss ? 3.6f : 1 + .25f * (Level - 1);
     }
 
-    public class Player { public int id; public string name = ""; public float x, y, z, yaw, pitch; public int sand; public float cool, rich = 1; public byte tool, anim; public float digs; public int look, veh, ride, hose; public long hoseV; public bool sleep; }
+    public class Player { public float pace, wasX, wasZ; public int id; public string name = ""; public float x, y, z, yaw, pitch; public int sand; public float cool, rich = 1; public byte tool, anim; public float digs; public int look, veh, ride, hose; public long hoseV; public bool sleep; }
     public class Vehicle { public int id; public VKind kind; public float x, y, z, yaw, speed, pitch, roll, steer; public bool phys; public int driver, mate, busy; public bool blade; public float lx, lz, work, dig, wait; public readonly int[] box = new int[Rules.Items]; }
     /// <summary>Old buildings under the sand: solid once dug out.</summary>
     public struct Prop { public int kind; public float x, z, y, h, r, yaw; }

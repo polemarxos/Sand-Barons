@@ -43,7 +43,7 @@ namespace SandBarons
         }
         Beast Come(BeastKind k, float x, float z, int hp) { var b = new Beast { id = nextId++, kind = k, x = Math.Max(-153, Math.Min(153, x)), z = Math.Max(-153, Math.Min(153, z)), hp = hp, yaw = (float)rng9.NextDouble() * 6 }; b.tx = b.x; b.tz = b.z; beasts.Add(b); return b; }
         public bool Lit(float x, float z) { foreach (var b in list) if (b.kind == BKind.Lamp && b.on && !b.broken && (powerMade > 0 || charge > 1) && Dist(b.CX, b.CZ, x, z) < Rules.LampReach) return true; return false; }
-        void RunLife(float dt) { Blasts(); if (Wilds && ending == 0) { Herd(); Scorpions(dt); Bandits(dt); Radio(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else RunLost(b, dt); } }
+        void RunLife(float dt) { Blasts(); Pace(dt); if (Wilds && ending == 0) { Herd(); Scorpions(dt); Bandits(dt); Radio(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else RunLost(b, dt); } }
         /// <summary>A blow with a tool, a harpoon or a blast.</summary>
         void Beat(Beast b, int d, int by)
         {
@@ -64,10 +64,18 @@ namespace SandBarons
             if (p.sand > 0 && room > 0) { int n = Math.Min(room, p.sand); b.rich = (b.rich * b.load + p.rich * n) / (b.load + n); b.load += n; p.sand -= n; E(EvKind.Dumped, b.x, f.Height(b.x, b.z), b.z, p.id, n); if (b.load >= CamelCap * .97f) b.st = 3; else if (b.st > 2) b.st = 1; return true; }
             if (b.load > 0 && b.st != 3) { b.st = 3; return true; } b.st = b.st == 1 ? 2 : 1; return true;
         }
+        /// <summary>A wild one runs from engines and from people who run. Whoever comes slowly is let near.</summary>
+        bool Flees(Beast b, float dt)
+        {
+            Player from = null; float bd = 99; foreach (var p in players.Values) { if (Below(p.y) || p.veh < 0) continue; float d = Dist(p.x, p.z, b.x, b.z), r = p.veh > 0 ? p.pace > 1.5f ? 30 : 9 : p.pace > 5.6f ? 13 : 0; if (d < r && d < bd) { bd = d; from = p; } }
+            if (from != null) { float dx = b.x - from.x, dz = b.z - from.z, l = Math.Max(.5f, bd); foreach (var o in beasts) if (o.kind == BeastKind.Camel && o.st == 0 && Dist(o.x, o.z, b.x, b.z) < 22) { if (o.scare <= 0) o.t = 0; o.scare = 3.2f; float a = (o.id % 5 - 2) * .16f, c = (float)Math.Cos(a), s = (float)Math.Sin(a), X = (dx * c - dz * s) / l, Z = (dx * s + dz * c) / l; if (Math.Abs(o.x + X * 14) > 140) { X *= -.3f; Z = Z < 0 ? -1 : 1; } if (Math.Abs(o.z + Z * 14) > 140) { Z *= -.3f; X = X < 0 ? -1 : 1; } o.tx = o.x + X * 14; o.tz = o.z + Z * 14; } }
+            if (b.scare <= 0) return false; b.scare -= dt; Walk(b, b.tx, b.tz, 8.2f, dt); if (b.scare <= 0) { b.tx = b.x; b.tz = b.z; b.t = 0; b.speed = 0; } return true;
+        }
+        void Pace(float dt) { foreach (var p in players.Values) { float v = Math.Min(40, Dist(p.x, p.z, p.wasX, p.wasZ) / dt); p.wasX = p.x; p.wasZ = p.z; p.pace += (v - p.pace) * Math.Min(1, dt * 5); } }
         void RunCamel(Beast b, float dt)
         {
             if (storm > 0 && b.st < 3) { b.speed = 0; return; }   // it lies down and waits
-            if (b.st == 0) { if (b.t > 6 + b.id % 5) { b.t = 0; b.tx = b.x + (float)rng9.NextDouble() * 16 - 8; b.tz = b.z + (float)rng9.NextDouble() * 16 - 8; float r = Dist(b.tx, b.tz, 0, 8); if (r < 30 || r > 62) { b.tx = b.x * 46 / Math.Max(1, Dist(b.x, b.z, 0, 0)); b.tz = b.z * 46 / Math.Max(1, Dist(b.x, b.z, 0, 0)); } if (Quick(b.tx, b.tz) > 0) { b.tx = b.x; b.tz = b.z; } } if (Walk(b, b.tx, b.tz, Dist(b.x, b.z, b.tx, b.tz) > .6f ? 1.1f : 0, dt) < .6f) b.speed = 0; return; }
+            if (b.st == 0 && Flees(b, dt)) return; if (b.st == 0) { if (b.t > 6 + b.id % 5) { b.t = 0; b.tx = b.x + (float)rng9.NextDouble() * 16 - 8; b.tz = b.z + (float)rng9.NextDouble() * 16 - 8; float r = Dist(b.tx, b.tz, 0, 8); if (r < 30 || r > 62) { b.tx = b.x * 46 / Math.Max(1, Dist(b.x, b.z, 0, 0)); b.tz = b.z * 46 / Math.Max(1, Dist(b.x, b.z, 0, 0)); } if (Quick(b.tx, b.tz) > 0) { b.tx = b.x; b.tz = b.z; } } if (Walk(b, b.tx, b.tz, Dist(b.x, b.z, b.tx, b.tz) > .6f ? 1.1f : 0, dt) < .6f) b.speed = 0; return; }
             if (b.st == 3)
             {
                 Building pad = null; float best = 1e9f; foreach (var o in list) if (o.kind == BKind.TradePad) { float d = Dist(o.CX, o.CZ, b.x, b.z); if (d < best) { best = d; pad = o; } } if (pad == null) { b.st = 2; return; } if (Walk(b, pad.CX, pad.CZ, 5.5f, dt) > 3.4f) return;

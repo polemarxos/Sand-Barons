@@ -8,8 +8,11 @@ namespace SandBarons
         BView Raise(Building o, float born)
         {
             var v = new BView { b = o, m = Model.Make(ModelName(o.kind), transform), born = born, rot = o.rot, lv = o.lv }; if (o.kind == BKind.Belt) PoseBelt(v); else { Pose(w, o, v.m.transform); FixExit(v.m, o); } if (o.kind == BKind.DronePort) v.drone = Model.Make("drone", transform).transform;
-            if (o.lv > 0 && World.Better(o.kind) > 0) { v.m.Dye("paint", LevelCol[o.lv]); var p = Model.Make("rank" + o.lv, v.m.transform); p.transform.localPosition = new Vector3(-o.Def.w * .5f + .16f, 0, -o.Def.d * .5f + .16f); } b[o.id] = v; return v;
+            if (o.lv > 0 && World.Better(o.kind) > 0) { Grow(v.m, o); v.m.Dye("paint", LevelCol[o.lv]); } b[o.id] = v; return v;
         }
+        /// <summary>A new level brings new parts. Each hangs on the part of the machine that has the same name, so it turns and swings with it.</summary>
+        static void Grow(Model m, Building o) { var u = Model.Make(ModelName(o.kind) + "_up" + o.lv, m.transform); foreach (var q in u.parts) { var on = m.P(q.Key); if (on) { q.Value.SetParent(on, true); q.Value.name = "grown"; } else Debug.LogError("no part " + q.Key + " on " + o.kind); } Object.Destroy(u.gameObject); }
+        public int Grown(int id) { int n = 0; if (b.TryGetValue(id, out var v)) foreach (var t in v.m.GetComponentsInChildren<Transform>(true)) if (t.name == "grown") n++; return n; }
         void Lower(int id) { var v = b[id]; Destroy(v.m.gameObject); if (v.drone) Destroy(v.drone.gameObject); if (v.extra) Destroy(v.extra.gameObject); b.Remove(id); }
         readonly List<Building> again = new List<Building>();
         /// <summary>What was turned, moved or made better is set up anew.</summary>

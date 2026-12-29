@@ -11,7 +11,7 @@ namespace SandBarons
         public static void Wear(Model suit, int l, int layer = 0)
         {
             suit.Dye("wrap", Trim[T(l)]); suit.Dye("cloth", Suit[S(l)]); var head = suit.P("head"); for (int i = head.childCount - 1; i >= 0; i--) if (head.GetChild(i).name.StartsWith("hat")) Object.DestroyImmediate(head.GetChild(i).gameObject);
-            int h = Hat(l); if (h > 0) { var m = Model.Make("hat" + h, head, null, true, layer); m.transform.localPosition = new Vector3(0, h == 2 ? .285f : h == 5 ? .305f : h == 6 ? .29f : h == 7 ? .30f : h == 9 ? .34f : h == 10 ? .30f : .335f, -.01f); m.transform.localRotation = Quaternion.Euler(-4, 0, h == 1 ? 6 : 0); m.transform.localScale = Vector3.one * (h == 2 ? 1.08f : 1); }
+            int h = Hat(l); if (h > 0) { var m = Model.Make("hat" + h, head, null, true, layer); m.transform.localPosition = new Vector3(0, h == 2 ? .285f : h == 5 ? .305f : h == 6 ? .29f : h == 7 ? .30f : h == 9 ? .34f : h == 10 ? .30f : .335f, -.01f); m.transform.localRotation = Quaternion.Euler(-4, 0, h == 1 ? 6 : 0); m.transform.localScale = Vector3.one * (h == 2 ? 1.08f : 1); } head.localScale = Vector3.one * .9f; Drape.On(suit);
         }
     }
 

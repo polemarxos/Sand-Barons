@@ -26,6 +26,9 @@ namespace SandBarons
                 bool over = s.t > Slide.Warn + Slide.Last; f.Slip(s.x, s.z, over ? 0 : Slide.R, s.dx, s.dz); if (!over) { f.Relax(9000); f.Relax(9000); f.Relax(9000); } watchT -= dt; if (watchT < 0 || over) { watchT = .4f; foreach (var b in list) if (before.TryGetValue(b.id, out float was) && Fills(b.kind) && b.silt < .7f && Ring(b) - was > .7f) { b.silt = Math.Max(b.silt, .7f); b.sent = -1; } } if (over) slides.RemoveAt(i);
             }
         }
+        public static Slide SlideOf(Ev e) { float a = e.b / 1000f; return new Slide { id = e.a, x = e.x, z = e.z, dx = (float)Math.Sin(a), dz = (float)Math.Cos(a) }; }
+        /// <summary>For the other players: only the clock of a slide runs here, the sand comes from the host.</summary>
+        public void ShowSlides(float dt) { for (int i = slides.Count - 1; i >= 0; i--) { slides[i].t += dt; if (slides[i].t > Slide.Warn + Slide.Last) slides.RemoveAt(i); } }
         float Ring(Building b) { float h = 0, r = Math.Max(b.W, b.D) * .5f + 1.2f; for (int k = 0; k < 8; k++) h = Math.Max(h, f.Height(b.CX + (float)Math.Cos(k * .785) * r, b.CZ + (float)Math.Sin(k * .785) * r)); return h; }
         /// <summary>How hard moving sand drags at somebody here, 0 to 1, and which way.</summary>
         public float Drag(float x, float z, out float dx, out float dz) { dx = dz = 0; foreach (var s in slides) { if (!s.runs) continue; float a = (x - s.x) * s.dx + (z - s.z) * s.dz, b = Math.Abs((x - s.x) * s.dz - (z - s.z) * s.dx); if (b > Slide.R || a < -Slide.R || a > Slide.R + 9) continue; dx = s.dx; dz = s.dz; return Math.Min(1, (Slide.R - b) / 4) * Math.Min(1, (Slide.Warn + Slide.Last - s.t) / 2); } return 0; }

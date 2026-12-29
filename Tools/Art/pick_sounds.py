@@ -2,7 +2,8 @@
 python3 Tools/Art/pick_sounds.py            downloads the picks and levels everything"""
 import os, re, sys, time, html, subprocess, glob
 sys.path.insert(0, os.path.dirname(__file__)); import fetch_sounds as F
-P = {'amb_storm': [438877], 'music_night': [447511, 883531], 'music_day': [686838, 735622, 401795], 'music_menu': [442508], 'music_end': [506495], 'loop_buggy': [748027], 'thunder': [394959, 338091, 536903], 'click': [256116], 'build': [530486, 406562, 370203],
+P = {'slide': [489647, 488660], 'flap': [164477, 414671], 'ratchet': [551497, 616628], 'loop_pump': [854916], 'loop_crane': [683807], 'loop_cable': [379326], 'gust': [146932], 'skitter': [266014], 'sweep': [154376, 541702],
+     'amb_storm': [438877], 'music_night': [447511, 883531], 'music_day': [686838, 735622, 401795], 'music_menu': [442508], 'music_end': [506495], 'loop_buggy': [748027], 'thunder': [394959, 338091, 536903], 'click': [256116], 'build': [530486, 406562, 370203],
      'spoon': [211457, 349459], 'dig': [651292, 651293, 560957], 'burst': [569510, 158466, 610473], 'cash': [512216, 338260]}
 DROP = ['sonic_1', 'loop_vac_1', 'remove_1', 'rumble_2', 'click_2', 'rank_2', 'find_2']
 O = F.OUT; C = os.path.join(O, 'CREDITS.txt'); cr = {l.split(' | ')[0]: l.strip() for l in open(C, encoding='utf-8') if ' | ' in l}
@@ -15,7 +16,7 @@ for k, ids in P.items():
         except SystemExit as e: print('  skipped', s, e); continue
         if 'publicdomain/zero' not in h: print('NOT CC0', s); continue
         m = re.search(r'previews/(\d+)/(%d_\d+)-' % s, h); t = html.unescape(re.search(r'<title>(.*?)</title>', h, re.S).group(1)).strip(); n += 1
-        open(f'{O}/{k}_{n}.ogg', 'wb').write(F.get(f'https://cdn.freesound.org/previews/{m.group(1)}/{m.group(2)}-hq.ogg')); cr[f'{k}_{n}.ogg'] = f'{k}_{n}.ogg | "{t}" | https://freesound.org/s/{s}/ | CC0'; print(k, n, t); time.sleep(3)
+        open(f'{O}/{k}_{n}.ogg', 'wb').write(F.get(f'https://cdn.freesound.org/previews/{m.group(1)}/{m.group(2)}-hq.ogg')); cr[f'{k}_{n}.ogg'] = f'{k}_{n}.ogg | "{t}" | https://freesound.org/s/{s}/ | CC0'; print(k, n, t); time.sleep(5)
 for d in DROP:
     if os.path.exists(f'{O}/{d}.ogg') and not cr.get(d + '.ogg', '').startswith('#'): os.remove(f'{O}/{d}.ogg'); cr.pop(d + '.ogg', None)
 for f in sorted(glob.glob(O + '/*.ogg')):

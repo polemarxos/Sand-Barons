@@ -63,6 +63,16 @@ Shader "SB/Sand"
             // red sand lies under the light sand, black sand on the floor
             float worth = 1 + IN.color.a * 5.1 + (sb_noise(p * 1.1 + 20) - 0.5) * 0.25 * step(0.01, IN.color.a), rd = smoothstep(1.02, 2.45, worth), bk = smoothstep(2.6, 5.2, worth); float grade = lerp(shade, 1, 0.35);
             col = lerp(col, float3(0.50, 0.150, 0.058) * grade, rd * 0.92); col = lerp(col, float3(0.050, 0.044, 0.050) * grade, bk * 0.94); col *= 1 + 0.10 * sin(IN.wp.y * 21 + sb_noise(p * 0.8) * 4) * saturate(rd * 2) * saturate((1 - IN.wn.y) * 5);
+            // a side that was dug: the layers of a thousand years lie open, threads of grains hang down over them
+            float wall = smoothstep(0.10, 0.20, 1 - IN.wn.y) * saturate(dug * 3) * saturate(1.5 - dist / 90) * (1 - bare);
+            if (wall > 0.01)
+            {
+                float2 dn2 = normalize(IN.wn.xz + 1e-4); float down = IN.wp.y; float bend = (sb_noise(p * 0.16 + 11) - 0.5) * 1.6 + (sb_noise(p * 0.9 + 3) - 0.5) * 0.16, y = down + bend;
+                float l1 = sb_noise(float2(y * 3.1, 2.5)), l2 = sb_noise(float2(y * 11, 9.5)), l3 = sb_noise(float2(y * 34, sb_noise(p * 0.8) * 2)); float band = (l1 - 0.5) * 0.85 + (l2 - 0.5) * 0.55 + (l3 - 0.5) * 0.30 * saturate(1.4 - dist / 16);
+                float hang = 0; for (int wi = -2; wi <= 2; wi++) { float2 wq = p + dn2 * wi * 0.30; hang += sb_noise(wq * 1.9 + 4) * 0.12 + sb_noise(wq * 5.7) * 0.08; } float open = wall * smoothstep(0.62, 0.40, hang);
+                col *= 1 + band * 0.62 * open; col = lerp(col, col * float3(0.80, 0.68, 0.60), smoothstep(0.60, 0.72, l1) * open * 0.7); n.xy = lerp(n.xy, n.xy * 0.5 + dn2 * band * 0.55, open); n.xy += float2(-dn2.y, dn2.x) * (hang - 0.5) * 0.45 * wall * (1 - open);
+                if (IN.wn.y < 0.72) { fixed3 s1 = lerp(tex2D(_Sand, float2(p.x, down) * 0.42).rgb, tex2D(_Sand, float2(p.y, down) * 0.42).rgb, step(abs(IN.wn.z), abs(IN.wn.x))); half l0 = dot(s1, half3(.3, .6, .1)); col *= lerp(1, l0 / max(la, 0.05), saturate((0.72 - IN.wn.y) * 5)); }
+            }
             // wind ripples run along the slope, fade where people have dug
             // long crests across the wind, sharp on the lee side; the fine ones close by, wide swells far out
             float wu = p.x * 0.8 + p.y * 0.6, wv = p.y * 0.8 - p.x * 0.6, still = saturate(1.1 - dug * 2) * saturate((IN.wn.y - 0.8) * 7);
