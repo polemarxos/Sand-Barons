@@ -6,7 +6,7 @@ namespace SandBarons
     {
         public void Around(float x, float z, float r, Near n)
         {
-            foreach (var g in scenery) { if (!g) continue; var p = g.transform.position; if (Mathf.Abs(p.x - x) > r + 9 || Mathf.Abs(p.z - z) > r + 9) continue; var m = g.GetComponent<Model>(); if (!m || m.kind == "cavemouth") continue; var s = Solids.Of(g, m.kind); if (Mathf.Abs(p.x - x) < r + s.radius && Mathf.Abs(p.z - z) < r + s.radius) n.l.Add((s, p, null, g.transform)); }
+            foreach (var g in scenery) { if (!g) continue; var p = g.transform.position; if (Mathf.Abs(p.x - x) > r + 9 || Mathf.Abs(p.z - z) > r + 9) continue; var m = g.GetComponent<Model>(); if (!m || m.kind == "cavemouth" || m.kind == "shiphatch" || m.kind == "lostship") continue; var s = Solids.Of(g, m.kind); if (Mathf.Abs(p.x - x) < r + s.radius && Mathf.Abs(p.z - z) < r + s.radius) n.l.Add((s, p, null, g.transform)); }
             if (plants != null) foreach (var m in plants[2].at) { float X = m.m03, Z = m.m23; if (Mathf.Abs(X - x) < r && Mathf.Abs(Z - z) < r) n.rounds.Add(new Near.Round { x = X, z = Z, r = .2f, lo = m.m13, hi = m.m13 + 3 }); }
             foreach (var t in w.tracks) for (int i = 4; i < t.x.Length; i += 4) { if (Mathf.Abs(t.x[i] - x) > r || Mathf.Abs(t.z[i] - z) > r || i * t.Step < 8.5f || t.len - i * t.Step < 8.5f) continue; float y = t.Y(i); if (y - w.f.Height(t.x[i], t.z[i]) < .8f) continue; float dx = t.x[Mathf.Min(t.x.Length - 1, i + 1)] - t.x[i - 1], dz = t.z[Mathf.Min(t.x.Length - 1, i + 1)] - t.z[i - 1], d = Mathf.Sqrt(dx * dx + dz * dz); foreach (float o in new[] { -.85f, .85f }) n.rounds.Add(new Near.Round { x = t.x[i] + dz / d * o, z = t.z[i] - dx / d * o, r = .14f, lo = -99, hi = y }); }
         }

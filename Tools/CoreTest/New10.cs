@@ -40,3 +40,4 @@ static class New10
         World.Wilds = false;
     }
 }
+static class ShipInfo { public static void Run() { foreach (int s in new[] { 1, 2, 3, 4, 5, 77, 500, 900 }) { var w = new World(); w.New(s); float C(float a) { w.ShipAt(a, 0, out float x, out float z); return w.f.Height(x, z) - (w.shipY + World.Deck(a)); } Console.WriteLine($"seed {s}: at {w.shipX:0} {w.shipZ:0} yaw {w.shipYaw:0}; sand over the deck " + string.Join(" ", new[] { -20f, -14, -6, 2.5f, 10, 18, 22 }.Select(a => C(a).ToString("0.0")))); } } }

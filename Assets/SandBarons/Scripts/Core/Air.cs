@@ -78,8 +78,8 @@ namespace SandBarons
         public static float Deck(float s) => 3.6f + s * .055f; public const float BridgeA = -18, BridgeB = -9.5f, BridgeW = 3.1f, BridgeH = 3.4f, HatchS = 2.5f;
         /// <summary>Is this spot on the hull? "y" is the height of the deck or the roof of the bridge there.</summary>
         public bool Aboard(float x, float z, out float y) { y = 0; if (!ship) return false; ShipLocal(x, z, out float s, out float l); if (Math.Abs(l) > ShipWide(s)) return false; y = shipY + Deck(s) + (s > BridgeA && s < BridgeB && Math.Abs(l) < BridgeW ? BridgeH : 0); return true; }
-        public bool Hull(float x, float z) => Aboard(x, z, out _); /// <summary>The side of the ship is a wall.</summary>
-        public bool InHull(float x, float z, float y) => ship && Aboard(x, z, out float t) && y < t - .45f;
+        public bool Hull(float x, float z) => Aboard(x, z, out _); /// <summary>The side of the ship is a wall, and so is the side of its bridge. "y" is the height of the feet or of whatever moves there.</summary>
+        public bool InHull(float x, float z, float y) { if (!ship || !ByHull(x, z, .62f)) return false; ShipLocal(x, z, out float s, out float l); float d = shipY + Deck(s); return y < d - .5f || s > BridgeA - .4f && s < BridgeB + .4f && Math.Abs(l) < BridgeW + .4f && y < d + BridgeH - .5f; }
         /// <summary>Within r metres of the hull?</summary>
         public bool ByHull(float x, float z, float r) { if (!ship) return false; ShipLocal(x, z, out float s, out float l); return Math.Abs(s) < ShipLen + r && Math.Abs(l) < ShipWide(Math.Max(-ShipLen + .1f, Math.Min(ShipLen - .1f, s))) + r; }
         /// <summary>Looks for the place where most of it lies under sand. The same on every PC.</summary>
@@ -88,7 +88,7 @@ namespace SandBarons
             ship = false; if (f.Gen < 2) return; var r = new Random(f.Seed * 61 + 23); float best = -1e9f; for (int n = 0; n < 260; n++)
             {
                 double a = r.NextDouble() * 6.283, d = 74 + r.NextDouble() * 48; float x = (float)(Math.Cos(a) * d), z = (float)(Math.Sin(a) * d), yaw = (float)r.NextDouble() * 360; if (Math.Abs(x) > 122 || Math.Abs(z) > 122) continue; float sn = (float)Math.Sin(yaw * Math.PI / 180), cs = (float)Math.Cos(yaw * Math.PI / 180); bool ok = true; for (int k = -1; k <= 1 && ok; k++) { float X = x + sn * k * 16, Z = z + cs * k * 16; foreach (var p in props) if (Dist(p.x, p.z, X, Z) < p.r + 13) { ok = false; break; } if (ok) foreach (var c in caves) if (Dist(c.x, c.z, X, Z) < 15) { ok = false; break; } if (ok) foreach (var p in pools) if (Dist(p.x, p.z, X, Z) < p.r + 13) { ok = false; break; } if (ok && Tent && list.Count > 1) foreach (var b in list) if (Dist(b.CX, b.CZ, X, Z) < 16) { ok = false; break; } if (ok) foreach (var t in tracks) for (float q = 0; q <= t.len; q += 4) { t.At(q, out float tx, out _, out float tz); if (Dist(tx, tz, X, Z) < 16) ok = false; } } if (!ok) continue;
-                float low = 0, over = 0, hid = 0; int m = 0; for (float s = -20; s <= 20; s += 5) { Field.Ground(x + sn * s, z + cs * s, f.Seed, out _, out float q, f.Gen); low += q; m++; } low /= m; for (float s = -20; s <= 20; s += 5) { Field.Ground(x + sn * s, z + cs * s, f.Seed, out float h, out float q, f.Gen); float v = h - (low - .6f + Deck(s)); over += Math.Min(1.5f, v); if (v < .1f) hid += 2; if (q > low + 2.2f) hid += 1; } float score = over - hid * 1.4f; if (score > best) { best = score; ship = true; shipX = x; shipZ = z; shipYaw = yaw; shipY = low - .6f; }
+                float low = 0, over = 0, hid = 0; int m = 0; for (float s = -20; s <= 20; s += 5) { Field.Ground(x + sn * s, z + cs * s, f.Seed, out _, out float q, f.Gen); low += q; m++; } low /= m; for (float s = -20; s <= 20; s += 5) { Field.Ground(x + sn * s, z + cs * s, f.Seed, out float h, out float q, f.Gen); float v = h - (low - .6f + Deck(s)); over += Math.Min(1.5f, v) - Math.Max(0, v - 3.5f) * .8f; if (v < .1f) hid += 2; if (q > low + 2.2f) hid += 1; } float score = over - hid * 1.4f; if (score > best) { best = score; ship = true; shipX = x; shipZ = z; shipYaw = yaw; shipY = low - .6f; }
             }
         }
         void Lay()
@@ -96,8 +96,8 @@ namespace SandBarons
             shipS = (float)Math.Sin(shipYaw * Math.PI / 180); shipC = (float)Math.Cos(shipYaw * Math.PI / 180); if (!ship) return; int c = (int)(26 / Field.Size), X = Field.CellX(shipX), Z = Field.CellX(shipZ); for (int j = -c; j <= c; j++) for (int i = -c; i <= c; i++) if (Field.In(X + i, Z + j) && Aboard((X + i) * Field.Size - Field.Half, (Z + j) * Field.Size - Field.Half, out float y)) f.Raise((Z + j) * Field.N + X + i, y);
             foreach (var q in finds) if (!Below(q.y) && Hull(q.x, q.z)) q.y = Math.Max(q.y, f.Rock(q.x, q.z) + .15f);
             ShipAt(HatchS, 0, out float hx, out float hz); var v = Cave.Ship(8, hx, hz, f.Rock(hx, hz), shipYaw); caves.Add(v); hold = v; var r = new Random(f.Seed * 83 + 7); void In(FindKind k, float s, float l, int value) { v.At(s, l, out float x, out float z); finds.Add(new Find { kind = k, x = x, z = z, y = Cave.Depth + .1f, value = value }); }
-            shipFinds = finds.Count; var cab = new[] { (-9.6f, 3f), (-5f, 3f), (-9.6f, -3f), (-5f, -3f) }; int key = r.Next(4); for (int i = 0; i < 4; i++) { if (i == key) In(FindKind.Key, cab[i].Item1, cab[i].Item2, 0); else In(i == (key + 1) % 4 ? FindKind.Page : FindKind.Crate, cab[i].Item1, cab[i].Item2, i == (key + 1) % 4 ? 0 : 20000); }
-            In(FindKind.Page, -17.5f, 2.2f, 1); In(FindKind.Crate, -19, -2.6f, 30000); In(FindKind.Crate, 8.2f, 2.9f, 30000); In(FindKind.Crate, 8.6f, -2.7f, 30000); In(FindKind.Page, 14, 2.5f, 2); In(FindKind.Gold, 17.6f, 0, 900000);
+            shipFinds = finds.Count; var cab = new[] { (-9.7f, 2.3f), (-4.6f, 2.3f), (-9.7f, -2.3f), (-4.6f, -2.3f) }; int key = r.Next(4); for (int i = 0; i < 4; i++) { if (i == key) In(FindKind.Key, cab[i].Item1, cab[i].Item2, 0); else In(i == (key + 1) % 4 ? FindKind.Page : FindKind.Crate, cab[i].Item1, cab[i].Item2, i == (key + 1) % 4 ? 0 : 20000); }
+            In(FindKind.Page, -17.5f, 2.2f, 1); In(FindKind.Crate, -19, -2.6f, 30000); In(FindKind.Crate, 8.2f, 2.2f, 30000); In(FindKind.Crate, 8.6f, -2.4f, 30000); In(FindKind.Page, 14, 2.2f, 2); In(FindKind.Gold, 17.6f, 0, 900000);
         }
         Cave hold; int shipFinds; /// <summary>The captain's door stays shut until somebody has the key.</summary>
         void ShipDoor() { if (hold == null) return; bool shut = true; for (int i = shipFinds; i < finds.Count; i++) if (finds[i].kind == FindKind.Key && finds[i].taken) shut = false; hold.shut = shut; if (shipSeen) return; foreach (var p in players.Values) if (!Below(p.y) && Dist(p.x, p.z, shipX, shipZ) < 34) { shipSeen = true; E(EvKind.ShipSeen, shipX, f.Height(shipX, shipZ), shipZ); return; } }
@@ -110,23 +110,23 @@ namespace SandBarons
 
     public partial class Cave
     {
-        /// <summary>One deck of the ship, a square metre for each letter: # wall, . floor, D the captain's door. From stern to bow, port side first.</summary>
+        /// <summary>One deck of the ship, a square metre for each letter: # wall, . floor, o something big stands here, D the captain's door. From stern to bow, port side first.</summary>
         public static readonly string[] Plan = {
-            "#.......#....#....#.............#......###",
+            "#.......#oo..#oo..#.oo.......oo.#.oo...###",
             "#.......#....#....#.............#.......##",
             "#.......##..###..##.............#........#",
-            "#...............................D........#",
-            "#...............................D........#",
+            "#..ooo..........................D........#",
+            "#..ooo..........................D........#",
             "#.......##..###..##.............#........#",
             "#.......#....#....#.............#.......##",
-            "#.......#....#....#.............#......###" };
-        public bool hull, shut; public const float PlanS = -21, DoorS = 11.5f; public static char Spot(int i, int j) => j < 0 || j >= Plan.Length || i < 0 || i >= Plan[0].Length ? '#' : Plan[j][i]; public static float Tall(int i) => i > 18 && i < 32 ? 4.6f : i < 8 ? 3.6f : 2.6f;
+            "#.......#oo..#oo..#......oo.....#.oo...###" };
+        public bool hull, shut; public const float PlanS = -21, DoorS = 11.5f; public static bool Solid(int i, int j) { char c = Spot(i, j); return c == '#' || c == 'o'; } public static char Spot(int i, int j) => j < 0 || j >= Plan.Length || i < 0 || i >= Plan[0].Length ? '#' : Plan[j][i]; public static float Tall(int i) => i > 18 && i < 32 ? 4.6f : i < 8 ? 3.6f : 2.6f;
         public static Cave Ship(int id, float x, float z, float y, float yaw)
         {
             var c = new Cave { id = id, x = x, z = z, y = y, ox = 1000 * (id - 4), hull = true, shut = true, dirX = 0, dirZ = 1, yaw = yaw }; c.rooms.Add(new Room { x = 0, z = World.HatchS, r = 2 }); c.rooms.Add(new Room { x = 0, z = -6, r = 2 });
             for (int j = 0; j < N; j++) for (int i = 0; i < N; i++)
             {
-                float s = j * Cell - Half, l = -(i * Cell - Half), d = 1.2f; int a = (int)Math.Floor(s - PlanS), b = (int)Math.Floor(4 - l); if (Spot(a, b) == '#') d = -.5f; else for (int u = -1; u <= 1; u++) for (int v = -1; v <= 1; v++) if (Spot(a + u, b + v) == '#') { float s0 = PlanS + a + u, l1 = 4 - b - v, ds = Math.Max(0, Math.Max(s0 - s, s - s0 - 1)), dl = Math.Max(0, Math.Max(l1 - 1 - l, l - l1)); d = Math.Min(d, (float)Math.Sqrt(ds * ds + dl * dl)); }
+                float s = j * Cell - Half, l = -(i * Cell - Half), d = 1.2f; int a = (int)Math.Floor(s - PlanS), b = (int)Math.Floor(4 - l); if (Solid(a, b)) d = -.5f; else for (int u = -1; u <= 1; u++) for (int v = -1; v <= 1; v++) if (Solid(a + u, b + v)) { float s0 = PlanS + a + u, l1 = 4 - b - v, ds = Math.Max(0, Math.Max(s0 - s, s - s0 - 1)), dl = Math.Max(0, Math.Max(l1 - 1 - l, l - l1)); d = Math.Min(d, (float)Math.Sqrt(ds * ds + dl * dl)); }
                 int n = j * N + i; c.sd[n] = d; c.floor[n] = Depth; c.roof[n] = Depth + Tall(Math.Max(0, Math.Min(Plan[0].Length - 1, a)));
             }
             return c;

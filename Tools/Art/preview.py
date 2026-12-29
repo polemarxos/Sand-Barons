@@ -61,6 +61,13 @@ if __name__ == '__main__':
     elif kind == 'v9':
         for n, x, y, r, z in (('pump', -7, 1.5, 2.6, 0), ('nozzle', -4.4, -2, 0, 0), ('outlet', -3, 2, 2.8, 0), ('crane', 1.2, 3, 1.9, 0), ('charge', -2.6, -4.2, 0, 0), ('camel', 5, -1, 2.2, 0), ('camel', 8.6, 1, -2.2, 0), ('scorpion', .2, -4, 2.6, 0), ('probe', 11.6, -1, .4, 0), ('radio', -5.6, -3.6, 3.0, 0), ('hawk', 2.4, -3.6, 2.6, 1.3), ('lantern', 1.8, -4.6, 0, 0), ('plane', 5, 10, 2.2, 0)): load(n, (x, y, z), r)
         shoot((1.5, -18, 6), (2, 1, 1.5), 30, out)
+    elif kind == 'airship':
+        load('airship', (0, 0, 3), .75); load('suit', (4, -4, 0), .5); shoot((3, -26, 8), (0, 0, 7.4), 40, out)
+    elif kind == 'ship':
+        load('lostship', (0, 0, -3.4), 1.05); load('shiphatch', (2.2, 1.2, .3), 1.05); shoot((6, -44, 17), (0, 0, 2.5), 40, out)
+    elif kind == 'hold':
+        for n, x, y, r, z in (('bunk', -5, 0, 2.6, 0), ('shipengine', -2, 1, 2.4, 0), ('shipdesk', 1.6, 0, .5, 0), ('barrel', 3.4, 0, 0, 0), ('find_chest', 5, -1, .4, 0), ('shipdoor', 4.6, 2, .3, 0), ('find_key', 2.2, -2.4, 1, 0), ('find_page', 3, -2.4, .5, 0), ('tool5', -.4, -2.6, 1.2, .3)): load(n, (x, y, z), r)
+        shoot((.6, -9, 3.6), (.4, 0, .8), 38, out)
     elif kind == 'beasts':
         load('camel', (-1, 1.5, 0), 1.9); load('scorpion', (1.2, -1.6, 0), 2.6, 1.5); shoot((.3, -6, 1.7), (.1, 0, 1.0), 42, out)
     elif kind == 'nomad':

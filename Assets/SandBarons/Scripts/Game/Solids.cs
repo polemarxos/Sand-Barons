@@ -31,7 +31,7 @@ namespace SandBarons
             foreach (var b in w.list) { if (Mathf.Abs(b.CX - x) > R + b.W * .5f + 1 || Mathf.Abs(b.CZ - z) > R + b.D * .5f + 1) continue; if (Solids.Low(b.kind)) low.Add(b); if (b.kind == BKind.Belt) continue; l.Add((Solids.Of(b), new Vector3(b.CX, b.y, b.CZ), b, null)); }
             Game.I.views.Around(x, z, R, this);
         }
-        public bool Hit(float x, float z, float lo, float hi, bool fat = false) { foreach (var q in l) if (q.s.Hits(x - q.at.x, z - q.at.z, lo - q.at.y, hi - q.at.y, fat)) return true; foreach (var q in rounds) { float a = x - q.x, b = z - q.z, r = q.r + (fat ? .12f : 0); if (a * a + b * b < r * r && lo < q.hi && hi > q.lo) return true; } return false; }
+        public bool Hit(float x, float z, float lo, float hi, bool fat = false) { if (w.InHull(x, z, lo - .1f)) return true; foreach (var q in l) if (q.s.Hits(x - q.at.x, z - q.at.z, lo - q.at.y, hi - q.at.y, fat)) return true; foreach (var q in rounds) { float a = x - q.x, b = z - q.z, r = q.r + (fat ? .12f : 0); if (a * a + b * b < r * r && lo < q.hi && hi > q.lo) return true; } return false; }
         public float Floor(float x, float z, float head) { float y = -1e9f; foreach (var q in l) { float v = q.s.Floor(x - q.at.x, z - q.at.z, head - q.at.y) + q.at.y; if (v > y && v <= head) y = v; } return y; }
         /// <summary>The ground a wheel finds: sand, and the low belts and pads on it, with softened edges.</summary>
         public float Ground(float x, float z, float y) { float h = w.f.Height(x, z); foreach (var b in low) { float d = Mathf.Max(Mathf.Abs(x - b.CX) - b.W * .5f, Mathf.Abs(z - b.CZ) - b.D * .5f); if (d > .5f) continue; float t = b.y + Views.Solid[(int)b.kind] * (1 - Mathf.Clamp01(d / .5f)); if (t > h && t < y + .4f) h = t; } return h; }
@@ -57,14 +57,20 @@ namespace SandBarons
         public void Tick(float dt)
         {
             if (W == null) return; gone.Clear(); foreach (int k in all.Keys) if (!W.cars.Exists(o => o.id == k)) gone.Add(k); foreach (int k in gone) all.Remove(k); int me = Game.I.playing ? Game.I.myId : 0; bool host = Game.I.IsHost;
-            foreach (var v in W.cars) { if (v.kind == VKind.Titan) continue; if (v.driver == me && me != 0 && Game.I.ctl.enabled) continue; var c = Get(v); bool mine = host && (v.driver == 0 || v.driver == me); if (!mine) { c.mine = false; c.near.At(W, v.x, v.z); Set(c, v); continue; } if (!c.mine) { c.mine = true; Set(c, v); } c.r.gas = c.r.turn = 0; c.r.idle = true; v.blade = false;
-                c.look -= dt; if (c.r.asleep) { if (c.look > 0) continue; c.look = .4f; c.near.At(W, v.x, v.z); foreach (var f in c.r.feet) if (Mathf.Abs(c.near.Ground(f.point.X, f.point.Z, f.point.Y + .5f) - f.point.Y) > .035f) c.r.asleep = false; if (c.r.asleep) { v.speed = 0; continue; } } Move(c, v, dt); }
+            foreach (var v in W.cars) { if (v.kind == VKind.Titan || v.kind == VKind.Airship) continue; if (v.driver == me && me != 0 && Game.I.ctl.enabled) continue; var c = Get(v); bool mine = host && (v.driver == 0 || v.driver == me); if (!mine) { c.mine = false; c.near.At(W, v.x, v.z); Set(c, v); continue; } if (!c.mine) { c.mine = true; Set(c, v); } c.r.gas = c.r.turn = 0; c.r.idle = true; v.blade = false;
+                c.look -= dt; if (c.r.asleep && Stirred(v)) c.r.asleep = false; if (c.r.asleep) { if (c.look > 0) continue; c.look = .4f; c.near.At(W, v.x, v.z); foreach (var f in c.r.feet) if (Mathf.Abs(c.near.Ground(f.point.X, f.point.Z, f.point.Y + .5f) - f.point.Y) > .035f) c.r.asleep = false; if (c.r.asleep) { v.speed = 0; continue; } } Move(c, v, dt); }
         }
         void Move(Car c, Vehicle v, float dt)
         {
             var r = c.r; c.near.At(W, v.x, v.z); float yw = v.yaw * Mathf.Deg2Rad, s = Mathf.Sin(yw), q = Mathf.Cos(yw); r.drag = 0; r.power = W.Engine; r.hold = W.Tyres; r.mud = W.Quick(v.x, v.z); if (v.blade && r.Speed > -.2f) { float edge = v.y - Mathf.Sin(v.pitch * Mathf.Deg2Rad) * 2.2f - .07f; r.drag = Mathf.Min(48000, W.f.Heap(v.x + s * 2.4f, v.z + q * 2.4f, s, q, edge, W.BladeHalf, 1.8f) * 8900); }
-            r.Run(Mathf.Min(dt, .1f)); foreach (var o in W.cars) if (o.id != v.id && o.kind != VKind.Titan) Touch(c, v, o); var p = r.Origin; v.x = p.X; v.y = p.Y; v.z = p.Z; v.yaw = r.Yaw; v.pitch = r.Pitch; v.roll = r.Roll; v.speed = r.Speed; v.steer = r.steer * Mathf.Rad2Deg; v.phys = true;
+            Whirled(v, r, dt); r.Run(Mathf.Min(dt, .1f)); foreach (var o in W.cars) if (o.id != v.id && o.kind != VKind.Titan && o.kind != VKind.Airship) Touch(c, v, o); var p = r.Origin; v.x = p.X; v.y = p.Y; v.z = p.Z; v.yaw = r.Yaw; v.pitch = r.Pitch; v.roll = r.Roll; v.speed = r.Speed; v.steer = r.steer * Mathf.Rad2Deg; v.phys = true;
             c.clang -= dt; if (r.hit > 1.2f && c.clang <= 0) { c.clang = .25f; var a = U(r.hitAt); Game.I.sfx.At(r.hit > 4 ? "clang" : "thump", a, Mathf.Clamp01(r.hit / 9) * .9f + .1f); Game.I.views.Puff(a, .6f, 2, .4f); } r.hit = 0;
+        }
+        bool Stirred(Vehicle v) { foreach (var t in W.twists) if (new Vector2(t.x - v.x, t.z - v.z).sqrMagnitude < 90) return true; return false; }
+        /// <summary>A whirlwind drags cars round and up, light ones more than heavy ones.</summary>
+        void Whirled(Vehicle v, Rig r, float dt)
+        {
+            foreach (var t in W.twists) { float dx = t.x - v.x, dz = t.z - v.z, d = Mathf.Sqrt(dx * dx + dz * dz); if (d > 9 || d < .01f) continue; float k = World.Power(t) * (1 - d / 9) * Mathf.Clamp(1300 / r.Mass, .25f, 1.3f), g = v.y - W.f.Height(v.x, v.z); dx /= d; dz /= d; r.v += new System.Numerics.Vector3(dx * 6 + dz * 15, d < 5 && g < 7 ? 21 : 2, dz * 6 - dx * 15) * (k * dt); r.w += new System.Numerics.Vector3(.4f, 2.6f, .3f) * (k * dt); r.idle = false; }
         }
         void Touch(Car a, Vehicle v, Vehicle o)
         {
@@ -80,9 +86,9 @@ namespace SandBarons
         /// <summary>Pushes someone on foot out of the cars. Gives how the car that touched him moves.</summary>
         public Vector3? Push(ref Vector3 p)
         {
-            Vector3? hit = null; foreach (var v in W.cars) { if (Mathf.Abs(v.x - p.x) > 8 || Mathf.Abs(v.z - p.z) > 8 || Mathf.Abs(v.y - p.y) > 4) continue; int k = (int)v.kind; var rot = Quaternion.Euler(v.pitch, v.yaw, v.roll); var at = new Vector3(v.x, v.y, v.z); var l = Quaternion.Inverse(rot) * (p + Vector3.up * .9f - at) - Mid[k]; float hx = Half[k].x + .3f, hz = Half[k].z + .3f; if (k == 1 && l.z > 1.2f) { hx = 2.15f; hz = 2.55f; } if (Mathf.Abs(l.x) > hx || Mathf.Abs(l.z) > hz || Mathf.Abs(l.y) > Half[k].y + .85f) continue; if (hx - Mathf.Abs(l.x) < hz - Mathf.Abs(l.z)) l.x = Mathf.Sign(l.x) * hx; else l.z = Mathf.Sign(l.z) * hz; var q = at + rot * (l + Mid[k]); p.x = q.x; p.z = q.z; hit = Quaternion.Euler(0, v.yaw, 0) * Vector3.forward * v.speed; }
+            Vector3? hit = null; foreach (var v in W.cars) { if (v.kind == VKind.Airship || Mathf.Abs(v.x - p.x) > 8 || Mathf.Abs(v.z - p.z) > 8 || Mathf.Abs(v.y - p.y) > 4) continue; int k = (int)v.kind; var rot = Quaternion.Euler(v.pitch, v.yaw, v.roll); var at = new Vector3(v.x, v.y, v.z); var l = Quaternion.Inverse(rot) * (p + Vector3.up * .9f - at) - Mid[k]; float hx = Half[k].x + .3f, hz = Half[k].z + .3f; if (k == 1 && l.z > 1.2f) { hx = 2.15f; hz = 2.55f; } if (Mathf.Abs(l.x) > hx || Mathf.Abs(l.z) > hz || Mathf.Abs(l.y) > Half[k].y + .85f) continue; if (hx - Mathf.Abs(l.x) < hz - Mathf.Abs(l.z)) l.x = Mathf.Sign(l.x) * hx; else l.z = Mathf.Sign(l.z) * hz; var q = at + rot * (l + Mid[k]); p.x = q.x; p.z = q.z; hit = Quaternion.Euler(0, v.yaw, 0) * Vector3.forward * v.speed; }
             return hit;
         }
-        public bool Clear(float x, float z, float r) { foreach (var v in W.cars) if (new Vector2(v.x - x, v.z - z).magnitude < r + 2) return false; return true; }
+        public bool Clear(float x, float z, float r) { foreach (var v in W.cars) if (v.kind != VKind.Airship && new Vector2(v.x - x, v.z - z).magnitude < r + 2) return false; return true; }
     }
 }

@@ -20,12 +20,12 @@ namespace SandBarons
         {
             if (k == KeyCode.Escape) return Menu ? B : Start; if (Menu) return -1; switch (k)
             {
-                case KeyCode.E: return X; case KeyCode.F: return Car ? -1 : Right; case KeyCode.M: return Left; case KeyCode.G: return Down; case KeyCode.J: return Calling ? Back : -1; case KeyCode.H: return Car ? B : -1; case KeyCode.V: return Car ? Y : -1; case KeyCode.LeftShift: return LS; case KeyCode.Space: return A;
-                case KeyCode.B: return Car ? -1 : Y; case KeyCode.Tab: return Car ? -1 : Up; case KeyCode.X: return Car ? -1 : LB; case KeyCode.R: return Car ? -1 : RB; case KeyCode.O: return Calling ? -1 : Back; case KeyCode.Q: return Car ? -1 : B; case KeyCode.T: return LT; default: return -1;
+                case KeyCode.E: return X; case KeyCode.F: return Car ? -1 : Right; case KeyCode.M: return Left; case KeyCode.G: return Down; case KeyCode.J: return Calling ? Back : -1; case KeyCode.H: return Car ? B : RS; case KeyCode.V: return Car ? Y : -1; case KeyCode.LeftShift: return LS; case KeyCode.Space: return A;
+                case KeyCode.B: return Car ? -1 : Y; case KeyCode.Tab: return Car ? -1 : Up; case KeyCode.X: return Car ? -1 : LB; case KeyCode.R: return Car ? -1 : RB; case KeyCode.O: return -1; case KeyCode.Q: return Car ? -1 : B; case KeyCode.T: return LT; default: return -1;
             }
         }
         public static bool Get(KeyCode k) { Poll(); if (k == KeyCode.T && Car) return Input.GetKey(k) || Btn(Down, false); return Input.GetKey(k) || Btn(Of(k), false); } public static bool Hit(KeyCode k) { Poll(); return Input.GetKeyDown(k) || Btn(Of(k), true); }
-        public static bool M(int b) { Poll(); return Input.GetMouseButton(b) || !Menu && b == 0 && Btn(Car ? RB : RT, false); } public static bool MHit(int b) { Poll(); return Input.GetMouseButtonDown(b) || !Menu && (b == 0 && Btn(Car ? RB : RT, true) || b == 2 && Btn(RS, true) || b == 1 && Placing && Btn(B, true)); }
+        public static bool M(int b) { Poll(); return Input.GetMouseButton(b) || !Menu && b == 0 && Btn(Car ? RB : RT, false); } public static bool MHit(int b) { Poll(); return Input.GetMouseButtonDown(b) || !Menu && (b == 0 && Btn(Car ? RB : RT, true) || b == 2 && Btn(Back, true) && !Calling || b == 1 && Placing && Btn(B, true)); }
         /// <summary>Left stick, and what the triggers do in a car.</summary>
         public static Vector2 Move { get { Poll(); return Menu ? Vector2.zero : Vector2.ClampMagnitude(move, 1); } } public static float Gas { get { Poll(); return Menu ? 0 : Mathf.Max(rt, Fake[RT] ? 1 : 0) - lt; } }
         /// <summary>Mouse and right stick. The stick turns faster the further it is pushed.</summary>

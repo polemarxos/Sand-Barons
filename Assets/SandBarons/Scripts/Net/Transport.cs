@@ -23,6 +23,8 @@ namespace SandBarons
         void Send(int conn, byte[] data, int len, bool reliable);
         void Poll(List<NetEvent> into);
         void Close();
+        /// <summary>The host sends somebody away. He does not get in again.</summary>
+        void Kick(int conn);
         string Status { get; }
     }
 
@@ -30,7 +32,10 @@ namespace SandBarons
     public class UdpTransport : ITransport
     {
         public const int DefaultPort = 27791;
-        const byte KUnrel = 0, KRel = 1, KAck = 2, KHello = 3, KWelcome = 4, KBye = 5, KPing = 6;
+        const byte KUnrel = 0, KRel = 1, KAck = 2, KHello = 3, KWelcome = 4, KBye = 5, KPing = 6, KAsk = 7, KInfo = 8;
+        /// <summary>What the host tells somebody on the same network who looks for games.</summary>
+        public Func<byte[]> Info; readonly HashSet<string> away = new HashSet<string>();
+        public void Kick(int conn) { var p = peers.Find(x => x.id == conn); if (p == null) return; away.Add(((IPEndPoint)p.ep).ToString()); Raw(p, KBye, 0, null, 0); queue.Add(new NetEvent { type = NetEv.Disconnected, conn = p.id }); peers.Remove(p); }
 
         class Peer
         {
@@ -158,7 +163,8 @@ namespace SandBarons
             var p = peers.Find(x => x.ep.Equals(from));
             if (p == null)
             {
-                if (!host || kind != KHello) return;
+                if (host && kind == KAsk) { var info = Info?.Invoke(); if (info != null) Raw(new Peer { ep = from }, KInfo, (ushort)Proto.Version, info, info.Length); return; }
+                if (!host || kind != KHello || away.Contains(((IPEndPoint)from).ToString())) return;
                 if (seq != Proto.Version) return;
                 p = new Peer { id = nextId++, ep = from, heard = now, up = true };
                 peers.Add(p);

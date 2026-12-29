@@ -53,11 +53,30 @@ namespace SandBarons
             var l = await SteamMatchmaking.CreateLobbyAsync(max);
             if (!l.HasValue) { Error = "Could not create a Steam lobby"; return; }
             var lobby = l.Value;
-            lobby.SetFriendsOnly();
-            lobby.SetJoinable(true);
+            Door(lobby);
             lobby.SetData("game", "sandbarons");
             lobby.SetData("proto", Proto.Version.ToString());
             CurrentLobby = lobby;
+        }
+
+        /// <summary>0 everybody sees the game in the list, 1 only friends, 2 nobody new gets in.</summary>
+        public static int Mode = 0;
+        static void Door(Lobby l) { if (Mode == 0) l.SetPublic(); else l.SetFriendsOnly(); l.SetJoinable(Mode < 2); }
+        public static void SetMode(int m) { Mode = m; if (Ready && CurrentLobby.HasValue && CurrentLobby.Value.Owner.Id == SteamClient.SteamId) try { Door(CurrentLobby.Value); } catch (Exception e) { Debug.LogWarning(e); } }
+        /// <summary>What stands next to the game in the list.</summary>
+        public static void Tell(string host, int players, int licence, int left, int tier) { if (!Ready || !CurrentLobby.HasValue) return; try { var l = CurrentLobby.Value; l.SetData("host", host); l.SetData("n", players.ToString()); l.SetData("lic", licence.ToString()); l.SetData("left", left.ToString()); l.SetData("tier", tier.ToString()); } catch (Exception e) { Debug.LogWarning(e); } }
+        static bool looking;
+        /// <summary>Games that anybody can join, and those of friends.</summary>
+        public static async void Find(List<OpenGame> into)
+        {
+            if (!Ready || looking) return; looking = true; try
+            {
+                var got = new List<Lobby>(); foreach (var f in SteamFriends.GetFriends()) { if (!f.IsPlayingThisGame) continue; var g = f.GameInfo; if (g.HasValue && g.Value.Lobby.HasValue) { var l = g.Value.Lobby.Value; l.Refresh(); if (l.GetData("game") == "sandbarons") got.Add(l); } } int friends = got.Count;
+                var open = await SteamMatchmaking.LobbyList.FilterDistanceWorldwide().WithKeyValue("game", "sandbarons").WithKeyValue("proto", Proto.Version.ToString()).WithSlotsAvailable(1).WithMaxResults(40).RequestAsync(); if (open != null) foreach (var l in open) if (!got.Exists(o => o.Id == l.Id)) got.Add(l);
+                into.RemoveAll(o => !o.lan); for (int i = 0; i < got.Count; i++) { var l = got[i]; if (l.GetData("proto") != Proto.Version.ToString()) continue; int V(string k) { int.TryParse(l.GetData(k), out int v); return v; } string n = l.GetData("host"); if (string.IsNullOrEmpty(n)) continue; var lobby = l; into.Add(new OpenGame { name = n.Length > 24 ? n.Substring(0, 24) : n, players = V("n"), licence = V("lic"), left = V("left"), tier = V("tier"), friend = i < friends, join = () => Join(lobby) }); }
+            }
+            catch (Exception e) { Debug.LogWarning("[Steam] list: " + e.Message); }
+            looking = false;
         }
 
         public static void Invite()
@@ -117,13 +136,13 @@ namespace SandBarons
             public SteamTransport t;
             public readonly Dictionary<uint, int> ids = new Dictionary<uint, int>();
             public readonly Dictionary<int, Connection> conns = new Dictionary<int, Connection>();
-            int next = 1;
-            public override void OnConnecting(Connection c, ConnectionInfo info) { c.Accept(); }
+            int next = 1; public readonly HashSet<ulong> away = new HashSet<ulong>(); public readonly Dictionary<int, ulong> who = new Dictionary<int, ulong>();
+            public override void OnConnecting(Connection c, ConnectionInfo info) { if (away.Contains(info.Identity.SteamId.Value)) c.Close(); else c.Accept(); }
             public override void OnConnected(Connection c, ConnectionInfo info)
             {
                 base.OnConnected(c, info);
                 int id = next++;
-                ids[c.Id] = id; conns[id] = c;
+                ids[c.Id] = id; conns[id] = c; who[id] = info.Identity.SteamId.Value;
                 t.queue.Add(new NetEvent { type = NetEv.Connected, conn = id });
             }
             public override void OnDisconnected(Connection c, ConnectionInfo info)
@@ -172,6 +191,7 @@ namespace SandBarons
         }
 
         SteamTransport(bool h) { host = h; }
+        public void Kick(int conn) { if (hostSock == null || !hostSock.conns.TryGetValue(conn, out var c)) return; if (hostSock.who.TryGetValue(conn, out var id) && id != 0) hostSock.away.Add(id); hostSock.ids.Remove(c.Id); hostSock.conns.Remove(conn); c.Close(); queue.Add(new NetEvent { type = NetEv.Disconnected, conn = conn }); }
 
         public void Send(int conn, byte[] data, int len, bool reliable)
         {
