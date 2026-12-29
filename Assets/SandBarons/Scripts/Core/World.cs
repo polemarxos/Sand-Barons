@@ -590,13 +590,13 @@ namespace SandBarons
             o.Write(list.Count); foreach (var b in list) WriteB(o, b);
             int ws = worms.FindAll(w => !w.boss).Count; o.Write(ws); foreach (var w in worms) { if (w.boss) continue; o.Write(w.name); o.Write(w.xp); o.Write(w.wild); o.Write(w.hp); o.Write(w.id); o.Write(w.dock); o.Write((byte)w.st); o.Write(w.x); o.Write(w.y); o.Write(w.z); o.Write(w.yaw); o.Write(w.t); o.Write(w.tx); o.Write(w.tz); o.Write(w.load); o.Write(w.rich); }
             // only the tiles that differ from the untouched desert
-            var g = new Field(); g.Generate(f.Seed, f.Gen); int cnt = 0; long pos = 0; var ms = new MemoryStream(); var mo = new BinaryWriter(ms);
+            float[] g = f.first, h = f.h, lo = f.low; int cnt = 0; var ms = new MemoryStream(1 << 20); var mo = new BinaryWriter(ms);
             for (int t = 0; t < Field.Tiles * Field.Tiles; t++)
             {
-                bool diff = false; ForTile(t, i => { if (f.h[i] != g.h[i] || f.low[i] != g.h[i]) diff = true; }); if (!diff) continue;
-                mo.Write((ushort)t); ForTile(t, i => { mo.Write(Field.Q(f.h[i])); mo.Write(Field.Q(f.low[i])); mo.Write(Field.G(f.mix[i])); }); cnt++;
+                int tx = t % Field.Tiles * Field.Tile, tz = t / Field.Tiles * Field.Tile, ex = Math.Min(tx + Field.Tile, Field.N), ez = Math.Min(tz + Field.Tile, Field.N); bool diff = false; for (int z = tz; z < ez && !diff; z++) for (int x = tx, i = z * Field.N + tx; x < ex; x++, i++) if (h[i] != g[i] || lo[i] != g[i]) { diff = true; break; } if (!diff) continue;
+                mo.Write((ushort)t); for (int z = tz; z < ez; z++) for (int x = tx, i = z * Field.N + tx; x < ex; x++, i++) { mo.Write(Field.Q(h[i])); mo.Write(Field.Q(lo[i])); mo.Write(Field.G(f.mix[i])); } cnt++;
             }
-            o.Write(cnt); o.Write(ms.ToArray()); _ = pos;
+            o.Write(cnt); mo.Flush(); o.Write(ms.GetBuffer(), 0, (int)ms.Length);
         }
         public static void ForTile(int t, Action<int> a)
         {

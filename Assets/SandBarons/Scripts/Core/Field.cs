@@ -10,6 +10,8 @@ namespace SandBarons
         public readonly float[] h = new float[N * N], rock = new float[N * N];
         /// <summary>low: how far down each spot has ever been dug; what lies above it has slid or blown there. mix: what that loose sand is worth, 1 to 6.</summary>
         public readonly float[] low = new float[N * N], mix = new float[N * N], rich = new float[N * N];
+        /// <summary>How high the sand lay on the first day, to see what has changed.</summary>
+        public readonly float[] first = new float[N * N];
         public const float Red = 2.5f, Black = 6f, BlackTop = .5f, RedTop = 1.5f;   // worth against light sand; how high over the rock each layer reaches
         /// <summary>Worth times height of the untouched layers from the rock up to d.</summary>
         static float Worth(float d, float k) { float b = BlackTop * k, q = RedTop * k; return d <= 0 ? 0 : d < b ? d * Black : d < q ? b * Black + (d - b) * Red : b * Black + (q - b) * Red + d - q; }
@@ -79,7 +81,7 @@ namespace SandBarons
         public void Generate(int seed, int gen = 2)
         {
             Seed = seed; Gen = gen; Sum0 = 0;
-            for (int z = 0, i = 0; z < N; z++) for (int x = 0; x < N; x++, i++) { Ground(x * Size - Half, z * Size - Half, seed, out h[i], out rock[i], gen); Sum0 += h[i] - rock[i]; rich[i] = Math.Min(1.2f, (h[i] - rock[i]) / 4) * (gen > 1 ? 1 + .6f * Land(x * Size - Half, z * Size - Half, 2) : 1); } Bases(); Virgin();
+            for (int z = 0, i = 0; z < N; z++) for (int x = 0; x < N; x++, i++) { Ground(x * Size - Half, z * Size - Half, seed, out h[i], out rock[i], gen); Sum0 += h[i] - rock[i]; rich[i] = Math.Min(1.2f, (h[i] - rock[i]) / 4) * (gen > 1 ? 1 + .6f * Land(x * Size - Half, z * Size - Half, 2) : 1); } Array.Copy(h, first, h.Length); Bases(); Virgin();
         }
 
         /// <summary>Something solid lies here, up to y. Sand above it stays.</summary>

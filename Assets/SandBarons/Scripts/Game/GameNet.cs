@@ -3,7 +3,7 @@ namespace SandBarons
 {
     public partial class Game
     {
-        readonly List<NetEvent> evs = new List<NetEvent>(); readonly Dictionary<int, int> conn = new Dictionary<int, int>(); readonly MemoryStream inbox = new MemoryStream(); readonly MemoryStream ms = new MemoryStream(); BinaryWriter wr; float tSend, tStat, tState, tFull, beltAt, tTrain, tRate, tBot; bool botsSent; bool ratesSent; int lastBelt = -1, fullAt; class Join_ { public int conn; public byte[] data; public int at; } readonly List<Join_> joins = new List<Join_>(); int helloName;
+        readonly List<NetEvent> evs = new List<NetEvent>(); readonly Dictionary<int, int> conn = new Dictionary<int, int>(); readonly MemoryStream inbox = new MemoryStream(); readonly MemoryStream ms = new MemoryStream(); BinaryWriter wr; float tSend, tStat, tState, tFull, beltAt, tTrain, tRate, tBot; bool botsSent; bool ratesSent; int lastBelt = -1, fullAt; class Join_ { public int conn; public volatile byte[] data; public int at; } readonly List<Join_> joins = new List<Join_>(); int helloName;
         BinaryWriter Begin(Msg m) { if (wr == null) wr = new BinaryWriter(ms); wr.Flush(); ms.SetLength(0); wr.Write((byte)m); return wr; }
         void SendTo(int c, bool rel) { wr.Flush(); net.Send(c, ms.GetBuffer(), (int)ms.Length, rel); } void SendAll(bool rel) { wr.Flush(); foreach (int c in conn.Keys) if (!joins.Exists(j => j.conn == c)) net.Send(c, ms.GetBuffer(), (int)ms.Length, rel); }
         void SendAllAlways() { wr.Flush(); foreach (int c in conn.Keys) net.Send(c, ms.GetBuffer(), (int)ms.Length, true); }
@@ -54,9 +54,10 @@ namespace SandBarons
         public void NextDesert(int g)
         {
             if (!IsHost || world.ending < 3) return; var old = world.players; var w = world.Next(UnityEngine.Random.Range(1, 100000), g); foreach (var p in old.Values) w.players[p.id] = new Player { id = p.id, name = p.name, look = p.look, y = 50 }; garage.Clear(); Show(w); ctl.Spawn(myId); saveT = 0; Income.Reset(); hud.Begin(); Save(); sfx.Play("rank", 1); hud.Pop(L.T("Desert ", "Έρημος ") + (w.tier + 1) + L.T(": the storms are stronger here", ": εδώ οι θύελλες είναι πιο δυνατές"), 1);
-            joins.Clear(); foreach (var c in conn) { Begin(Msg.Again); SendTo(c.Key, true); joins.Add(new Join_ { conn = c.Key, data = Pack(c.Value) }); }
+            joins.Clear(); foreach (var c in conn) { Begin(Msg.Again); SendTo(c.Key, true); Send_(c.Key, c.Value); }
         }
-        byte[] Pack(int id) { var o = new MemoryStream(); using (var z = new DeflateStream(o, System.IO.Compression.CompressionLevel.Optimal, true)) using (var b = new BinaryWriter(z)) { b.Write(id); world.Write(b); } return o.ToArray(); }
+        /// <summary>The whole desert for somebody who comes in. It is copied at once and packed beside the game, so nobody else notices.</summary>
+        void Send_(int c, int id) { var m = new MemoryStream(); using (var b = new BinaryWriter(m, System.Text.Encoding.UTF8, true)) { b.Write(id); world.Write(b); } var j = new Join_ { conn = c }; joins.Add(j); System.Threading.Tasks.Task.Run(() => { var o = new MemoryStream(); using (var z = new DeflateStream(o, System.IO.Compression.CompressionLevel.Optimal, true)) z.Write(m.GetBuffer(), 0, (int)m.Length); j.data = o.ToArray(); }); }
         public void AskRename(int id, string n) { if (IsHost) world.Rename(id, n); else { Begin(Msg.Rename).Write(id); wr.Write(n); SendTo(0, true); } }
         public void SetLook(int l) { myLook = l; PlayerPrefs.SetInt("look", l); if (Me != null && playing) { Me.look = l; if (!IsHost) { Begin(Msg.Look).Write(l); SendTo(0, true); } } }
 
@@ -84,7 +85,7 @@ namespace SandBarons
             var m = (Msg)r.ReadByte(); if (m == Msg.Hello)
             {
                 int v = r.ReadInt32(); string n = r.ReadString(); int look = v == Proto.Version ? r.ReadInt32() : 0; if (n.Length > 24) n = n.Substring(0, 24); int id = 2; while (world.players.ContainsKey(id)) id++; if (banned.Contains(n)) { Begin(Msg.Kicked); SendTo(c, true); return; } if (v != Proto.Version || id > Rules.MaxPlayers) { Begin(Msg.Reject).Write(v != Proto.Version); SendTo(c, true); return; }
-                conn[c] = id; world.players[id] = new Player { id = id, name = n, y = 50, look = look }; hud.Pop(L.T(n + " joined", n + ": μπήκε στην παρέα"), 1); var o = new MemoryStream(); using (var z = new DeflateStream(o, System.IO.Compression.CompressionLevel.Optimal, true)) using (var b = new BinaryWriter(z)) { b.Write(id); world.Write(b); } joins.Add(new Join_ { conn = c, data = o.ToArray() }); return;
+                conn[c] = id; world.players[id] = new Player { id = id, name = n, y = 50, look = look }; hud.Pop(L.T(n + " joined", n + ": μπήκε στην παρέα"), 1); Send_(c, id); return;
             }
             if (!conn.TryGetValue(c, out int pid) || !world.players.TryGetValue(pid, out var p)) return;
             switch (m)
@@ -106,7 +107,7 @@ namespace SandBarons
 
         void HostSend(float dt)
         {
-            for (int i = joins.Count - 1; i >= 0; i--) { var j = joins[i]; for (int k = 0; k < 24 && j.at < j.data.Length; k++) { int n = Mathf.Min(1000, j.data.Length - j.at); Begin(Msg.World).Write(j.data, j.at, n); SendTo(j.conn, true); j.at += n; } if (j.at >= j.data.Length) { Begin(Msg.WorldEnd); SendTo(j.conn, true); joins.RemoveAt(i); } }
+            for (int i = joins.Count - 1; i >= 0; i--) { var j = joins[i]; if (j.data == null) continue; for (int k = 0; k < 24 && j.at < j.data.Length; k++) { int n = Mathf.Min(1000, j.data.Length - j.at); Begin(Msg.World).Write(j.data, j.at, n); SendTo(j.conn, true); j.at += n; } if (j.at >= j.data.Length) { Begin(Msg.WorldEnd); SendTo(j.conn, true); joins.RemoveAt(i); } }
             for (int i = kick.Count - 1; i >= 0; i--) { var k = kick[i]; k.t -= dt; kick[i] = k; if (k.t <= 0) { kick.RemoveAt(i); net.Kick(k.c); } } tTell -= dt; if (tTell < 0) { tTell = 8; SteamService.Tell(myName, world.players.Count, world.LicenceLevel, Mathf.RoundToInt(world.LeftShown * 100), world.tier); }
             var f = world.f; if (conn.Count == 0) { while (f.dirtyQ.Count > 0) f.dirty[f.dirtyQ.Dequeue()] = false; foreach (var b in world.list) b.sent = -1; return; }
             tSend += dt; if (tSend > .066f)
