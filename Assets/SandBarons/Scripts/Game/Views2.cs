@@ -17,7 +17,7 @@ namespace SandBarons
 
     public partial class Views
     {
-        class CarView { public Model m; public float roll, steer, lastYaw; public Vector3 pos; public Light lamp; public Quaternion rot; public readonly GameObject[] seat = new GameObject[2]; public readonly int[] look = { -1, -1 }; public readonly float[] spin = new float[6]; }
+        class CarView { public bool clear; public Model m; public float roll, steer, lastYaw; public Vector3 pos; public Light lamp; public Quaternion rot; public readonly GameObject[] seat = new GameObject[2]; public readonly int[] look = { -1, -1 }; public readonly float[] spin = new float[6]; }
         readonly Dictionary<int, CarView> cars = new Dictionary<int, CarView>(); readonly List<Light> lights = new List<Light>(); readonly List<BView> lampAt = new List<BView>(); float lampT;
         public static Quaternion Lie(Field f, float x, float z, float yaw, float len, float wid)
         {
@@ -50,6 +50,7 @@ namespace SandBarons
                     if (near) { Links(mt, -1, v.spin[0]); Links(mt, 1, v.spin[1]); for (int i = 0; i < 2; i++) { var foot = mt.TransformPoint(new Vector3(i == 0 ? -1.08f : 1.08f, 0, sp >= 0 ? -1.5f : 1.4f)); Mark(c.id * 8 + i, foot, side, .56f, foot.y - w.f.Height(foot.x, foot.z) < .15f && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, true); } }
                     if (c.blade && Mathf.Abs(sp) > .4f) { if (Random.value < dt * 12) dust.Puff(v.pos + v.rot * new Vector3(Random.Range(-1.6f, 1.6f), .3f, 3), .7f, 1, .6f); if (Random.value < dt * 30) dust.Grains(v.pos + v.rot * new Vector3(Random.Range(-1.7f, 1.7f), 1.0f, 2.7f), 8, .9f, (v.rot * Vector3.forward + Vector3.down * .4f).normalized, .15f); } if (c.driver != 0 && Random.value < dt * 4) dust.Smoke(v.pos + v.rot * new Vector3(.35f, 2.5f, 1));
                 }
+                { bool clear = Game.I.ctl.Inside && Game.I.Me != null && Game.I.Me.veh == c.id; if (clear != v.clear) { v.clear = clear; foreach (var r in v.m.GetComponentsInChildren<MeshRenderer>(true)) if (r.name == "glass") r.enabled = !clear; } }
                 for (int n = 0; n < 2; n++)
                 {
                     int who = n == 0 ? c.driver : c.mate; Player d = null; if (who != 0) w.players.TryGetValue(who, out d); if (d == null) { if (v.seat[n]) Destroy(v.seat[n]); v.seat[n] = null; continue; }

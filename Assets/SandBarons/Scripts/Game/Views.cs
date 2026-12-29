@@ -286,12 +286,13 @@ namespace SandBarons
             if (toolN != n) { if (tool) Destroy(tool.gameObject); toolN = n; tool = Model.Make("tool" + n, chest); foreach (var q in new[] { "handR", "handL" }) if (tool.P(q)) tool.P(q).gameObject.SetActive(false); hand.v += new Vector3(0, -2.2f, -.6f); } var ld = tool.P("load"); if (ld) ld.gameObject.SetActive(load || n >= 3);
             float down = Mathf.Clamp(pitch, -30, 60) * .45f; var h = hand.To(new Vector3(0, Mathf.Clamp(gait.Dip * .5f, -.1f, .05f) + Mathf.Sin(cy * 2) * .010f * k, 0), dt, 2.6f, .6f);
             tool.transform.localPosition = (n == 2 ? new Vector3(.21f, .05f, .20f) : n >= 3 ? new Vector3(.11f, .09f, .21f) : new Vector3(.19f, .02f, .30f)) + sp3 * (n == 2 ? 1.1f : 1.5f) + h; tool.transform.localRotation = Quaternion.Euler((n == 2 ? new Vector3(14 + down * .4f, -38, 0) : n >= 3 ? new Vector3(8 + down, -20, 0) : new Vector3(6 + down * .5f, -18, 0)) + sr);
-            Feet(); Rest(k, busy, dt);
+            Feet();
             void Feet() { Miss = 0; for (int i = 0; i < 2; i++) { var fw = Quaternion.Euler(0, Mathf.LerpAngle(gait.yaw, gait.f[i].yaw, .5f) + (i == 0 ? -5 : 5), 0) * Vector3.forward; Miss = Mathf.Max(Miss, Gait.Bend(m.P("leg" + Side[i]), m.P("shin" + Side[i]), m.P("foot" + Side[i]), gait.AnkleOf(i), gait.FootRot(i), fw)); } }
             // empty hands: they swing, or one waves
             void Swim(Vector3 f, float kk, float t) { float a = Mathf.Clamp(f.z / .5f, -1.2f, 1.2f) * kk; m.P("armL").localRotation = Quaternion.Euler(a * 30 - 4, 0, -5); m.P("foreL").localRotation = Quaternion.Euler(-16 - 22 * kk + a * 12, 0, 0); if (wave) { m.P("armR").localRotation = Quaternion.Euler(-150, 0, 18 + 10 * Mathf.Sin(Time.time * 8)); m.P("foreR").localRotation = Quaternion.Euler(-18, 0, 24 * Mathf.Sin(Time.time * 8)); } else { m.P("armR").localRotation = Quaternion.Euler(-a * 30 - 4, 0, 5); m.P("foreR").localRotation = Quaternion.Euler(-16 - 22 * kk - a * 12, 0, 0); } }
             var rt = chest; Swing.Reach(m.P("armR"), m.P("foreR"), tool.transform.TransformPoint(Swing.GripR(n)), rt.right * .7f - rt.up - rt.forward * .3f); var gl = Swing.GripL(n);
             if (gl != null) Swing.Reach(m.P("armL"), m.P("foreL"), tool.transform.TransformPoint(gl.Value), -rt.right * .7f - rt.up - rt.forward * .2f); else { float a = Mathf.Clamp(fL.z / .5f, -1.2f, 1.2f) * k; m.P("armL").localRotation = Quaternion.Euler(a * 30 - 4 - 34 * kn + (gait.air ? -30 : 0), 0, -5 - (gait.air ? 28 : 0)); m.P("foreL").localRotation = Quaternion.Euler(-16 - 22 * k + a * 12 - 26 * kn, 0, 0); }
+            Rest(k, busy, dt);
         }
     }
 }
