@@ -20,7 +20,7 @@ namespace SandBarons
             float a = s * (float)Math.PI / 2, c = (float)Math.Cos(a), n = (float)Math.Sin(a); x = turn * (.5f - .5f * n); z = .5f - .5f * c; dx = -turn * c; dz = n;
         }
     }
-    public class PlanCell { public int x, z, rot, err; public bool old; }
+    public class PlanCell { public int x, z, rot, err; public bool old, split, flip; }
 
     public partial class World
     {
@@ -62,7 +62,22 @@ namespace SandBarons
         {
             int d = Feeder(x, z); var src = d >= 0 ? At(x - DX(d), z - DZ(d)) : null; if (d < 0) d = Loose(x, z);
             if (d >= 0) { var f2 = At(x + DX(d), z + DZ(d)); if (f2 != null && (f2.kind == BKind.Belt || Takes(f2.kind))) return d; int s = SideTaker(x, z, d, src); return s >= 0 ? s : d; }
-            int one = -1; for (int r = 0; r < 4; r++) { var n = At(x + DX(r), z + DZ(r)); if (n != null && n.kind != BKind.Belt && Takes(n.kind)) one = one < 0 ? r : 9; } return one >= 0 && one < 9 ? one : rot;
+            int one = -1; for (int r = 0; r < 4; r++) { var n = At(x + DX(r), z + DZ(r)); if (n != null && n.kind != BKind.Belt && Takes(n.kind)) one = one < 0 ? r : 9; } if (one >= 0) return one < 9 ? one : rot;
+            for (int r = 0; r < 4; r++) { var n = At(x + DX(r), z + DZ(r)); if (n != null && n.kind == BKind.Belt && n.rot != ((r + 2) & 3)) one = one < 0 ? r : 9; } return one >= 0 && one < 9 ? one : rot;   // beside a line: into it
+        }
+
+        /// <summary>The line somebody means who drags from a to b. Out of the middle of a line it starts with a splitter. Dragged the wrong way round, from where loads should go to where they come from, it is turned.</summary>
+        public List<PlanCell> Join(int ax, int az, int bx, int bz, int rot, bool flip, out Building into)
+        {
+            var l = Plan(ax, az, bx, bz, rot, flip, out into); if (ax == bx && az == bz) return l; var A = At(ax, az); if (A == null) { var B = At(bx, bz); if (B == null || B.kind != BKind.Belt || !l.Exists(c => c.err == 9)) return l; }
+            else if (A.kind == BKind.Belt ? Fed(A) || l.Count > 0 && l[0].rot == A.rot && l[0].x == ax && l[0].z == az : A.Def.output) return l;
+            var q = Plan(bx, bz, ax, az, rot, flip, out var end); if (q.Count == 0 || q.Exists(c => c.err != 0) || A != null && end != A || q.Exists(c => c.flip)) return l; into = end; return q;
+        }
+        bool Fed(Building b) { Inputs(b, At, out bool k, out bool l, out bool r, out _); return k || l || r; }
+        /// <summary>A loose line that points at us and that nothing feeds yet: gives its belts turned round, so that it goes on with ours. Null when it carries loads.</summary>
+        List<PlanCell> Round(Building e)
+        {
+            var l = new List<PlanCell>(); var b = e; for (int i = 0; i < 300; i++) { int n = 0; Building up = null; for (int d = 0; d < 4; d++) { var q = At(b.x - DX(d), b.z - DZ(d)); if (Feeds(q, b.x, b.z, d)) { n++; up = q; } } if (n > 1 || up != null && up.kind != BKind.Belt || up == e) return null; l.Add(new PlanCell { x = b.x, z = b.z, rot = ((up ?? b).rot + 2) & 3, old = true, flip = true }); if (up == null) return l; b = up; } return null;
         }
 
         /// <summary>A line from a to b with at most one corner. Starts at the exit of a machine, turns a loose end towards the new line, stops at what it reaches.</summary>
@@ -73,17 +88,17 @@ namespace SandBarons
             int dx = Math.Max(-40, Math.Min(40, bx - ax)), dz = Math.Max(-40, Math.Min(40, bz - az)); if (dx == 0 && dz == 0) l.Add(new PlanCell { x = ax, z = az, rot = from != null && start >= 0 ? start : rot, old = A != null });
             else
             {
-                int rx = dx > 0 ? 1 : 3, rz = dz > 0 ? 0 : 2; bool xf = Math.Abs(dx) >= Math.Abs(dz); if (dx != 0 && dz != 0) { if (start == rx) xf = true; else if (start == rz) xf = false; if (flip) xf = !xf; }
+                int rx = dx > 0 ? 1 : 3, rz = dz > 0 ? 0 : 2; bool xf = Math.Abs(dx) >= Math.Abs(dz); if (dx != 0 && dz != 0) { if (start == rx) xf = true; else if (start == rz) xf = false; if (flip) xf = !xf; if (A != null && A.kind == BKind.Belt) { int first = xf ? rx : rz; if (first == ((A.rot + 2) & 3) || first == A.rot && !Dangling(A)) xf = !xf; } }
                 int n1 = Math.Abs(xf ? dx : dz), n2 = Math.Abs(xf ? dz : dx), r1 = xf ? rx : rz, r2 = xf ? rz : rx, x = ax, z = az; for (int i = 0; i < n1 + n2; i++) { int r = i < n1 ? r1 : r2; l.Add(new PlanCell { x = x, z = z, rot = r }); x += DX(r); z += DZ(r); } l.Add(new PlanCell { x = x, z = z, rot = n2 > 0 ? r2 : r1 });
                 while (l.Count > 0 && At(l[0].x, l[0].z) is Building q && q.kind != BKind.Belt) l.RemoveAt(0);
                 while (l.Count > 0 && At(l[l.Count - 1].x, l[l.Count - 1].z) is Building q && q.kind != BKind.Belt) { into = q; l.RemoveAt(l.Count - 1); }
-                if (l.Count > 1 && into == null && At(l[l.Count - 1].x, l[l.Count - 1].z) is Building e && e.kind == BKind.Belt) { if (e.rot == ((l[l.Count - 2].rot + 2) & 3)) l[l.Count - 1].err = 9; else { into = e; l.RemoveAt(l.Count - 1); } }
+                if (l.Count > 1 && into == null && At(l[l.Count - 1].x, l[l.Count - 1].z) is Building e && e.kind == BKind.Belt) { if (e.rot == ((l[l.Count - 2].rot + 2) & 3)) { var tr = Round(e); if (tr == null) l[l.Count - 1].err = 9; else { l.RemoveAt(l.Count - 1); l.AddRange(tr); var z9 = l[l.Count - 1]; into = At(z9.x + DX(z9.rot), z9.z + DZ(z9.rot)); } } else { into = e; l.RemoveAt(l.Count - 1); } }
             }
             if (l.Count == 0) return l; var a = l[0]; var b0 = At(a.x, a.z);
             if (b0 == null) { var n = At(a.x - DX(a.rot), a.z - DZ(a.rot)); if (Dangling(n) && n.rot != a.rot && n.rot != ((a.rot + 2) & 3) && Feeder(a.x, a.z) < 0) l.Insert(0, new PlanCell { x = n.x, z = n.z, rot = a.rot }); }
-            else if (l.Count > 1 && b0.kind == BKind.Belt && b0.rot != a.rot && (!Dangling(b0) || b0.rot == ((a.rot + 2) & 3))) a.err = 8;
-            var z0 = l[l.Count - 1]; if (into == null && l.Count > 1 && z0.err == 0) { var n = At(z0.x + DX(z0.rot), z0.z + DZ(z0.rot)); if (n == null) { int s = SideTaker(z0.x, z0.z, z0.rot, from); if (s >= 0) { z0.rot = s; into = At(z0.x + DX(s), z0.z + DZ(s)); } } else if (n.kind != BKind.Belt && Takes(n.kind) || n.kind == BKind.Belt && n.rot != ((z0.rot + 2) & 3)) into = n; }
-            long left = money; for (int i = 0; i < l.Count; i++) { var c = l[i]; var o = At(c.x, c.z); c.old = o != null && o.kind == BKind.Belt; if (c.err != 0) continue; if (c.old) { if (o.rot != c.rot && i > 1) c.err = 3; continue; } c.err = Check(BKind.Belt, c.x, c.z, c.rot, false); left -= Rules.Def(BKind.Belt).cost; if (c.err == 0 && left < 0) c.err = 2; }
+            else if (l.Count > 1 && b0.kind == BKind.Belt && b0.rot != a.rot && (!Dangling(b0) || b0.rot == ((a.rot + 2) & 3))) { if (b0.rot == ((a.rot + 2) & 3)) a.err = 8; else { a.split = true; a.rot = b0.rot; a.err = Check(BKind.Splitter, a.x, a.z, a.rot, false); } }
+            var z0 = l[l.Count - 1]; if (into == null && l.Count > 1 && z0.err == 0 && !z0.flip) { var n = At(z0.x + DX(z0.rot), z0.z + DZ(z0.rot)); if (n == null) { int s = SideTaker(z0.x, z0.z, z0.rot, from); if (s >= 0) { z0.rot = s; into = At(z0.x + DX(s), z0.z + DZ(s)); } } else if (n.kind != BKind.Belt && Takes(n.kind) || n.kind == BKind.Belt && n.rot != ((z0.rot + 2) & 3)) into = n; }
+            long left = money; for (int i = 0; i < l.Count; i++) { var c = l[i]; if (c.flip) continue; if (c.split) { c.old = true; left -= Rules.Def(BKind.Splitter).cost; if (c.err == 0 && left < 0) c.err = 2; continue; } var o = At(c.x, c.z); c.old = o != null && o.kind == BKind.Belt; if (c.err != 0) continue; if (c.old) { if (o.rot != c.rot && i > 0) { if (o.rot == ((l[i - 1].rot + 2) & 3)) { c.err = 9; continue; } into = o; l.RemoveRange(i, l.Count - i); break; } continue; } c.err = Check(BKind.Belt, c.x, c.z, c.rot, false); left -= Rules.Def(BKind.Belt).cost; if (c.err == 0 && left < 0) c.err = 2; }
             return l;
         }
         /// <summary>What the line of this belt ends in.</summary>

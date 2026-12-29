@@ -2,7 +2,7 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 namespace SandBarons
 {
     public static class L { public static bool El; public static string T(string en, string el) => El ? el : en; }
-    public static class Proto { public const int Version = 10; }
+    public static class Proto { public const int Version = 11; }
     enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg, Bots, Job, Wake, Clean, Stow, Sleep, Talk, Hurt, Again, Beasts, Light, Reroute, Beast, Mis, Answer, Sign, Pull, Voice, Hook, Hire, Kicked }
 
     /// <summary>Boot, menu state, single player and online play. The host runs the rules; the others show what it sends.</summary>

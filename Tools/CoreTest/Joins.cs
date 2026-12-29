@@ -3,7 +3,7 @@ using System; using System.Collections.Generic; using System.IO; using System.Li
 static class Joins
 {
     static World W(bool flat) { var w = new World(); w.New(7); w.money = 1000000000; w.earned = 5000000; w.stormIn = w.wildIn = 1e9f; if (flat) { for (int i = 0; i < w.f.h.Length; i++) w.f.Set(i, Math.Max(w.f.rock[i], 9), false); w.props.Clear(); } w.time = Rules.DayLength * .1f; return w; }
-    public static int Lay(World w, int ax, int az, int bx, int bz, bool flip = false) { var l = w.Plan(ax, az, bx, bz, 0, flip, out _); int bad = 0; foreach (var c in l) if (c.err != 0) bad++; if (bad == 0) foreach (var c in l) w.Build(BKind.Belt, c.x, c.z, c.rot); return l.Count == 0 ? -1 : bad; }
+    public static int Lay(World w, int ax, int az, int bx, int bz, bool flip = false) { var l = w.Join(ax, az, bx, bz, 0, flip, out _); int bad = 0; foreach (var c in l) if (c.err != 0) bad++; if (bad == 0) foreach (var c in l) w.Build(c.split ? BKind.Splitter : BKind.Belt, c.x, c.z, c.rot); return l.Count == 0 ? -1 : bad; }
     static void Run(World w, float s) { for (int i = 0; i < s * 20; i++) w.Tick(.05f); w.ev.Clear(); }
     public static void All(Action<bool, string> Ok)
     {
@@ -15,7 +15,7 @@ static class Joins
         // a line laid next to a loose end, sideways: the loose belt turns
         w = W(true); Lay(w, -20, -20, -15, -20); Ok(w.At(-15, -20).rot == 1, "a line to the east"); Ok(Lay(w, -15, -19, -15, -14) == 0 && w.At(-15, -20).rot == 0, "dragged on sideways: its last belt turned"); var cor = w.Shape(w.At(-15, -20)); Ok(cor.turn == -1, "and is a corner");
         Ok(w.Suggest(-15, -13, 1) == 0, "the next single belt goes on the same way"); w.Build(BKind.Belt, -10, -20, 0); Ok(w.Build(BKind.Belt, -10, -20, 1) == 0 && w.At(-10, -20).rot == 1, "a belt is turned by building on it");
-        var mid = w.Plan(-18, -20, -18, -25, 0, false, out _); Ok(mid[0].err == 8, "no branch out of the middle of a line"); Ok(w.Plan(-10, -10, -10, -10, 2, false, out _).Count == 1, "one click is one belt");
+        var mid = w.Plan(-18, -20, -18, -25, 0, false, out _); Ok(mid[0].err == 0 && mid[0].split && mid[0].rot == 1, "a branch out of the middle of a line starts with a splitter"); Ok(w.Plan(-10, -10, -10, -10, 2, false, out _).Count == 1, "one click is one belt");
         // loads go round corners and join from the side
         w = W(true); w.Build(BKind.Silo, -20, -20, 1); w.list.Last().stock[1] = 60; w.Build(BKind.Silo, -20, -12, 1); w.list.Last().stock[2] = 60; w.Build(BKind.Silo, 0, -20, 1); var sink = w.list.Last(); Ok(Lay(w, -19, -19, 1, -19) == 0, "silo to silo"); Ok(Lay(w, -19, -11, -8, -19) == 0 || Lay(w, -19, -11, -8, -18) == 0, "a second line joins it from the side"); int bends = w.list.Count(b => b.kind == BKind.Belt && b.bend != 0); Run(w, 75); Ok(sink.Total == 120 && sink.stock[2] == 60, $"all 120 loads arrived: {sink.Total}, with {sink.stock[2]} from the side");
         // the ones that only give or only take

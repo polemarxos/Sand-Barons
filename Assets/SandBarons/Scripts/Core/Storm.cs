@@ -47,9 +47,9 @@ namespace SandBarons
             float far = 8 + (float)rng.NextDouble() * 34, tx = x, tz = z; bool stop = false; for (float d = 1.5f; d < far; d += 1)
             {
                 float X = x + Rules.WindX * d, Z = z + Rules.WindZ * d; if (Math.Abs(X) > 156 || Math.Abs(Z) > 156) return;   // nothing leaves the desert
-                if (WallAt(X, Z)) { stop = true; break; } if (TreeAt(X, Z) || Green(X, Z) > .3f) { stop = true; break; } if (Blown(X, Z)) { far += 1; if (far > 90) return; tx = X; tz = Z; continue; } tx = X; tz = Z; if (d > 8 && f.Height(X, Z) - f.Rock(X, Z) < .25f && rng.Next(5) == 0) break;
+                if (WallAt(X, Z)) { stop = true; break; } if (TreeAt(X, Z) || Green(X, Z) > .3f) { stop = true; break; } if (Blown(X, Z) || ByTent(X, Z)) { far += 1; if (far > 90) return; tx = X; tz = Z; continue; } tx = X; tz = Z; if (d > 8 && f.Height(X, Z) - f.Rock(X, Z) < .25f && rng.Next(5) == 0) break;
             }
-            if (stop) { tx -= Rules.WindX * 1.2f; tz -= Rules.WindZ * 1.2f; } if (Blown(tx, tz)) return; float v = f.Dig(x, z, 1.8f, .9f * Force, Locked); if (v > 0) f.Spread(tx, tz, stop ? 1.3f : 2f, v, f.Got);
+            if (stop) { tx -= Rules.WindX * 1.2f; tz -= Rules.WindZ * 1.2f; } if (Blown(tx, tz) || ByTent(tx, tz)) return; float v = f.Dig(x, z, 1.8f, .9f * Force, Locked); if (v > 0) f.Spread(tx, tz, stop ? 1.3f : 2f, v, f.Got);
         }
         public void ForceStorm() { stormIn = .01f; }
     }

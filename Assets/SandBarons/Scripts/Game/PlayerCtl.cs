@@ -230,10 +230,10 @@ bool CamHit(Vector3 p) { near.At(W, p.x, p.z); return near.Hit(p.x, p.z, p.y - .
         void Belts(int x, int z)
         {
             if (Pad.MHit(0) && !AutoTest.Running) { dragFrom = new Vector2Int(x, z); flip = false; } var a = dragFrom ?? new Vector2Int(x, z); if (byHand && handAt != a) byHand = false; var here = W.At(a.x, a.y); int r = byHand || here != null && here.kind == BKind.Belt ? rot : W.Suggest(a.x, a.y, rot); if (!byHand && a.x == x && a.y == z) shown = r;
-            plan = W.Plan(a.x, a.y, x, z, r, flip, out into); holo.Line(W, plan, false); DragCount = 0; err = 0; foreach (var c in plan) { if (!c.old) DragCount++; if (c.err != 0 && err == 0) err = c.err; }
+            plan = W.Join(a.x, a.y, x, z, r, flip, out into); holo.Line(W, plan, false); DragCount = 0; err = 0; foreach (var c in plan) { if (!c.old) DragCount++; if (c.err != 0 && err == 0) err = c.err; }
             if (dragFrom != null && !Pad.M(0) && !AutoTest.Running) { LayPlan(); dragFrom = null; byHand = false; }
         }
-        int shown; public void LayPlan() { if (plan == null) return; foreach (var c in plan) { if (c.err != 0) { G.hud.Deny(c.err); break; } G.AskBuild(BKind.Belt, c.x, c.z, c.rot); rot = c.rot; } holo.Clear(); }
+        int shown; public void LayPlan() { if (plan == null) return; foreach (var c in plan) { if (c.err != 0) { G.hud.Deny(c.err); break; } G.AskBuild(c.split ? BKind.Splitter : BKind.Belt, c.x, c.z, c.rot); if (!c.split) rot = c.rot; } holo.Clear(); }
         /// <summary>For the self-test: shows a line without a mouse.</summary>
         public void TestPlan(int ax, int az, int bx, int bz) { ghost = BKind.Belt; dragFrom = new Vector2Int(ax, az); testTo = new Vector2Int(bx, bz); } Vector2Int? testTo;
         void Turn(int by) { if (ghost == BKind.Belt) { if (dragFrom != null) { flip = !flip; return; } if (!byHand) { var p = aimEnd; handAt = new Vector2Int(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z)); var o = W.At(handAt.x, handAt.y); rot = o != null && o.kind == BKind.Belt ? o.rot : shown; byHand = true; } } rot = (rot + by) & 3; }

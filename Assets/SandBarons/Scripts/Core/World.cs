@@ -72,7 +72,7 @@ namespace SandBarons
         /// <summary>The big tent where everybody starts: nothing can be built on it.</summary>
         public const float TentX = 9f, TentZ = 16f, TentYaw = 209, TentR = 4.3f;
         void LevelTent() { float sum = 0; int n = 0; for (int pass = 0; pass < 2; pass++) for (int i = 0; i < f.h.Length; i++) { float d = Dist(i % Field.N * Field.Size - Field.Half, i / Field.N * Field.Size - Field.Half, TentX, TentZ); if (d > 7.5f) continue; if (pass == 0) { if (d < 5) { sum += f.h[i]; n++; } } else { float k = Math.Min(1, (7.5f - d) / 2.5f); f.Set(i, Math.Max(f.rock[i], f.h[i] + (sum / n - f.h[i]) * k)); } } }
-        public static bool Tent = true; bool OnTent(float x, float z, int w, int l) { if (!Tent) return false; double a = TentYaw * Math.PI / 180; float s = (float)Math.Sin(a), c = (float)Math.Cos(a); for (float i = 0; i <= w; i += .5f) for (float j = 0; j <= l; j += .5f) { float dx = x + i - TentX, dz = z + j - TentZ; if (Math.Abs(dx * c - dz * s) < 3.7f && Math.Abs(dx * s + dz * c) < 3.2f) return true; } return false; }
+        public static bool Tent = true; bool OnTent(float x, float z, int w, int l) { if (!Tent) return false; double a = TentYaw * Math.PI / 180; float s = (float)Math.Sin(a), c = (float)Math.Cos(a); for (float i = 0; i <= w; i += .5f) for (float j = 0; j <= l; j += .5f) { float dx = x + i - TentX, dz = z + j - TentZ; if (Math.Abs(dx * c - dz * s) < 3.7f && Math.Abs(dx * s + dz * c) < 3.2f || Math.Abs(dx * c - dz * s) < 1.9f && dx * s + dz * c > 0 && dx * s + dz * c < 5.2f) return true; } return false; }
 
         void MakeFinds(int seed)
         {
@@ -187,7 +187,7 @@ namespace SandBarons
             for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) { int c = (z0 + j) * Field.N + x0 + i; if (Field.In(x0 + i, z0 + j)) off = Math.Max(off, Math.Abs(f.h[c] - Math.Max(L, f.rock[c]))); } if (off >= .008f) f.Even(x0, z0, w, d, L);
         }
 
-        bool Locked(int cx, int cz) { float x = cx * Field.Size - Field.Half, z = cz * Field.Size - Field.Half; var b = At((int)Math.Floor(x), (int)Math.Floor(z)); return b != null && b.kind != BKind.Belt; }
+        bool Locked(int cx, int cz) { float x = cx * Field.Size - Field.Half, z = cz * Field.Size - Field.Half; var b = At((int)Math.Floor(x), (int)Math.Floor(z)); return b != null && b.kind != BKind.Belt || Tent && f.pin[cz * Field.N + cx]; }
 
         // ---------------- items
         public int Room(Building b, Item i)
@@ -293,7 +293,7 @@ namespace SandBarons
         }
         void One(float dt)
         {
-            time += dt; f.Relax(12000); Sky(dt); RunBig(dt); RunLife(dt); RunTen(dt); Drive(); Finish(dt); RunTrains(dt); RunBots(dt); CountGreen(dt); Rates(dt);
+            time += dt; f.Relax(12000); Sky(dt); RunBig(dt); RunLife(dt); RunTen(dt); RunHome(dt); Drive(); Finish(dt); RunTrains(dt); RunBots(dt); CountGreen(dt); Rates(dt);
             foreach (var p in players.Values) p.cool -= dt;
             beltT += dt; while (beltT >= Rules.BeltStep) { beltT -= Rules.BeltStep; StepBelts(); }
             slowT += dt; if (slowT > 0.5f) { slowT = 0; f.Count(); foreach (var b in list) Settle(b); foreach (var c in caves) Drain(c); }

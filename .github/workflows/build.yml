@@ -69,13 +69,13 @@ jobs:
           body: |
             **This is a beta.** Expect bugs, and numbers may still change. Everyone in a co-op game needs the same version. Saves of the very first version open too, but keep the old small desert.
 
-            New: an airship that flies to far sand, sucks up 2,000 loads and sells them, alone or with you at the wheel. Workers from the old city who dig and repair for a wage. Whirlwinds that lift sand and cars. A lost ship under the dunes: dig it out and explore its cabins. A hose for the vacuum, so the sand goes straight to the trade pad, extra pay for the thin rest that machines leave, and a sixth tool. The first hour leads you with 18 small goals. Open games: walk in at any time, without an invitation. Smoother saving. Saves from 0.9 open.
+            New: belts join each other every way you drag them. Pull a line out of the middle of another one and a splitter sets itself, run a line into or across another one and it joins, start at the wrong end and the line turns itself round. No sand stays in the tent or at its door any more, so nobody gets shut in, and the tent sinks with the desert as you dig it away. Saves from 0.10 open.
 
             Unzip and run SandBarons.exe. Steam has to be running for invites. Later versions install themselves from the main menu.
 
             **Αυτή είναι beta.** Περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Στο co-op χρειάζεστε όλοι την ίδια έκδοση. Ανοίγουν και τα παιχνίδια της πρώτης έκδοσης, αλλά κρατούν την παλιά έρημο.
 
-            Νέα: αερόπλοιο που πετάει σε μακρινή άμμο, ρουφάει 2.000 φορτία και τα πουλάει, μόνο του ή με εσένα στο τιμόνι. Εργάτες από την παλιά πόλη που σκάβουν και επισκευάζουν με μισθό. Ανεμοστρόβιλοι που σηκώνουν άμμο και οχήματα. Ένα χαμένο πλοίο κάτω από τους αμμόλοφους: ξέθαψέ το και ψάξε τις καμπίνες του. Λάστιχο για τον ρουφηχτήρα, ώστε η άμμος να πηγαίνει κατευθείαν στην πίστα, τριπλή πληρωμή για τα υπολείμματα που αφήνουν οι μηχανές, και έκτο εργαλείο. Η πρώτη ώρα σε οδηγεί με 18 μικρούς στόχους. Ανοιχτά παιχνίδια: μπαίνεις όποτε θέλεις, χωρίς πρόσκληση. Η αποθήκευση δεν κολλάει πια το παιχνίδι. Τα παιχνίδια της 0.9 ανοίγουν κανονικά.
+            Νέα: οι ιμάντες ενώνονται μεταξύ τους όπως κι αν τους τραβήξεις. Τράβα γραμμή από τη μέση μιας άλλης και μπαίνει μόνος του διαχωριστής, φέρε γραμμή πάνω σε άλλη και ενώνεται, ξεκίνα από τη λάθος άκρη και γυρίζει μόνη της. Στη σκηνή και μπροστά στην πόρτα της δεν μένει πια άμμος, άρα κανείς δεν κλείνεται μέσα, και η σκηνή κατεβαίνει μαζί με την έρημο όσο σκάβεις. Τα παιχνίδια της 0.10 ανοίγουν κανονικά.
 
             Αποσυμπίεσε και τρέξε το SandBarons.exe. Για προσκλήσεις πρέπει να είναι ανοιχτό το Steam. Οι επόμενες εκδόσεις εγκαθίστανται μόνες τους από το αρχικό μενού.
           files: SandBarons-Windows.zip

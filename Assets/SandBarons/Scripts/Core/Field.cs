@@ -146,6 +146,11 @@ namespace SandBarons
         /// <summary>How much sand stands above "edge" in front of a blade.</summary>
         public float Heap(float x, float z, float sx, float sz, float edge, float half, float depth) { float v = 0; Strip(x, z, sx, sz, half, depth, (i, X, Z, u) => { float d = Math.Min(h[i] - edge, h[i] - rock[i]); if (d > 0) v += d * Size * Size; }); return v; }
 
+        /// <summary>Cells that somebody keeps level: their sand does not run off.</summary>
+        public readonly bool[] pin = new bool[N * N];
+        /// <summary>Takes everything above "to" off the pinned ones of these cells. Gives the volume.</summary>
+        public float Shave(List<int> cells, float to) { float got = 0, val = 0; foreach (int i in cells) { if (!pin[i]) continue; float d = h[i] - Math.Max(to, rock[i]); if (d < .003f) continue; got += d; val += Off(i, d); } Got = got > 0 ? val / got : 1; return got * Size * Size; }
+
         /// <summary>Puts sand down (spilled loads, worm bursts).</summary>
         public void Pour(float x, float z, float volume) { int X = CellX(x), Z = CellX(z); if (In(X, Z)) { int i = Z * N + X; Put(i, volume / (Size * Size), 1); } }
 
@@ -196,7 +201,7 @@ namespace SandBarons
                 for (int d = 0; d < 8; d++)
                 {
                     int X = x + DX8[d], Z = z + DZ8[d]; float far = d < 4 ? 1 : 1.41421f; if (!In(X, Z)) continue;
-                    int j = Z * N + X; float diff = h[i] - h[j]; int hi = diff > 0 ? i : j, lo = diff > 0 ? j : i; diff = Math.Abs(diff);
+                    int j = Z * N + X; float diff = h[i] - h[j]; int hi = diff > 0 ? i : j, lo = diff > 0 ? j : i; diff = Math.Abs(diff); if (pin[hi]) continue;
                     float rest = (Repose + give) * far; if (diff <= (loose[j] || loose[i] ? rest + .004f : (Break + give) * far)) continue;
                     float t = Math.Min((diff - rest) * (d < 4 ? .2f : .12f), h[hi] - rock[hi]); if (t < 0.0008f) continue;
                     float wv = Take(hi, t); h[hi] -= t; Lay(lo, t, wv / t); h[lo] += t; Touch(hi); Touch(lo); loose[i] = loose[j] = true; Wake(j); moved = true;
