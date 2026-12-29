@@ -81,7 +81,7 @@ namespace SandBarons
         public void Tick(Vector3 cam)
         {
             slow -= Time.deltaTime; if (slow < 0) { slow = .3f; for (int k = 0; k < K * K; k++) if (Want(k, cam) != lod[k] && !dirty[k]) { dirty[k] = true; dirtyCount++; } }
-            for (int b = 0; b < 5 && dirtyCount > 0; b++)
+            for (int b = 0; b < (Rush ? 14 : 5) && dirtyCount > 0; b++)
             {
                 int best = -1; float bd = 1e9f; for (int k = 0; k < K * K; k++) if (dirty[k]) { float x = (k % K + .5f) * 16 - 160 - cam.x, z = (k / K + .5f) * 16 - 160 - cam.z, d = x * x + z * z; if (d < bd) { bd = d; best = k; } }
                 if (best < 0) { dirtyCount = 0; break; } dirty[best] = false; dirtyCount--; Make(best, Want(best, cam));
@@ -89,6 +89,7 @@ namespace SandBarons
         }
         float Hh(int x, int z) => f.h[Mathf.Clamp(z, 0, Field.Cells) * Field.N + Mathf.Clamp(x, 0, Field.Cells)];
         /// <summary>The height to show: on steep sides the little steps that sliding leaves are evened out.</summary>
+        public static bool Rush;
         float Even(int x, int z, int q)
         {
             float h = f.h[q]; if (x < 1 || z < 1 || x >= Field.Cells || z >= Field.Cells) return h; const int N = Field.N; float a = f.h[q - 1], b = f.h[q + 1], c0 = f.h[q - N], d = f.h[q + N], gx = b - a, gz = d - c0, steep = gx * gx + gz * gz; if (steep < .10f || h - f.rock[q] < .1f) return h;

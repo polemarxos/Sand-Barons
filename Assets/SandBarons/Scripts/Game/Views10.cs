@@ -54,7 +54,7 @@ namespace SandBarons
         // ---------------- a dune comes down
         float dustSl; void Avalanche(Vector3 cam, float dt)
         {
-            foreach (var s in w.slides)
+            Ground.Rush = w.slides.Count > 0; foreach (var s in w.slides)
             {
                 dustSl += dt * (s.runs ? 70 : 9); while (dustSl > 1) { dustSl -= 1; float a = Random.Range(-1f, 1f) * SandBarons.Slide.R * .9f, d = s.runs ? Random.Range(-10f, 10f + 5 * Mathf.Clamp01((s.t - SandBarons.Slide.Warn) / 3)) : Random.Range(-9f, -6f); float x = s.x + s.dx * d + s.dz * a, z = s.z + s.dz * d - s.dx * a; var p = new Vector3(x, w.f.Height(x, z), z); if (s.runs) { dust.Puff(p + Vector3.up * .3f, Random.Range(1.2f, 3f), 1, 1.1f); if (Random.value < .5f) dust.Fall(p + Vector3.up * .25f, SandCol[1], 6, new Vector3(s.dx, .2f, s.dz) * 4); } else { dust.Fall(p + Vector3.up * .1f, SandCol[1], 8, new Vector3(s.dx, 0, s.dz) * 1.6f); if (Random.value < .4f) dust.Puff(p, .6f, 1, .3f); } }
             }
@@ -122,7 +122,7 @@ namespace SandBarons
                 }
             }
             filmM.vertices = fv; filmM.colors32 = fc; filmM.RecalculateNormals(); filmM.RecalculateBounds(); huts.Clear(); var B = u < .5f ? A : Z; for (int c = 0; c < N * N && huts.Count < 1000; c++) if ((B.built[c >> 3] >> (c & 7) & 1) != 0) { float X = (c % N + .5f) * Film.Cell - 160, Y = (c / N + .5f) * Film.Cell - 160; int k = Mathf.RoundToInt((Y + 160) / 2) * FN + Mathf.RoundToInt((X + 160) / 2); huts.Add(Matrix4x4.Translate(new Vector3(X, fv[k].y, Y))); } if (huts.Count > 0) Graphics.DrawMeshInstanced(hutM, 0, hutMat, huts, null, UnityEngine.Rendering.ShadowCastingMode.On, true, 9);
-            float an = (-150 + 115 * Mathf.SmoothStep(0, 1, Mathf.Clamp01(filmT / (filmLen + 3)))) * Mathf.Deg2Rad, far = Mathf.Lerp(238, 205, FilmK); var cam = Game.I.cam.transform; cam.position = new Vector3(Mathf.Sin(an) * far, 128, Mathf.Cos(an) * far); cam.rotation = Quaternion.LookRotation(new Vector3(0, -14, 0) - cam.position);
+            RenderSettings.fogDensity *= .12f; float an = (-150 + 115 * Mathf.SmoothStep(0, 1, Mathf.Clamp01(filmT / (filmLen + 3)))) * Mathf.Deg2Rad, far = Mathf.Lerp(238, 205, FilmK); var cam = Game.I.cam.transform; cam.position = new Vector3(Mathf.Sin(an) * far, 146, Mathf.Cos(an) * far); cam.rotation = Quaternion.LookRotation(new Vector3(0, -6, 0) - cam.position);
         }
 
         void Tick10(Vector3 cam, float dt) { Cableways(cam, dt); Avalanche(cam, dt); Aging(); Birds(cam, dt); }

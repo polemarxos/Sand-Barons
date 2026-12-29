@@ -41,7 +41,7 @@ Shader "SB/Machine"
             }
             base = lerp(base, _WearCol.rgb * (0.6 + g), worn); float metal = lerp(_Metal, 0.85, worn);
             float dust = saturate((IN.wn.y - 0.35) * 1.5) * _Dust * saturate(sb_noise(IN.op.xz * 2.3 + IN.op.y) * 1.5 - 0.15 + (1 - IN.color.r) * 0.4) * 0.7 + (1 - IN.color.r) * 0.16 * _Dust;
-            dust += age.x * saturate(0.16 + saturate(IN.wn.y * 1.1 + 0.15) * 1.1 + (an - 0.45) * 1.5 + (1 - IN.color.r) * 0.7) * (0.25 + 0.75 * saturate(_Dust * 1.5));
+            dust += age.x * saturate(-0.08 + saturate(IN.wn.y * 1.1) * 0.75 + (an - 0.45) * 2.4 + (1 - IN.color.r) * 0.55) * 0.85 * (0.25 + 0.75 * saturate(_Dust * 1.5));
             dust = saturate(dust); base = lerp(base, float3(0.66, 0.46, 0.29), dust * 0.75);
             if (_Grain > 0.5) { float gg = 0; float3 an = abs(IN.on); float2 gp = an.y > 0.6 ? IN.op.xz : an.x > an.z ? IN.op.zy : IN.op.xy; sb_grains(gp + 40, 1, base, n.xy, gg); r -= gg; }
             #ifdef INSTANCING_ON

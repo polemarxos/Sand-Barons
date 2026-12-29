@@ -1358,7 +1358,7 @@ def bake(name):
     for p in parts:
         mats = {}
         for o, mat in p['objs']:
-            e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); W = o.matrix_world; off = len(allv); odd += [p['name'][:3] in ('gap', 'sta', 'sto')] * len(me.vertices); allv += [W @ v.co for v in me.vertices]
+            e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); W = o.matrix_world; off = len(allv); odd += [p['name'][:3] in ('gap', 'sta', 'sto') or name == 'camel' and p['name'] in ('bags', 'load')] * len(me.vertices); allv += [W @ v.co for v in me.vertices]
             conv = [0.] * len(me.vertices); cnt = [0] * len(me.vertices)
             for ed in me.edges:
                 a, b = ed.vertices; d = me.vertices[b].co - me.vertices[a].co; L = d.length
@@ -1368,7 +1368,7 @@ def bake(name):
             for t in me.loop_triangles: allf.append([off + i for i in t.vertices]); mats.setdefault(mat, []).append([(W @ me.vertices[me.loops[l].vertex_index].co, cn[l].vector.copy(), max(0, min(1, conv[me.loops[l].vertex_index] / max(1, cnt[me.loops[l].vertex_index]) * 1.9 - .25))) for l in t.loops])
             e.to_mesh_clear()
         data.append((p, mats))
-    bvh = BVHTree.FromPolygons(allv, allf if name != 'belt' else [f for f in allf if not odd[f[0]]]); dirs = []  # ends and openings of a belt are not always there
+    bvh = BVHTree.FromPolygons(allv, allf if name not in ('belt', 'camel') else [f for f in allf if not odd[f[0]]]); dirs = []  # ends and openings of a belt are not always there
     for k in range(20): z = (k + .5) / 20; r = math.sqrt(1 - z * z); a = k * 2.39996; dirs.append(Vector((r * cos(a), r * sin(a), z)))
     grounded = not name.startswith(('tool', 'suit', 'drone', 'find', 'hat', 'buggy', 'dozer', 'rocket', 'camel', 'hawk', 'sack', 'lantern', 'nozzle', 'pipefoot', 'grouse', 'skip', 'pylon', 'mast', 'airship', 'airladder')) or name in ('droneport', 'rocketworks'); cache = {}
     def ao(p, n):
