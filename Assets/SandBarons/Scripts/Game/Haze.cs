@@ -10,7 +10,7 @@ namespace SandBarons
         {
             if (!l) return; bool on = l.enabled && l.intensity > .05f && PostFx.quality > 0 && !Env.Under && Env.DayK < .6f; if (on && !r) Make(); if (!r) return; if (r.enabled != on) r.enabled = on; if (!on) return;
             bool spot = l.type == LightType.Spot; var p = l.transform.position; var d = l.transform.forward; float reach = Mathf.Min(l.range, spot ? 22 : 13), half = l.spotAngle * .5f * Mathf.Deg2Rad, rad = spot ? reach * .5f * Mathf.Max(1, Mathf.Sqrt(1 + 4 * Mathf.Pow(Mathf.Tan(half), 2)) * .8f) : reach; var mid = spot ? p + d * reach * .5f : p;
-            t.position = mid; t.rotation = Quaternion.identity; var s = l.transform.lossyScale; t.localScale = new Vector3(2.06f * rad / s.x, 2.06f * rad / s.y, 2.06f * rad / s.z); float thick = (.018f + .06f * Env.Wind + .10f * Env.Storm) * (1 - Env.DayK) * Much; var c = l.color.linear * (l.intensity * thick * (spot ? .55f : .30f));
+            t.position = mid; t.rotation = Quaternion.identity; var s = l.transform.lossyScale; t.localScale = new Vector3(2.06f * rad / s.x, 2.06f * rad / s.y, 2.06f * rad / s.z); float thick = (.026f + .08f * Env.Wind + .10f * Env.Storm) * (1 - Env.DayK) * Much; var c = l.color.linear * (l.intensity * thick * (spot ? .55f : .30f));
             mp.SetVector(At, new Vector4(p.x, p.y, p.z, reach)); mp.SetVector(Dir, new Vector4(d.x, d.y, d.z, spot ? Mathf.Cos(half) : -2)); mp.SetVector(Ball, new Vector4(mid.x, mid.y, mid.z, rad)); mp.SetVector(Col, new Vector4(c.r, c.g, c.b, 1)); r.SetPropertyBlock(mp);
         }
         void Make()

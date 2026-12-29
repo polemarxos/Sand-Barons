@@ -50,7 +50,7 @@ namespace SandBarons
         public List<Find> finds = new List<Find>(); public List<Worm> worms = new List<Worm>(); public Dictionary<int, Player> players = new Dictionary<int, Player>();
         public List<Ev> ev = new List<Ev>();
         public int powerMade, powerUsed; public float time; public int[] sold = new int[Rules.Items]; public List<Vehicle> cars = new List<Vehicle>(); public List<Prop> props = new List<Prop>();
-        public float charge, storm, stormIn = 480, wildIn = 600, night; public float seen = -1; public float LeftShown => seen >= 0 ? seen : f.LeftPart; public int rockets, ending; public float endT; public float Day => (time / Rules.DayLength + .34f) % 1f; public float Sun => Rules.SunUp(Day); public float Store { get { int n = 0; foreach (var b in list) if (b.kind == BKind.Battery) n += (int)(Rules.BatteryStore * Times(b.kind, b.lv)); return n; } }
+        public float charge, storm, stormIn = 480, wildIn = 600, night; public float seen = -1; public float LeftShown => seen >= 0 ? seen : f.LeftPart; public int rockets, ending; public float endT; public float Day => (time / Rules.DayLength + .34f) % 1f; public float Sun => Rules.SunUp(Day); float storeAt = -1; int storeN = -1, storeOf; public float Store { get { if (storeAt == time && storeN == list.Count) return storeOf; int n = 0; foreach (var b in list) if (b.kind == BKind.Battery) n += (int)(Rules.BatteryStore * Times(b.kind, b.lv)); storeAt = time; storeN = list.Count; return storeOf = n; } }
         int nextId = 1; float beltT, slowT; readonly Random rng = new Random(5);
         public int beltTick; public float BeltPhase => beltT;
 
