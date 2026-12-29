@@ -47,12 +47,12 @@ namespace SandBarons
         }
 
         // ---------------- machines full of storm sand
-        MaterialPropertyBlock dustB; static Mesh drift; static readonly int DustId = Shader.PropertyToID("_Dust");
+        static Mesh drift;
         /// <summary>Sand lies on and round a machine that a storm has filled.</summary>
         void Silted(BView v)
         {
-            float k = v.b.silt; if (Mathf.Abs(k - v.silt) < .02f && (k > 0) == (v.silt > 0)) return; v.silt = k; if (dustB == null) dustB = new MaterialPropertyBlock(); if (v.all == null) v.all = v.m.GetComponentsInChildren<MeshRenderer>(true);
-            foreach (var r in v.all) { if (!r || r.name == "heap") continue; if (k <= 0) { r.SetPropertyBlock(null); continue; } float d = r.sharedMaterial.HasProperty(DustId) ? r.sharedMaterial.GetFloat(DustId) : 0; dustB.Clear(); dustB.SetFloat(DustId, d + k * 2.6f); r.SetPropertyBlock(dustB); }
+            float k = v.b.silt; if (Mathf.Abs(k - v.silt) < .02f && (k > 0) == (v.silt > 0)) return; v.silt = k;
+            v.aged = -1;
             if (!v.heap) { if (k <= 0) return; if (!drift) drift = Lump(1, 1, 11); v.heap = new GameObject("heap").transform; v.heap.SetParent(v.m.transform, false); v.heap.gameObject.AddComponent<MeshFilter>().sharedMesh = drift; v.heap.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Mats.Get("sand"); } v.heap.gameObject.SetActive(k > .01f); var q = Quaternion.Inverse(v.m.transform.rotation) * new Vector3(-Rules.WindX, 0, -Rules.WindZ) * (v.b.Def.w * .22f); v.heap.localPosition = new Vector3(q.x, -.05f, q.z); v.heap.localScale = new Vector3(v.b.Def.w * .72f, .25f + .85f * k, v.b.Def.d * .72f);
         }
         public void Sparks(Vector3 p) { for (int i = 0; i < 9; i++) dust.Hit(p); }

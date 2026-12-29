@@ -51,6 +51,9 @@ jobs:
           buildMethod: SandBarons.EditorTools.BuildScript.BuildCI
           versioning: Custom
           version: 0.0.0
+      - run: sudo chown -R "$USER" build
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: build/StandaloneLinux64, retention-days: 1, compression-level: 3 }
       - name: Play by itself
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
@@ -69,3 +72,91 @@ jobs:
         with:
           name: screens
           path: screens
+
+  # The long tests run when the commit says [long]
+  play:
+    needs: visual
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[long]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: game }
+      - name: A whole game
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+          EXE=$(find game -maxdepth 1 -type f -name 'SandBarons*' ! -name '*.so' ! -name '*.pdb' | head -1); chmod +x "$EXE"; mkdir -p screens/play; export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 5400 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore -autotest play -shots "$PWD/screens/play" -logFile "$PWD/screens/play/player.log" || echo "play exit $?"
+          cat screens/play/autotest.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: long-play, path: screens }
+
+  crew:
+    needs: visual
+    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[long]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: linux, path: game }
+      - name: Four players for an hour, over the list server
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+          EXE=$(find game -maxdepth 1 -type f -name 'SandBarons*' ! -name '*.so' ! -name '*.pdb' | head -1); chmod +x "$EXE"; mkdir -p meet; export LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1
+          run() { mkdir -p "screens/crew$1$2"; exec timeout 5000 xvfb-run -a -s "-screen 0 960x540x24" "$EXE" -screen-fullscreen 0 -screen-width 960 -screen-height 540 -force-glcore -autotest crew -who $1 -minutes 60 -meet "$PWD/meet" -shots "$PWD/screens/crew$1$2" -logFile "$PWD/screens/crew$1$2/player.log"; }
+          (run 0 "") & A=$!; sleep 25; (run 1 "") & B=$!; sleep 8; (run 2 "") & C=$!; sleep 8; (run 3 a) & D=$!
+          # the fourth one's computer dies twice, without a word
+          sleep 1000; pkill -9 -f -- "-who 3" || true; sleep 45; (run 3 b) & sleep 1100; pkill -9 -f -- "-who 3" || true; sleep 20; (run 3 c) & E=$!
+          wait $A || echo "host exit $?"; wait $B $C $E || true
+          for k in screens/*/; do echo "== $k"; cat $k/autotest.log; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: long-crew, path: screens }
+
+  winbuild:
+    if: ${{ contains(github.event.head_commit.message, '[long]') || contains(github.event.head_commit.message, '[win]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost || true
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: Library-win-${{ hashFiles('Assets/**/*.bytes', 'Assets/**/*.png', 'Assets/**/*.jpg', 'Packages/**', 'ProjectSettings/**') }}
+          restore-keys: Library-win-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneWindows64
+          unityVersion: 6000.0.84f1
+          buildName: SandBarons
+          buildMethod: SandBarons.EditorTools.BuildScript.BuildCI
+          versioning: Custom
+          version: 0.0.0
+      - run: sudo chown -R "$USER" build
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: build/StandaloneWindows64, retention-days: 1, compression-level: 3 }
+
+  windows:
+    needs: winbuild
+    if: ${{ !cancelled() && needs.winbuild.result == 'success' }}
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows, path: game }
+      - name: The Windows version, with Direct3D
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force screens/win | Out-Null; $d = (Resolve-Path screens/win).Path
+          $p = Start-Process -PassThru -FilePath (Resolve-Path game/SandBarons.exe).Path -ArgumentList '-screen-fullscreen','0','-screen-width','1280','-screen-height','720','-force-d3d11','-force-driver-type-warp','-autotest','win','-shots',"`"$d`"",'-logFile',"`"$d\player.log`""
+          if (-not $p.WaitForExit(4800000)) { Write-Output 'too long'; $p.Kill() } else { Write-Output "exit $($p.ExitCode)" }
+          if (Test-Path "$d/autotest.log") { Get-Content "$d/autotest.log" } else { Get-Content "$d/player.log" -Tail 80 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: long-win, path: screens }

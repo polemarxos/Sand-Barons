@@ -1,0 +1,38 @@
+using System; using System.IO; using System.Linq; using System.Collections.Generic; using SandBarons;
+/// <summary>A whole game from the spoon to the last grain, with everything alive in it, looked over every five minutes. "endure [seed] [minutes]"</summary>
+static class Endure
+{
+    /// <summary>Four players who do everything there is, in any order, on any machine.</summary>
+    static void Chaos(int seed, double minutes)
+    {
+        var w = new World(); w.New(seed); w.money = 1L << 40; w.earned = 50000000; w.step = World.Steps; w.folk = 0xfff; var r = new Random(seed); for (int i = 1; i <= 4; i++) w.players[i] = new Player { id = i, x = i * 2, z = -3, y = w.f.Height(i * 2, -3) }; int acts = 0; double next = 300; var did = new Dictionary<string, int>(); float R(float q) => (float)(r.NextDouble() * 2 - 1) * q; Building Any() => w.list.Count == 0 ? null : w.list[r.Next(w.list.Count)];
+        while (w.time < minutes * 60)
+        {
+            for (int i = 0; i < 6; i++) w.Tick(.05f); foreach (var e in w.ev) { string n = e.k.ToString(); did[n] = did.GetValueOrDefault(n) + 1; } w.ev.Clear(); if (w.time > next) { next += 300; Balance.Ply.Each(w); } if (w.ending > 0) { w = w.Next(r.Next(1, 9999), r.Next(3)); w.money = 1L << 40; w.earned = 50000000; for (int i = 1; i <= 4; i++) w.players[i] = new Player { id = i, y = 9 }; next = 300; minutes -= 40; }
+            var p = w.players[1 + r.Next(4)]; if (p.veh == 0 && p.ride == 0 && r.Next(3) == 0) { p.x = Math.Clamp(p.x + R(9), -150, 150); p.z = Math.Clamp(p.z + R(9), -150, 150); p.y = w.f.Height(p.x, p.z); } var b = Any(); acts++;
+            for (int m = 0; m < 3; m++) switch (r.Next(34))
+            {
+                case 0: case 1: case 2: case 3: if (w.list.Count < 700) { float bx = r.Next(-60, 60), bz = r.Next(-60, 60); if (r.Next(3) == 0) { bx *= 2.3f; bz *= 2.3f; } w.Build((BKind)r.Next((int)BKind.Count), (int)bx, (int)bz, r.Next(4)); } break; case 4: if (b != null && w.list.Count > 260) w.Remove(b.id); break; case 5: { var c = Any(); if (b != null && c != null && Math.Abs(b.x - c.x) + Math.Abs(b.z - c.z) < 60) foreach (var q in w.Join((int)Math.Floor(b.CX), (int)Math.Floor(b.CZ), (int)Math.Floor(c.CX), (int)Math.Floor(c.CZ), 0, r.Next(2) == 0, out _)) if (q.err == 0) w.Build(q.split ? BKind.Splitter : BKind.Belt, q.x, q.z, q.rot); break; }
+                case 6: if (b != null) w.Move(b.id, b.x + r.Next(-6, 7), b.z + r.Next(-6, 7), r.Next(4)); break; case 7: if (b != null) w.Improve(b.id); break; case 8: if (b != null) w.Repair(b.id); break; case 9: if (b != null) w.Clean(b.id); break; case 10: if (b != null) { w.SetFilter(b.id, r.Next(4)); w.SetJob(b.id, r.Next(4)); } break; case 11: if (b != null) w.Light(b.id); break; case 12: if (b != null) w.Reroute(b.id); break; case 13: if (b != null) { w.TryLink(b.id); w.TryHang(b.id); } break;
+                case 14: case 15: case 16: w.DigBy(p, p.x + R(3), p.z + R(3)); break; case 17: if (b != null) { p.x = b.CX; p.z = b.CZ - 3; w.Dump(p, b.id); } break; case 18: if (w.cars.Count < 9) w.BuyCar((VKind)r.Next((int)VKind.Count), R(120), R(120), R(180)); break; case 19: if (w.cars.Count > 0) w.SellCar(w.cars[r.Next(w.cars.Count)].id); break; case 20: if (w.cars.Count > 0) { var c = w.cars[r.Next(w.cars.Count)]; p.x = c.x; p.z = c.z; p.y = c.y; w.Board(p, c.id); } break; case 21: w.Board(p, 0); w.Ride(p, 0); break;
+                case 22: if (w.worms.Count > 0) { var q = w.worms[r.Next(w.worms.Count)]; p.x = q.x; p.z = q.z; w.Ride(p, q.id); } break; case 23: w.Buy((Up)r.Next((int)Up.Count)); break; case 24: w.Hook(p, b == null || r.Next(2) == 0 ? 0 : b.id); break; case 25: if (r.Next(2) == 0) w.Hire(); else w.Fire(); break; case 26: if (r.Next(12) == 0) w.ForceStorm(); break; case 27: w.Take(p, r.Next(w.finds.Count)); break; case 28: w.Sleep(p, r.Next(2) == 0); break; case 29: w.Answer(); w.MisTake(p, r.Next(3)); break;
+                case 30: if (w.beasts.Count > 0) { var q = w.beasts[r.Next(w.beasts.Count)]; p.x = q.x; p.z = q.z; w.Camel(p, q.id); w.Find(p, q.id); } break; case 31: if (b != null) { w.Wake(b.id); w.Hatch(b.id); } break; case 32: w.Stow(p); w.Talk(p); break; case 33: { var c = w.cars.Find(q => q.driver == p.id); if (c != null) w.MoveCar(p, c.x + R(6), c.y, c.z + R(6), R(180), 0, 0, R(20), 0, r.Next(2) == 0); if (w.slides.Count == 0 && r.Next(30) == 0) w.Slip(R(100), R(100), 1, 0); break; }
+            }
+        }
+        Console.WriteLine($"  {acts * 3} deeds, {w.list.Count} machines, {w.cars.Count} vehicles; " + string.Join(" ", did.OrderBy(q => q.Key).Select(q => q.Key + ":" + q.Value)));
+    }
+    static byte[] Save(World w) { var m = new MemoryStream(); w.Write(new BinaryWriter(m)); return m.ToArray(); }
+    public static int Run(string[] a)
+    {
+        int seed = a.Length > 1 ? int.Parse(a[1]) : 77; string min = a.Length > 2 ? a[2] : "260"; int bad = 0, looks = 0, big = 0; var seen = new Dictionary<string, int>(); void Bad(World w, string s) { bad++; seen[s] = seen.GetValueOrDefault(s) + 1; if (seen[s] < 4) Console.WriteLine($"FAIL {w.time / 60:0} min: {s}"); }
+        World.Tent = true; World.Wilds = true; Balance.Ply.Each = w =>
+        {
+            looks++; var s1 = Save(w); big = Math.Max(big, s1.Length); var v = new World(); using (var r = new BinaryReader(new MemoryStream(s1))) { if (!v.Read(r)) { Bad(w, "a save does not open"); return; } if (r.BaseStream.Position != s1.Length) Bad(w, "a save is read only in part"); }
+            var s2 = Save(v); if (s1.Length != s2.Length) Bad(w, "saved again it has another length: " + (s2.Length - s1.Length)); else { int k = 0, at = -1; for (int i = 0; i < s1.Length; i++) if (s1[i] != s2[i] && !(i < 1700000 && Math.Abs(s1[i] - s2[i]) == 1)) { k++; if (at < 0) at = i; } if (k > 0) Bad(w, "saved again it is not the same"); if (k > 0 && seen["saved again it is not the same"] < 4) Console.WriteLine($"     {k} bytes, first at {at} of {s1.Length}"); }
+            var f = w.f; for (int i = 0; i < f.h.Length; i++) if (!(f.h[i] < 200) || f.h[i] < f.rock[i] - .02f) { Bad(w, "a broken height " + (float.IsNaN(f.h[i]) ? "NaN" : f.h[i] >= 200 ? "too high" : "under the rock")); break; }
+            if (w.list.Select(b => b.id).Distinct().Count() != w.list.Count) Bad(w, "two machines with one number"); if (w.list.Any(b => !w.byId.ContainsKey(b.id))) Bad(w, "a machine nobody can find"); foreach (var b in w.list) { for (int k = 0; k < b.stock.Length; k++) if (b.stock[k] < 0 || b.stock[k] > 65535) { Bad(w, $"{b.kind} holds {b.stock[k]}"); break; } if (float.IsNaN(b.y) || float.IsNaN(b.work)) Bad(w, b.kind + " is nowhere"); for (int i = 0; i < b.W; i++) for (int j = 0; j < b.D; j++) if (w.At(b.x + i, b.z + j) != b) { Bad(w, "two machines on one spot: " + b.kind); i = j = 99; } }
+            if (w.money < 0) Bad(w, "less than no money"); foreach (var p in w.players.Values) if (p.sand < 0 || float.IsNaN(p.x + p.y + p.z)) Bad(w, "a player is broken"); if (w.beasts.Count > 60) Bad(w, "too many animals " + w.beasts.Count); if (w.worms.Any(q => float.IsNaN(q.x + q.y + q.z))) Bad(w, "a worm is nowhere"); foreach (var b in w.beasts) if (float.IsNaN(b.x + b.z)) Bad(w, b.kind + " is nowhere"); if (w.bots.GroupBy(b => b.id).Any(g => g.Count() > 1)) Bad(w, "two robots with one number");
+        };
+        double t0 = Environment.TickCount; if (min == "chaos") Chaos(seed, a.Length > 3 ? double.Parse(a[3]) : 120); else Balance.Run(new[] { "balance", seed.ToString(), min, "full" }); Console.WriteLine($"{looks} looks, the biggest save {big / 1024} KB, {(Environment.TickCount - t0) / 1000:0} s"); Console.WriteLine(bad == 0 ? "ALL GOOD" : bad + " BAD"); return bad == 0 ? 0 : 1;
+    }
+}

@@ -2,17 +2,17 @@ using System; using System.Collections; using System.IO; using System.Linq; usin
 namespace SandBarons
 {
     /// <summary>"-autotest solo|host|client -shots dir": plays by itself, checks things and saves pictures.</summary>
-    public class AutoTest : MonoBehaviour
+    public partial class AutoTest : MonoBehaviour
     {
         public static bool Running; static string kind, dir; int errors; StreamWriter log;
-        public static void Check(GameObject g) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "-autotest") { kind = a[i + 1]; Running = true; } if (a[i] == "-shots") dir = a[i + 1]; } if (Running) { if (dir == null) dir = "."; g.AddComponent<AutoTest>(); } }
+        public static void Check(GameObject g) { var a = Environment.GetCommandLineArgs(); for (int i = 0; i < a.Length - 1; i++) { if (a[i] == "-autotest") { kind = a[i + 1]; Running = true; } if (a[i] == "-shots") dir = a[i + 1]; } if (Running) { Args(a); if (dir == null) dir = "."; g.AddComponent<AutoTest>(); } }
         void Log(string s) { lastLog = Time.realtimeSinceStartup; log.WriteLine(s); log.Flush(); Debug.Log("[test] " + s); } void Ok(bool c, string s) { if (!c) errors++; Log((c ? "ok    " : "ERROR ") + s); }
         Game G => Game.I; World W => G.world;
         IEnumerator Start()
         {
-            Directory.CreateDirectory(dir); log = new StreamWriter(Path.Combine(dir, "autotest.log")); Application.logMessageReceived += (m, s, t) => { if ((t == LogType.Exception || t == LogType.Error) && !m.Contains("FMOD") && !m.Contains("[test]")) { errors++; if (t == LogType.Exception) broke = Time.realtimeSinceStartup; Log("ERROR " + m + "\n" + s); } }; Application.targetFrameRate = 30; yield return null; yield return null; G.cam.enabled = false; Log("graphics " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceVersion);
+            Directory.CreateDirectory(dir); log = new StreamWriter(Path.Combine(dir, "autotest.log")); Application.logMessageReceived += (m, s, t) => { if ((t == LogType.Exception || t == LogType.Error || t == LogType.Warning && (m.StartsWith("net: ") || m.StartsWith("save: ") && kind == "crew")) && !m.Contains("FMOD") && !m.Contains("[test]")) { errors++; if (t == LogType.Exception) broke = Time.realtimeSinceStartup; Log("ERROR " + m + "\n" + s); } }; Application.targetFrameRate = 30; yield return null; yield return null; G.cam.enabled = false; Log("graphics " + SystemInfo.graphicsDeviceName + ", " + SystemInfo.graphicsDeviceVersion);
             foreach (var n in new[] { "Sand", "Machine", "Glass", "Worm", "Sky", "Dust", "Ghost", "Post", "Track", "Twister" }) { var s = Resources.Load<Shader>("Shaders/" + n); Ok(s && s.isSupported, "shader " + n); }
-            World.Wilds = kind != "solo"; if (kind == "host" || kind == "client") yield return Coop(); else yield return Solo(); Log(errors == 0 ? "ALL GOOD" : errors + " ERRORS"); log.Close(); yield return new WaitForSecondsRealtime(kind == "host" ? 20 : 1); Application.Quit(errors);
+            World.Wilds = kind != "solo" && kind != "win"; if (kind == "play") yield return WholeGame(); else if (kind == "crew") yield return Crew(); else if (kind == "win") yield return Windows(); else if (kind == "host" || kind == "client") yield return Coop(); else yield return Solo(); Log(errors == 0 ? "ALL GOOD" : errors + " ERRORS"); log.Close(); yield return new WaitForSecondsRealtime(kind == "host" ? 20 : 1); Application.Quit(errors);
         }
         int Free(BKind k) { int r = -1; for (int z = 26; z < 50; z += 2) for (int x = 8; x < 40; x += 2) if ((r = W.Build(k, x, z, 0)) == 0) return 0; return r; }
         IEnumerator Shot(string n) { G.cam.enabled = true; for (int i = 0; i < 4; i++) yield return null; yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(dir, n + ".jpg"), t.EncodeToJPG(88)); Destroy(t); G.cam.enabled = false; Log("shot " + n + " at " + Time.realtimeSinceStartup.ToString("0") + " s"); }

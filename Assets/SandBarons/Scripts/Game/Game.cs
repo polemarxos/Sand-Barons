@@ -2,7 +2,7 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 namespace SandBarons
 {
     public static class L { public static bool El; public static string T(string en, string el) => El ? el : en; }
-    public static class Proto { public const int Version = 13; /// <summary>The self-test plays in a world of its own, so that nobody sees it in the list.</summary>
+    public static class Proto { public const int Version = 14; /// <summary>The self-test plays in a world of its own, so that nobody sees it in the list.</summary>
         public static int Net => AutoTest.Running ? 50000 + Version : Version; }
     enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg, Bots, Job, Wake, Clean, Stow, Sleep, Talk, Hurt, Again, Beasts, Light, Reroute, Beast, Mis, Answer, Sign, Pull, Voice, Hook, Hire, Kicked, MoveB, Improve, Rope, Ropes }
 
@@ -53,7 +53,7 @@ namespace SandBarons
         public bool joining;
         System.Threading.Tasks.Task saving; public void Save(bool wait = false)
         {
-            if (!IsHost || world == null || slot < 0 || AutoTest.Running) return; try
+            if (!IsHost || world == null || slot < 0 || AutoTest.Running && !AutoTest.Disk) return; try
             {
                 // the state is copied here, the slow part (packing, disk) runs beside the game
                 var m = new MemoryStream(); using (var o = new BinaryWriter(m, System.Text.Encoding.UTF8, true)) world.Write(o); string p = SavePath(slot); saving?.Wait(8000); saving = System.Threading.Tasks.Task.Run(() => { try { using (var f = File.Create(p + ".new")) using (var z = new DeflateStream(f, System.IO.Compression.CompressionLevel.Fastest)) z.Write(m.GetBuffer(), 0, (int)m.Length); if (File.Exists(p)) File.Delete(p); File.Move(p + ".new", p); } catch (Exception e) { Debug.LogWarning("save: " + e.Message); } }); if (wait) saving.Wait(8000);
@@ -65,13 +65,17 @@ namespace SandBarons
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, .1f); Pad.Menu = !playing || hud.MenuOpen; Pad.Car = playing && Me != null && (Me.veh != 0 || Me.ride != 0); Pad.Calling = playing && world != null && world.misOn == 1; Speed.Tick(); NetPoll(); if (world == null) return;
-            if (IsHost) { bool stop = paused && net == null; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / world.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
+            float dt = Mathf.Min(Time.deltaTime, .1f); Pad.Menu = !playing || hud.MenuOpen; Pad.Car = playing && Me != null && (Me.veh != 0 || Me.ride != 0); Pad.Calling = playing && world != null && world.misOn == 1; Speed.Tick(); sw.Restart(); NetPoll(); if (world == null) return; Cost(0);
+            if (IsHost) { bool stop = paused && net == null || AutoTest.Still; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / world.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
             else views.beltFrac = Mathf.Clamp01((Time.time - beltAt) / world.BeltStep);
-            if (!(paused && net == null)) garage.Tick(dt); if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) { world.time += dt; world.film.Run(world); world.ShowSlides(dt); } Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
-            env.Tick(world, dt); ground.Tick(cam.transform.position); tutor?.Tick(dt); views.Tick(dt, cam.transform.position, playing ? myId : 0); sfx.Tick(world, cam.transform.position); if (playing) { Income.Tick(world, dt); Goals.Tick(world, dt); } views.FilmTick(dt); if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); }
+            Cost(1); if (!(paused && net == null)) garage.Tick(dt); Cost(2); if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) { world.time += dt; world.film.Run(world); world.ShowSlides(dt); } Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
+            Cost(3); env.Tick(world, dt); ground.Tick(cam.transform.position); Cost(4); tutor?.Tick(dt); views.Tick(dt, cam.transform.position, playing ? myId : 0); Cost(5); sfx.Tick(world, cam.transform.position); if (playing) { Income.Tick(world, dt); Goals.Tick(world, dt); } views.FilmTick(dt); if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); } Cost(6);
         }
 
+        readonly System.Diagnostics.Stopwatch sw = new System.Diagnostics.Stopwatch(); readonly double[] cost = new double[7]; int costN; static readonly string[] costOf = { "network", "rules", "vehicles", "player", "sky, ground", "machines", "sound, rest" };
+        void Cost(int i) { double t = sw.Elapsed.TotalMilliseconds; sw.Restart(); cost[i] += t; if (i == 6) costN++; }
+        /// <summary>For the self-test: what a frame is spent on.</summary>
+        public string Costs() { string s = ""; for (int i = 0; i < 7; i++) { s += costOf[i] + " " + (cost[i] / Math.Max(1, costN)).ToString("0.0") + "  "; cost[i] = 0; } costN = 0; return s; }
         float bottomT; bool hitBottom; float builtT; public void OnEvent(Ev e)
         {
             var p = new Vector3(e.x, e.y, e.z); switch (e.k)

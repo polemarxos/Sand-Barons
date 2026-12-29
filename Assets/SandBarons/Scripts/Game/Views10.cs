@@ -64,12 +64,12 @@ namespace SandBarons
         static readonly int Age = Shader.PropertyToID("_Age"); MaterialPropertyBlock agePb; int ageTurn;
         void Aging()
         {
-            ageTurn++; if (agePb == null) agePb = new MaterialPropertyBlock(); foreach (var v in b.Values) { var o = v.b; if (o.kind == BKind.Belt || (o.id + ageTurn) % 24 != 0 && v.aged >= 0) continue; float d = o.kind == BKind.Tree || o.kind == BKind.Charge ? 0 : w.Dirt(o), k = o.kind == BKind.Tree ? 0 : w.Wear(o); int q = 1 + (int)(d * 24) + 32 * (int)(k * 24); if (q == v.aged) continue; v.aged = q; Old(v.m, d, k, o.id); }
+            ageTurn++; if (agePb == null) agePb = new MaterialPropertyBlock(); foreach (var v in b.Values) { var o = v.b; if (o.kind == BKind.Belt || (o.id + ageTurn) % 24 != 0 && v.aged >= 0) continue; float d = o.kind == BKind.Tree || o.kind == BKind.Charge ? 0 : w.Dirt(o), k = o.kind == BKind.Tree ? 0 : w.Wear(o); int q = 1 + (int)(d * 24) + 32 * (int)(k * 24); if (q == v.aged) continue; v.aged = q; Old(v.m, d + .55f * o.silt, k, o.id); }
             foreach (var c in w.cars) { if (!cars.TryGetValue(c.id, out var m) || m.m == null) continue; if (!carDirt.TryGetValue(c.id, out var q)) q = new Vector4(.15f, c.x, c.z, -1); float mv = Mathf.Abs(c.x - q.y) + Mathf.Abs(c.z - q.z); if (mv < 20) q.x += mv / 2600; q.x += Env.Storm * Time.deltaTime / 90; if (w.Blown(c.x, c.z) || Washed(c.x, c.z)) q.x -= Time.deltaTime * .25f; q.x = Mathf.Clamp01(q.x); q.y = c.x; q.z = c.z; if (Mathf.Abs(q.w - q.x) > .04f) { q.w = q.x; Old(m.m, q.x, q.x * .35f, c.id); } carDirt[c.id] = q; }
         }
         readonly Dictionary<int, Vector4> carDirt = new Dictionary<int, Vector4>(); bool Washed(float x, float z) { foreach (var o in w.list) if (o.kind == BKind.Well && o.on && (o.CX - x) * (o.CX - x) + (o.CZ - z) * (o.CZ - z) < 81) return true; return false; }
         public void TestDirt(int car, float d) { carDirt[car] = new Vector4(d, 0, 0, -1); }
-        void Old(Model m, float dirt, float wear, int seed) { agePb.Clear(); agePb.SetVector(Age, new Vector4(dirt, wear, seed * .37f % 9, 0)); foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true)) if (r.name != "sand" && r.name != "redsand" && r.name != "blacksand") r.SetPropertyBlock(agePb); }
+        void Old(Model m, float dirt, float wear, int seed) { agePb.Clear(); agePb.SetVector(Age, new Vector4(dirt, wear, seed * .37f % 9, 0)); foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true)) if (r.name != "heap" && r.name != "sand" && r.name != "redsand" && r.name != "blacksand") r.SetPropertyBlock(agePb); }
 
         // ---------------- birds that sit on the sand and fly up when somebody comes
         class Flock { public Vector3 at; public float up; public readonly Bird[] b = new Bird[7]; } class Bird { public Model m; public Vector3 p, to, from; public float t = 9, len = 1, wait, ph, yaw; public bool fly; }
