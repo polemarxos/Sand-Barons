@@ -25,7 +25,7 @@ Shader "SB/Twister"
             }
             fixed4 frag (v2f i) : SV_Target
             {
-                float t = _Time.y, h = i.uv.y; float2 p = float2(i.uv.x + h * 1.9 - t * (0.62 - 0.22 * h) - _Layer * 0.37, h); float a = vn(float2(p.x * 7, p.y * 9 - t * 1.2 + _Layer * 13), 7) * 0.5 + vn(float2(p.x * 17, p.y * 22 - t * 2.1), 17) * 0.32 + vn(float2(p.x * 41, p.y * 47 - t * 3), 41) * 0.18;
+                float t = fmod(_Time.y, 640), h = i.uv.y; float2 p = float2(i.uv.x + h * 1.9 - frac(t * 0.55) - _Layer * 0.37, h); float a = vn(float2(p.x * 7, p.y * 9 - t * 1.2 + _Layer * 13), 7) * 0.5 + vn(float2(p.x * 17, p.y * 22 - t * 2.1), 17) * 0.32 + vn(float2(p.x * 41, p.y * 47 - t * 3), 41) * 0.18;
                 float edge = abs(dot(normalize(i.n), i.v)); float al = smoothstep(0.02, 0.55, edge) * smoothstep(0.30, 0.68, a + 0.20 * (1 - h)) * smoothstep(1, 0.62, h) * smoothstep(0, 0.03, h);
                 float lit = 0.42 + 0.42 * saturate(dot(normalize(i.n), _Sun.xyz) * 0.6 + 0.4) + 0.45 * (a - 0.5); float3 c = _Tint.rgb * lit; fixed4 r = fixed4(c, al * _K * 0.92); UNITY_APPLY_FOG(i.fogCoord, r); return r;
             }
