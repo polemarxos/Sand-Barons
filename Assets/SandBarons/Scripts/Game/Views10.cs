@@ -122,7 +122,7 @@ namespace SandBarons
                 }
             }
             filmM.vertices = fv; filmM.colors32 = fc; filmM.RecalculateNormals(); filmM.RecalculateBounds(); huts.Clear(); var B = u < .5f ? A : Z; for (int c = 0; c < N * N && huts.Count < 1000; c++) if ((B.built[c >> 3] >> (c & 7) & 1) != 0) { float X = (c % N + .5f) * Film.Cell - 160, Y = (c / N + .5f) * Film.Cell - 160; int k = Mathf.RoundToInt((Y + 160) / 2) * FN + Mathf.RoundToInt((X + 160) / 2); huts.Add(Matrix4x4.Translate(new Vector3(X, fv[k].y, Y))); } if (huts.Count > 0) Graphics.DrawMeshInstanced(hutM, 0, hutMat, huts, null, UnityEngine.Rendering.ShadowCastingMode.On, true, 9);
-            RenderSettings.fogDensity *= .42f; float an = (-150 + 115 * Mathf.SmoothStep(0, 1, Mathf.Clamp01(filmT / (filmLen + 3)))) * Mathf.Deg2Rad, far = Mathf.Lerp(236, 200, FilmK); var cam = Game.I.cam.transform; cam.position = new Vector3(Mathf.Sin(an) * far, 104, Mathf.Cos(an) * far); cam.rotation = Quaternion.LookRotation(new Vector3(0, 8, 0) - cam.position);
+            RenderSettings.fogDensity *= .30f; Env.sun.intensity *= .72f; RenderSettings.ambientSkyColor *= .8f; RenderSettings.ambientEquatorColor *= .8f; float an = (-150 + 115 * Mathf.SmoothStep(0, 1, Mathf.Clamp01(filmT / (filmLen + 3)))) * Mathf.Deg2Rad, far = Mathf.Lerp(236, 200, FilmK); var cam = Game.I.cam.transform; cam.position = new Vector3(Mathf.Sin(an) * far, 104, Mathf.Cos(an) * far); cam.rotation = Quaternion.LookRotation(new Vector3(0, 8, 0) - cam.position);
         }
 
         void Tick10(Vector3 cam, float dt) { Cableways(cam, dt); Avalanche(cam, dt); Aging(); Birds(cam, dt); }

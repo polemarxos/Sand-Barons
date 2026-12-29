@@ -18,9 +18,9 @@ namespace SandBarons
         {
             Storm = storm; float a = Mathf.PI * (day - Rules.SunRise) / (Rules.SunSet - Rules.SunRise); if (day < Rules.SunRise || day > Rules.SunSet) { float n = Mathf.Repeat(day - Rules.SunSet, 1) / (1 - Rules.SunSet + Rules.SunRise); a = Mathf.PI * (1 + n); }
             SunDir = (East * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a) + Side * Mathf.Max(0, Mathf.Sin(a) + .35f)).normalized; float e = SunDir.y; DayK = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.10f, .24f, e)); float low = Mathf.Clamp01(1 - Mathf.Abs(e - .03f) / .26f) * (1 - storm); bool up = e > -.015f;
-            float s = up ? 1.8f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.02f, .10f, e)) * Mathf.Lerp(1, 1.12f, low) : .30f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, -.12f, e)); sun.transform.rotation = Quaternion.LookRotation(-(up ? SunDir : Moon)); sun.intensity = s * (1 - .82f * storm); sun.shadowStrength = up ? Mathf.Lerp(.82f, .35f, storm) : .75f;
+            float s = up ? 1.8f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.02f, .10f, e)) * Mathf.Lerp(1, .92f, low) : .30f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, -.12f, e)); sun.transform.rotation = Quaternion.LookRotation(-(up ? SunDir : Moon)); sun.intensity = s * (1 - .82f * storm); sun.shadowStrength = up ? Mathf.Lerp(.82f, .35f, storm) : .75f;
             sun.color = up ? Warm(e) : new Color(.55f, .68f, 1f);
-            Color L(Color n, Color d) => Color.Lerp(n, d, DayK); RenderSettings.ambientSkyColor = L(new Color(.36f, .44f, .66f), Color.Lerp(new Color(.60f, .66f, .78f), new Color(.52f, .50f, .74f), low)) * (1 - .25f * storm); RenderSettings.ambientEquatorColor = L(new Color(.30f, .34f, .50f), Color.Lerp(new Color(.64f, .54f, .45f), new Color(.70f, .42f, .34f), low)); RenderSettings.ambientGroundColor = L(new Color(.17f, .17f, .23f), new Color(.50f, .36f, .25f));
+            Color L(Color n, Color d) => Color.Lerp(n, d, DayK); RenderSettings.ambientSkyColor = L(new Color(.36f, .44f, .66f), Color.Lerp(new Color(.60f, .66f, .78f), new Color(.60f, .55f, .74f), low)) * (1 - .25f * storm) * (1 + .30f * low); RenderSettings.ambientEquatorColor = L(new Color(.30f, .34f, .50f), Color.Lerp(new Color(.64f, .54f, .45f), new Color(.70f, .42f, .34f), low)); RenderSettings.ambientGroundColor = L(new Color(.17f, .17f, .23f), new Color(.50f, .36f, .25f));
             var clear = L(new Color(.115f, .14f, .21f), Color.Lerp(new Color(.80f, .645f, .50f), new Color(.92f, .50f, .29f), low)); fogNow = Color.Lerp(clear, L(new Color(.10f, .075f, .055f), new Color(.66f, .44f, .27f)), storm); RenderSettings.fogColor = fogNow; RenderSettings.fogDensity = Mathf.Lerp(.0021f, Giant ? .058f : .034f, storm * storm);
             var sd = up ? SunDir : Moon; Shader.SetGlobalVector("_SbSun", sd); Shader.SetGlobalFloat("_SbEdge", up ? Mathf.Lerp(.16f, .055f, Mathf.InverseLerp(.05f, .55f, e)) + .10f * storm : .12f); sky.SetVector("_SunDir", SunDir); sky.SetColor("_FogCol", fogNow.linear); sky.SetFloat("_DayK", DayK); sky.SetFloat("_LowK", low); sky.SetFloat("_Storm", storm);
             RenderSettings.reflectionIntensity = Under ? .07f : 1; if (!Under) return;
@@ -89,11 +89,14 @@ namespace SandBarons
                 if (best < 0) { dirtyCount = 0; break; } dirty[best] = false; dirtyCount--; Make(best, Want(best, cam));
             }
         }
-        public static bool Rush; const int E = 4, B = C + 1 + 2 * E; readonly float[] raw = new float[B * B], half = new float[B * B], soft = new float[B * B];
+        public static bool Rush; const int E = 4, B = C + 1 + 2 * E; readonly float[] raw = new float[B * B], half = new float[B * B], soft = new float[B * B], tone = new float[B * B], line = new float[B * B];
         /// <summary>The heights to show for one square and a rim round it. Sand that slid lies in little steps, row by row; where it is steep or was dug they are evened out, or the light draws a net on every slope.</summary>
         void Even(int x0, int z0)
         {
             const int N = Field.N; for (int j = 0; j < B; j++) { int z = Mathf.Clamp(z0 + j - E, 0, Field.Cells) * N; for (int i = 0; i < B; i++) raw[j * B + i] = f.h[z + Mathf.Clamp(x0 + i - E, 0, Field.Cells)]; }
+            // where people dug: the marks run in rows like the sand did, so they are spread out before they colour it
+            for (int j = 0; j < B; j++) { int z = Mathf.Clamp(z0 + j - E, 0, Field.Cells) * N; for (int i = 0; i < B; i++) { float s = 0; for (int e = -E; e <= E; e++) s += dug[z + Mathf.Clamp(x0 + i - E + e, 0, Field.Cells)] * (E + 1 - Mathf.Abs(e)); line[j * B + i] = s * .04f; } }
+            for (int j = E; j < B - E; j++) for (int i = E; i < B - E; i++) { float s = 0; for (int e = -E; e <= E; e++) s += line[(j + e) * B + i] * (E + 1 - Mathf.Abs(e)); tone[j * B + i] = s * .04f; }
             for (int j = 0; j < B; j++) for (int i = 0; i < B; i++) { int q = j * B + i; half[q] = i < 2 || i > B - 3 ? raw[q] : (raw[q - 2] + 4 * raw[q - 1] + 6 * raw[q] + 4 * raw[q + 1] + raw[q + 2]) * .0625f; }
             for (int j = 0; j < B; j++) for (int i = 0; i < B; i++)
             {
@@ -108,7 +111,7 @@ namespace SandBarons
             {
                 int x = x0 + i * st, z = z0 + j * st, q = z * Field.N + x, o = (j * st + E) * B + i * st + E; float h = soft[o]; v.Add(new Vector3(x * Field.Size - Field.Half, h, z * Field.Size - Field.Half));
                 float gx = (soft[o - 1] - soft[o + 1]) * .5f + (soft[o - B - 1] - soft[o - B + 1] + soft[o + B - 1] - soft[o + B + 1]) * .25f, gz = (soft[o - B] - soft[o + B]) * .5f + (soft[o - B - 1] - soft[o + B - 1] + soft[o - B + 1] - soft[o + B + 1]) * .25f; n.Add(new Vector3(gx, 2 * Field.Size, gz).normalized);
-                float round = (raw[o - 3] + raw[o + 3] + raw[o - 3 * B] + raw[o + 3 * B]) * .25f - h; c.Add(new Color32((byte)(255 * Mathf.Clamp01(1 - (raw[o] - f.rock[q]) / .12f)), dug[q], (byte)(255 * Mathf.Clamp(1 - round * .30f, .68f, 1)), Field.G(f.Top(q))));
+                float round = (raw[o - 3] + raw[o + 3] + raw[o - 3 * B] + raw[o + 3 * B]) * .25f - h; c.Add(new Color32((byte)(255 * Mathf.Clamp01(1 - (raw[o] - f.rock[q]) / .12f)), (byte)Mathf.Clamp(tone[o], 0, 250), (byte)(255 * Mathf.Clamp(1 - round * .30f, .68f, 1)), Field.G(f.Top(q))));
             }
             for (int j = 0; j < w - 1; j++) for (int i = 0; i < w - 1; i++) { int a = j * w + i; if (Mathf.Abs(v[a].y - v[a + w + 1].y) < Mathf.Abs(v[a + 1].y - v[a + w].y)) { t.Add(a); t.Add(a + w); t.Add(a + w + 1); t.Add(a); t.Add(a + w + 1); t.Add(a + 1); } else { t.Add(a); t.Add(a + w); t.Add(a + 1); t.Add(a + 1); t.Add(a + w); t.Add(a + w + 1); } }
             // skirts hide the cracks between squares of different detail

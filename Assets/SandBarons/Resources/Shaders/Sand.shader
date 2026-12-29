@@ -19,6 +19,9 @@ Shader "SB/Sand"
         {
             half3 L = gi.light.dir, H = normalize(L + V); half nl = dot(s.Normal, L);
             half d = saturate(nl * 0.86 + 0.14); d = lerp(saturate(nl), d, 0.7);
+            #ifdef UNITY_PASS_FORWARDBASE
+            half lw = 1 - saturate(L.y); lw *= lw; d *= 1 + 1.25 * lw * lw;   // rough grains throw back much more of a low sun than a flat surface would
+            #endif
             half rim = pow(1 - saturate(dot(s.Normal, V)), 4) * saturate(dot(-V, L) * 0.5 + 0.5) * 0.22;
             half sp = pow(saturate(dot(s.Normal, H)), 24) * 0.10 * (1 - s.Rough) + s.Glint * pow(saturate(dot(s.Normal, H)), 8) * 2.2;
             half3 amb = gi.indirect.diffuse;
@@ -106,7 +109,7 @@ Shader "SB/Sand"
             // grass where water has reached bare rock
             float gr = tex2D(_Green, p / 320 + 0.5).r; if (gr > 0.01) { float gn = sb_noise(p * 1.3 + 7), gf = sb_noise(p * 9) * 0.5 + sb_noise(p * 31) * 0.5; gr = smoothstep(0.25, 0.75, gr * 1.35 - 0.35 + (gn - 0.5) * 0.9 + (gf - 0.5) * 0.35) * smoothstep(0.25, 0.8, bare); float3 gc = lerp(float3(0.045, 0.075, 0.018), float3(0.155, 0.175, 0.05), gf * 0.75 + (gn - 0.5) * 0.5) * (0.75 + 0.5 * gf); col = lerp(col, gc, gr); n.xy = lerp(n.xy, float2(sb_noise(p * 23) - 0.5, sb_noise(p * 23 + 40) - 0.5) * 1.1, gr); k = max(k, gr); }
             // sand that is running: threads of it stream down the slope
-            float run = tex2D(_RunT, (p + 160.25) / 320.5).r; if (run > 0.01) { float2 dn = normalize(IN.wn.xz + 1e-4); float t = _Time.y * 0.8, h0 = frac(t), h1 = frac(t + 0.5), s = lerp(sb_run(p - dn * h0 * 1.3, dn), sb_run(p - dn * h1 * 1.3 + 31.7, dn), abs(h0 * 2 - 1)); run = saturate(run * 1.5) * (1 - k); float th = saturate((s - 0.5) * 3.2 + 0.5); col = lerp(col, light * land.rgb * 2 * 0.92, run * 0.30); col *= 1 + (th - 0.45) * 0.50 * run; n.xy = lerp(n.xy, n.xy * 0.4 + float2(-dn.y, dn.x) * (th - 0.5) * 0.7, run); }
+            float run = tex2D(_RunT, (p + 160.25) / 320.5).r; if (run > 0.01) { float2 dn = normalize(IN.wn.xz + 1e-4); float t = _Time.y * 0.8, h0 = frac(t), h1 = frac(t + 0.5), s = lerp(sb_run(p - dn * h0 * 1.3, dn), sb_run(p - dn * h1 * 1.3 + 31.7, dn), abs(h0 * 2 - 1)); run = saturate(run * 1.5) * (1 - k); float th = saturate((s - 0.5) * 3.2 + 0.5); col = lerp(col, light * land.rgb * 2 * 0.92, run * 0.22); col *= 1 + (th - 0.45) * 0.26 * run; n.xy = lerp(n.xy, n.xy * 0.6 + float2(-dn.y, dn.x) * (th - 0.5) * 0.45, run); }
             // sand that the wind drives over the ground in low streams
             if (_Wind > 0.01) { float wt = _Time.y, sw1 = (0.55 * sb_noise(float2(wu * 0.16 - wt * 1.5, wv * 2.6 + 4 * sb_noise(float2(wu * 0.15, wv * 0.3)))) + 0.45 * sb_noise(float2(wu * 0.5 - wt * 3.1, wv * 9))) * (0.55 + 0.9 * sb_noise(float2(wu * 0.09 - wt * 0.8, wv * 0.35))), far2 = saturate(1.3 - dist / 90) * saturate(dist / 3); sw1 = smoothstep(0.46, 0.98, sw1) * _Wind * far2 * saturate((IN.wn.y - 0.6) * 4) * (1 - 0.6 * k); col = lerp(col, light * land.rgb * 2 * 1.12, sw1 * 0.42); n.xy *= 1 - 0.35 * sw1; }
             // quicksand: wet, darker, smooth, with slow rings
