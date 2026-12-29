@@ -27,7 +27,7 @@ Shader "SB/Beam"
                     if (f > 0.0005) { float2 w = float2(_Time.y * (0.35 + 2.4 * _Wind), _Time.y * 0.2); f *= 0.35 + 1.3 * sb_noise(p.xz * 0.55 - w + p.y * 0.7) * (0.5 + sb_noise(float2(p.x + p.z, p.y) * 1.7 - w * 1.6)); }
                     sum += f;
                 }
-                return half4(_Col.rgb * min(sum * st, 1.6), 0);
+                return half4(_Col.rgb * 2.2 * (1 - exp(-sum * st * 0.42)), 0);
             }
             ENDCG
         }

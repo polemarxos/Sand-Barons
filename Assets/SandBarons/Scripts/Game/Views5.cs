@@ -73,7 +73,7 @@ namespace SandBarons
         }
         void Trails(float dt)
         {
-            trailT -= dt; if (trailT > 0) return; trailT = .08f; bool slowT = (Time.frameCount & 7) == 0; foreach (var t in trails.Values)
+            trailT -= dt; if (trailT > 0) return; trailT = .08f; if (Time.frameCount % 50 == 0) { gone.Clear(); foreach (var q in trails) if (q.Value.l.Count == 0) gone.Add(q.Key); foreach (int k in gone) { Destroy(trails[k].m); Destroy(trails[k].g); trails.Remove(k); } } bool slowT = (Time.frameCount & 7) == 0; foreach (var t in trails.Values)
             {
                 if (!t.dirty && !slowT) continue; t.dirty = false; while (t.l.Count > 0 && Time.time - t.l[0].t > 100) t.l.RemoveAt(0); tv.Clear(); tu.Clear(); tc.Clear(); tt.Clear(); int n = t.l.Count; for (int i = 0; i < n; i++)
                 {
