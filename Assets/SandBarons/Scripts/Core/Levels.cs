@@ -6,7 +6,7 @@ namespace SandBarons
     {
         public const int Levels = 3; static readonly float[] pace = { 1, 1.75f, 3f }, room = { 1, 2.5f, 6f }, belts = { 1, 1.4f, 1.9f, 2.5f };
         /// <summary>What a level changes: 0 nothing, 1 it works faster, 2 it holds more, 3 it makes more power, 4 it keeps more power, 5 it carries more at a time, 6 it shoots faster.</summary>
-        public static int Better(BKind k) => k == BKind.Digger || k == BKind.Pump || k == BKind.MassDriver || k == BKind.Intake ? 1 : k == BKind.Silo || k == BKind.Hopper || k == BKind.Outlet ? 2 : k == BKind.Solar || k == BKind.Turbine ? 3 : k == BKind.Battery ? 4 : k == BKind.Crane || k == BKind.DronePort ? 5 : k == BKind.Harpoon || k == BKind.Cannon ? 6 : 0;
+        public static int Better(BKind k) => k == BKind.Digger || k == BKind.Pump || k == BKind.MassDriver || k == BKind.Intake ? 1 : k == BKind.Silo || k == BKind.Hopper || k == BKind.Outlet ? 2 : k == BKind.Solar || k == BKind.Turbine ? 3 : k == BKind.Battery ? 4 : k == BKind.Crane || k == BKind.DronePort || k == BKind.Cable ? 5 : k == BKind.Harpoon || k == BKind.Cannon ? 6 : 0;
         /// <summary>How much better it is than a new one.</summary>
         public static float Times(BKind k, int lv) { int b = Better(k); return b == 0 ? 1 : b == 2 || b == 4 ? room[lv] : pace[lv]; }
         static float Pace(Building b) { int k = Better(b.kind); return k == 1 || k == 3 || k == 5 || k == 6 ? pace[b.lv] : 1; }
@@ -19,14 +19,14 @@ namespace SandBarons
         public bool Improve(int id)
         {
             if (!byId.TryGetValue(id, out var b)) return false; int c = LevelCost(b); if (c < 0) return false; int e = LicenceLevel < LevelLicence(b) ? 1 : money < c ? 2 : 0; if (e != 0) { E(EvKind.Denied, b.CX, b.y, b.CZ, e); return false; }
-            money -= c; b.lv++; b.sent = -1; E(EvKind.Improved, b.CX, b.y, b.CZ, b.id, b.lv); return true;
+            money -= c; b.lv++; b.made = b.wash = time; b.sent = -1; E(EvKind.Improved, b.CX, b.y, b.CZ, b.id, b.lv); return true;
         }
 
         // ---------------- belts
         public float BeltPace => belts[up[(int)Up.Belts]]; public float BeltStep => Rules.BeltStep / BeltPace; public static float BeltPaceAt(int l) => belts[l];
 
         // ---------------- picking up and setting down
-        public static bool Movable(Building b) => b.kind != BKind.Belt && b.kind != BKind.Station && !(b.kind == BKind.Charge && b.on);
+        public static bool Movable(Building b) => b.kind != BKind.Belt && b.kind != BKind.Station && b.kind != BKind.Cable && !(b.kind == BKind.Charge && b.on);
         /// <summary>Why it cannot stand there, or 0. It does not stand in its own way.</summary>
         public int CheckMove(int id, int x, int z, int rot)
         {

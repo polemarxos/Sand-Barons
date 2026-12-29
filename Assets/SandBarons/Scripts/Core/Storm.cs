@@ -19,11 +19,11 @@ namespace SandBarons
         public static float Clear(Building b) => 1 - .8f * b.silt;
         public static bool Fills(BKind k) => k != BKind.Belt && !Split(k) && k != BKind.Wall && k != BKind.Tree && k != BKind.Blower && k != BKind.TradePad && k != BKind.Outpost && k != BKind.Lamp && k != BKind.Battery && k != BKind.Turbine && k != BKind.Silo && k != BKind.Hopper && k != BKind.Station && k != BKind.Outlet && k != BKind.Charge;
         bool Dusty(Building b) { foreach (var o in list) if (o.silt > .02f && Dist(o.CX, o.CZ, b.CX, b.CZ) < Rules.BlowReach + 1) return true; return false; }
-        public bool Clean(int id) { if (!byId.TryGetValue(id, out var b) || b.silt < .02f) return false; b.silt = 0; b.sent = -1; E(EvKind.Cleaned, b.CX, b.y, b.CZ, id); return true; }
+        public bool Clean(int id) { if (!byId.TryGetValue(id, out var b) || b.silt < .02f && Dirt(b) < .4f) return false; b.silt = 0; b.wash = time; b.sent = -1; E(EvKind.Cleaned, b.CX, b.y, b.CZ, id); return true; }
         float dustT; void SettleDust(float dt)
         {
             dustT += dt; if (dustT < 1) return; dustT = 0; Blowers(); bool blow = storm > 0 && Gale > 0; Bury(); float add = .0095f * Force / (1 + .45f * up[(int)Up.Seal]);
-            foreach (var b in list) { if (!Fills(b.kind)) continue; if (b.silt > 0 && Blown(b.CX, b.CZ)) b.silt = Math.Max(0, b.silt - .06f); else if (blow && b.silt < 1 && !Shelter(b.CX, b.CZ)) b.silt = Math.Min(1, b.silt + add); }
+            foreach (var b in list) { if (!Fills(b.kind)) continue; if (Blown(b.CX, b.CZ) && b.wash < time - 200) b.wash += 60; if (b.silt > 0 && Blown(b.CX, b.CZ)) b.silt = Math.Max(0, b.silt - .06f); else if (blow && b.silt < 1 && !Shelter(b.CX, b.CZ)) b.silt = Math.Min(1, b.silt + add); }
             if (time > 60 && ending == 0 && landLeftReady) for (int k = 0; k < 5; k++) if ((done >> k & 1) == 0 && f.LandPart(k) < Rules.LandDone) { done |= (byte)(1 << k); long v = Rules.LandPay[k]; money += v; Earn(v); E(EvKind.Land, 0, 0, 0, k, (int)v); }
             landLeftReady = true;
         }
