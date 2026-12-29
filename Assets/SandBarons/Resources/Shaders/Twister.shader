@@ -17,7 +17,7 @@ Shader "SB/Twister"
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; float3 v : TEXCOORD2; UNITY_FOG_COORDS(3) };
             float h2 (float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
             // noise that closes after "w" steps in x
-            float vn (float2 p, float w) { float2 i = floor(p), f = p - i; f = f * f * (3 - 2 * f); float a = fmod(i.x + w * 64, w), b = fmod(i.x + 1 + w * 64, w); return lerp(lerp(h2(float2(a, i.y)), h2(float2(b, i.y)), f.x), lerp(h2(float2(a, i.y + 1)), h2(float2(b, i.y + 1)), f.x), f.y); }
+            float vn (float2 p, float w) { float2 i = floor(p), f = p - i; i.y = fmod(i.y + 65536, 64); f = f * f * (3 - 2 * f); float a = fmod(i.x + w * 64, w), b = fmod(i.x + 1 + w * 64, w); return lerp(lerp(h2(float2(a, i.y)), h2(float2(b, i.y)), f.x), lerp(h2(float2(a, fmod(i.y + 1, 64))), h2(float2(b, fmod(i.y + 1, 64))), f.x), f.y); }
             v2f vert (appdata_full v)
             {
                 v2f o; float h = v.texcoord.y, t = _Time.y; float3 p = v.vertex.xyz; float2 off = _Lean.xy * h * h + float2(sin(t * 1.1 + h * 5), cos(t * 0.9 + h * 4.3)) * 1.5 * h; p.xz *= 1 + 0.10 * sin(t * 2.3 + h * 11 + _Layer); p.xz += off;

@@ -1109,17 +1109,17 @@ def sdeck(s): return 3.6 + s * .055
 @model
 def lostship():
     """An old steamer, 46 m. Its deck is where the rules raise the ground (World.Deck, ShipWide), so everything here stands a little outside or above."""
-    part('body'); random.seed(9); S = [-23.4, -23.0, -22, -20.5, -19, -17, -14, -11, -8, -5, -2, 1, 4, 6, 8, 10, 12, 14, 16, 18, 19.5, 21, 22, 22.8, 23.6]; H = [(-8, .62), (-5, .80), (-2.2, .92), (-.4, .985), (.12, 1.0), (.95, 1.03)]
-    W = lambda s: max(.12, swide(max(-22.9, min(22.6, s))) + .55) if -23.2 < s < 23.2 else (3.3 if s < 0 else .12)
+    part('body'); random.seed(9); S = [-23.9, -23.0, -22, -20.5, -19, -17, -14, -11, -8, -5, -2, 1, 4, 6, 8, 10, 12, 14, 16, 18, 19.5, 21, 22, 22.8, 23.6]; H = [(-8, .62), (-5, .80), (-2.2, .92), (-.4, .985), (.12, 1.0), (.95, 1.03)]
+    W = lambda s: max(.12, swide(max(-22.9, min(22.6, s))) + .55) if -23.2 < s < 23.2 else (3.6 if s < 0 else .12)
     def strip(z0, k0, z1, k1, mat, off=0):
         for sd in (-1, 1):
             bm = bmesh.new(); A = [bm.verts.new((sd * (W(s) * k0 + off), s + (.5 * max(0, z0 + 1) * .3 if s > 20 else 0), sdeck(s) + z0)) for s in S]; B = [bm.verts.new((sd * (W(s) * k1 + off), s + (.5 * max(0, z1 + 1) * .3 if s > 20 else 0), sdeck(s) + z1)) for s in S]
             for i in range(len(S) - 1): bm.faces.new((A[i], A[i + 1], B[i + 1], B[i]))
             add(bm, mat, 0, True)
-        v = [(W(-23.4) * k0 + off, z0), (W(-23.4) * k1 + off, z1)]; hull([(-v[0][0], -23.4, sdeck(-23.4) + v[0][1]), (v[0][0], -23.4, sdeck(-23.4) + v[0][1]), (v[1][0], -23.4, sdeck(-23.4) + v[1][1]), (-v[1][0], -23.4, sdeck(-23.4) + v[1][1])], [(0, 1, 2, 3)], mat, 0)
+        v = [(W(-23.9) * k0 + off, z0), (W(-23.9) * k1 + off, z1)]; hull([(-v[0][0], -23.9, sdeck(-23.9) + v[0][1]), (v[0][0], -23.9, sdeck(-23.9) + v[0][1]), (v[1][0], -23.9, sdeck(-23.9) + v[1][1]), (-v[1][0], -23.9, sdeck(-23.9) + v[1][1])], [(0, 1, 2, 3)], mat, 0)
     for (z0, k0), (z1, k1) in zip(H, H[1:]): strip(z0, k0, z1, k1, 'red' if z1 <= -2.2 else 'white' if z0 == .12 else 'rust')
     strip(.95, 1.03, .12, .97, 'rust', -.10)  # inside of the bulwark
-    [pipe([(sd * W(s) * 1.03 - sd * .05, s + (.3 if s > 20 else 0), sdeck(s) + .98) for s in S], .085, 'wood', 10) for sd in (-1, 1)]; pipe([(-3.3, -23.4, sdeck(-23.4) + .98), (3.3, -23.4, sdeck(-23.4) + .98)], .085, 'wood', 10); [pipe([(sd * (W(s) * 1.005), s, sdeck(s) - .02) for s in S], .07, 'dark', 8) for sd in (-1, 1)]
+    [pipe([(sd * W(s) * 1.03 - sd * .05, s + (.3 if s > 20 else 0), sdeck(s) + .98) for s in S], .085, 'wood', 10) for sd in (-1, 1)]; pipe([(-3.3, -23.9, sdeck(-23.9) + .98), (3.3, -23.9, sdeck(-23.9) + .98)], .085, 'wood', 10); [pipe([(sd * (W(s) * 1.005), s, sdeck(s) - .02) for s in S], .07, 'dark', 8) for sd in (-1, 1)]
     # planks, cut to the outline
     for k in range(-15, 16):
         x = k * .32; ys = [s / 2 for s in range(-46, 47) if swide(s / 2) + .35 > abs(x) + .1]
@@ -1151,7 +1151,7 @@ def bunk():
 @model
 def shipengine():
     part('body'); box((0, 0, .25), (1.7, 3.2, .5), 'dark', .05); [(cyl((0, -1.05 + k * 1.05, 1.25), .40, 1.5, 'green', n=32), lathe([(.43, 0), (.46, .05), (.43, .12)], 'copper', (0, -1.05 + k * 1.05, 1.95), n=32), cyl((0, -1.05 + k * 1.05, 2.12), .16, .3, 'steel', n=20), [cyl((.40 * cos(a), -1.05 + k * 1.05 + .40 * sin(a), 2.04), .035, .06, 'steel', n=8) for a in [q * pi / 4 for q in range(8)]]) for k in range(3)]
-    pipe(bend([(.55, -1.4, .6), (.75, -1.4, 1.7), (.75, 1.4, 1.7), (.75, 1.4, 3.4)], .25), .09, 'copperold'); pipe(bend([(-.6, 1.3, .5), (-.75, 1.3, 1.5), (-.75, -1.6, 1.5), (-.75, -1.6, 3.4)], .25), .07, 'copper'); [cyl((-.86, y, 1.5), .13, .05, 'white', (0, pi / 2, 0), n=24) for y in (-.5, .3)]; lathe([(.26, -.02), (.30, 0), (.26, .02), (.23, 0), (.26, -.02)], 'red', (.90, .3, 1.7), (0, pi / 2, 0), 24); cyl((0, 1.95, .62), .75, .16, 'rust', (pi / 2, 0, 0), n=36); cyl((0, 2.2, .62), .12, .9, 'steel', (pi / 2, 0, 0), n=20)
+    pipe(bend([(.75, -1.4, .45), (.75, -1.4, 1.7), (.75, 1.4, 1.7), (.75, 1.4, 3.4)], .25), .09, 'copperold'); pipe(bend([(-.75, 1.3, .45), (-.75, 1.3, 1.5), (-.75, -1.6, 1.5), (-.75, -1.6, 3.4)], .25), .07, 'copper'); [cyl((-.86, y, 1.5), .13, .05, 'white', (0, pi / 2, 0), n=24) for y in (-.5, .3)]; lathe([(.26, -.02), (.30, 0), (.26, .02), (.23, 0), (.26, -.02)], 'red', (.90, .3, 1.7), (0, pi / 2, 0), 24); cyl((0, 1.95, .62), .75, .16, 'rust', (pi / 2, 0, 0), n=36); cyl((0, 2.2, .62), .12, .9, 'steel', (pi / 2, 0, 0), n=20)
 @model
 def shipdesk():
     part('body'); box((0, 0, .78), (1.8, .85, .07), 'wood', .02); [box((s * .62, 0, .38), (.48, .75, .74), 'wood', .02) for s in (-1, 1)]; [cyl((s * .62, -.39, z), .03, .04, 'copper', (pi / 2, 0, 0), n=12) for s in (-1, 1) for z in (.22, .55)]; box((.1, .0, .82), (.75, .52, .012), 'paper', .002, (0, 0, .15)); [tube((-.1, .1, .83), (.3, -.12, .83), .008, 'copper', 6)]; lathe([(.08, 0), (.09, .02), (.03, .05), (.03, .16), (.11, .2), (.10, .34), (.04, .38)], 'copper', (-.65, .15, .815), n=20); lathe([(.045, .20), (.06, .27), (.045, .33)], 'glow', (-.65, .15, .815), n=14)
@@ -1173,7 +1173,7 @@ def find_chest():
 def tool5():
     """The storm vacuum: a third barrel, a drum of dust on top, a wide mouth."""
     vac(True); cur_ = cur
-    part('body2'); cyl((0, .43, .145), .036, .24, 'steel', (pi / 2, 0, 0), n=24); lathe([(.045, 0), (.135, .15), (.128, .15), (.040, 0)], 'copper', (0, .56, .085), (-pi / 2, 0, 0), 32); lathe([(.137, .135), (.146, .143), (.137, .152)], 'glow', (0, .56, .085), (-pi / 2, 0, 0), 32); [box((.10 * cos(a), .66, .085 + .10 * sin(a)), (.012, .10, .012), 'dark', .002) for a in [k * pi / 4 for k in range(8)]]; lathe([(0, 0), (.055, .01), (.062, .05), (.062, .10), (.05, .14), (0, .15)], 'copper', (0, -.10, .14), n=28); [lathe([(.0625, z), (.066, z + .006), (.0625, z + .012)], 'dark', (0, -.10, .14), n=28) for z in (.045, .095)]
+    part('body2'); cyl((0, .43, .145), .036, .24, 'steel', (pi / 2, 0, 0), n=24); lathe([(.045, 0), (.135, .15), (.128, .15), (.040, 0)], 'copper', (0, .56, .085), (-pi / 2, 0, 0), 32); lathe([(.137, .135), (.146, .143), (.137, .152)], 'glow', (0, .56, .085), (-pi / 2, 0, 0), 32); [box((.10 * cos(a), .66, .085 + .10 * sin(a)), (.012, .10, .012), 'dark', .002) for a in [k * pi / 4 for k in range(8)]]; lathe([(0, 0), (.032, .006), (.037, .03), (.037, .06), (.030, .08), (0, .085)], 'copper', (0, .27, .112), n=28); [lathe([(.0375, z), (.040, z + .004), (.0375, z + .008)], 'dark', (0, .27, .112), n=28) for z in (.026, .056)]
 def bake(name):
     global parts
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
