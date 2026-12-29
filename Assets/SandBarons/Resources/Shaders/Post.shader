@@ -5,6 +5,8 @@ Shader "Hidden/SB/Post"
     Properties { _MainTex ("", 2D) = "white" {} _Bloom ("", 2D) = "black" {} _AO ("", 2D) = "white" {} _Shafts ("", 2D) = "black" {} }
     CGINCLUDE
     #include "UnityCG.cginc"
+    #include "SB.cginc"
+    float _Haze, _CloudSh; float4 _SunAt, _CamAt;
     sampler2D _MainTex; float4 _MainTex_TexelSize; sampler2D _Bloom;
     float _Threshold, _Knee, _Intensity, _Vignette, _Exposure, _Saturation, _Contrast;
     float4 _Tint, _GradeLo, _GradeHi;
@@ -113,10 +115,15 @@ Shader "Hidden/SB/Post"
     half4 fragUp (v2f i) : SV_Target { return half4(Box(i.uv, 0.5), 1); }
     half4 fragFinal (v2f i) : SV_Target
     {
-        half4 c = SafeTex(_MainTex, i.uv);
+        float2 huv = i.uv; float hd = EyeDepth(i.uv);
+        // hot air trembles over far sand
+        if (_Haze > 0.01 && hd > 40) { float tk = _Time.y; float2 hq = i.uv * float2(70 * _ScreenParams.x / _ScreenParams.y, 130); float2 o = float2(sb_noise(hq + float2(0, -tk * 5)) - 0.5, sb_noise(hq * 0.7 + float2(9, -tk * 4)) - 0.5) * 0.0032 * _Haze * saturate((hd - 40) / 130); if (EyeDepth(i.uv + o) > 40) huv += o; }
+        half4 c = SafeTex(_MainTex, huv);
         half ao = lerp(1, tex2D(_AO, i.uv).r, _AOOn);
 
         half3 col = c.rgb * ao;
+        // clouds pass over the desert
+        if (_CloudSh > 0.01 && hd < 900) { float3 cv = ViewPos(i.uv, hd); float3 cw = mul(_CamToWorld, float4(cv.xy, -cv.z, 1)).xyz; float cs = sb_cloud(cw.xz + _SunAt.xz * 600, 4); col *= 1 - _CloudSh * cs * exp(-hd * 0.0024); }
         // height fog: thick near the ground, thinning with height; lit toward the sun
         if (_HFog.w > 0.5)
         {

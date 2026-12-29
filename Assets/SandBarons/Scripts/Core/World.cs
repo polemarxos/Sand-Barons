@@ -15,7 +15,7 @@ namespace SandBarons
         public float work; public bool on; public int turn, fed, next;
         public float dig, val, silt;                                         // digger: sand not yet a full load and its worth; how much storm sand sits in a machine, 0 to 1
         public float fly;                                         // drone port: seconds left of the trip
-        public int cargo;                                         // drone port: value on board
+        public int lv; public int cargo;                                         // drone port: value on board
         public int sent;                                          // last state sent over the network
         public int outN, mix; public float outV, rate, worth;               // loads and money a minute
         public bool broken; public int Total { get { int n = outCount; foreach (int s in stock) n += s; return n; } }
@@ -36,13 +36,13 @@ namespace SandBarons
     /// <summary>Old buildings under the sand: solid once dug out.</summary>
     public struct Prop { public int kind; public float x, z, y, h, r, yaw; }
 
-    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill, Turned, Linked, Arrived, Departed, Hatched, LostEgg, Shot, MotherComes, MotherGone, MotherCalls, MotherBeaten, Moved, Land, Cleaned, Bottom, Uncovered, TombFound, Folk, JobNew, JobTaken, JobDone, Slept, ChestSold, Boom, Lit, Stung, BeastHit, BeastGone, Tamed, CamelSold, BanditsCome, Robbed, MisNew, MisOn, MisGot, MisDone, MisFail, Emote, Ping, Pulled, Hooked, Swept, Hired, WorkSold, StepDone, TwistComes, TwistGone, ShipSeen }
+    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill, Turned, Linked, Arrived, Departed, Hatched, LostEgg, Shot, MotherComes, MotherGone, MotherCalls, MotherBeaten, Moved, Land, Cleaned, Bottom, Uncovered, TombFound, Folk, JobNew, JobTaken, JobDone, Slept, ChestSold, Boom, Lit, Stung, BeastHit, BeastGone, Tamed, CamelSold, BanditsCome, Robbed, MisNew, MisOn, MisGot, MisDone, MisFail, Emote, Ping, Pulled, Hooked, Swept, Hired, WorkSold, StepDone, Improved, TwistComes, TwistGone, ShipSeen }
     public struct Ev { public EvKind k; public int a, b; public float x, y, z; }
 
     /// <summary>All the rules. Runs only on the host; the other players get its state over the network. No Unity in here.</summary>
     public partial class World
     {
-        public const int Version = 8;
+        public const int Version = 9;
         public Field f = new Field();
         public long money = 0, earned; public int[] up = new int[(int)Up.Count]; public int relics;
         public List<Building> list = new List<Building>(); public Dictionary<int, Building> byId = new Dictionary<int, Building>();
@@ -50,7 +50,7 @@ namespace SandBarons
         public List<Find> finds = new List<Find>(); public List<Worm> worms = new List<Worm>(); public Dictionary<int, Player> players = new Dictionary<int, Player>();
         public List<Ev> ev = new List<Ev>();
         public int powerMade, powerUsed; public float time; public int[] sold = new int[Rules.Items]; public List<Vehicle> cars = new List<Vehicle>(); public List<Prop> props = new List<Prop>();
-        public float charge, storm, stormIn = 480, wildIn = 600, night; public float seen = -1; public float LeftShown => seen >= 0 ? seen : f.LeftPart; public int rockets, ending; public float endT; public float Day => (time / Rules.DayLength + .34f) % 1f; public float Sun => Rules.SunUp(Day); public float Store { get { int n = 0; foreach (var b in list) if (b.kind == BKind.Battery) n++; return n * Rules.BatteryStore; } }
+        public float charge, storm, stormIn = 480, wildIn = 600, night; public float seen = -1; public float LeftShown => seen >= 0 ? seen : f.LeftPart; public int rockets, ending; public float endT; public float Day => (time / Rules.DayLength + .34f) % 1f; public float Sun => Rules.SunUp(Day); public float Store { get { int n = 0; foreach (var b in list) if (b.kind == BKind.Battery) n += (int)(Rules.BatteryStore * Times(b.kind, b.lv)); return n; } }
         int nextId = 1; float beltT, slowT; readonly Random rng = new Random(5);
         public int beltTick; public float BeltPhase => beltT;
 
@@ -173,7 +173,7 @@ namespace SandBarons
             if (!byId.TryGetValue(id, out var b)) return false;
             if (b.kind == BKind.TradePad && list.FindAll(o => o.kind == BKind.TradePad).Count == 1) { E(EvKind.Denied, 0, 0, 0, 7); return false; }
             if (b.kind == BKind.WormDock) worms.RemoveAll(w => w.dock == id); if (b.kind == BKind.Station) DropTracks(id);
-            money += b.Def.cost / 2; Drop(b); E(EvKind.Removed, b.CX, b.y, b.CZ, id, (int)b.kind); return true;
+            money += Worth(b) / 2; Drop(b); E(EvKind.Removed, b.CX, b.y, b.CZ, id, (int)b.kind); return true;
         }
 
         /// <summary>Buildings stand level on the sand and sink with it: the ground under them is evened out.</summary>
@@ -192,7 +192,7 @@ namespace SandBarons
         // ---------------- items
         public int Room(Building b, Item i)
         {
-            int cap = b.Def.buffer;
+            int cap = Cap(b);
             switch (b.kind)
             {
                 case BKind.TradePad: return 9999;
@@ -295,11 +295,11 @@ namespace SandBarons
         {
             time += dt; f.Relax(12000); Sky(dt); RunBig(dt); RunLife(dt); RunTen(dt); RunHome(dt); Drive(); Finish(dt); RunTrains(dt); RunBots(dt); CountGreen(dt); Rates(dt);
             foreach (var p in players.Values) p.cool -= dt;
-            beltT += dt; while (beltT >= Rules.BeltStep) { beltT -= Rules.BeltStep; StepBelts(); }
+            beltT += dt; while (beltT >= BeltStep) { beltT -= BeltStep; StepBelts(); }
             slowT += dt; if (slowT > 0.5f) { slowT = 0; f.Count(); foreach (var b in list) Settle(b); foreach (var c in caves) Drain(c); }
             powerMade = powerUsed = 0; float pu = 1 + 0.35f * up[(int)Up.Power];
             SettleDust(dt); float sunk = Math.Min(1, Sun * 1.5f) * (storm > 0 ? .25f : 1), wind = storm > 0 ? 2 : 1; float made = 0;
-            foreach (var b in list) { if (b.broken) continue; int p = b.Def.power; if (p < 0) made += -p * pu * (b.kind == BKind.Solar ? sunk * Clear(b) : wind); else if (b.on || b.kind == BKind.DronePort) powerUsed += p; } powerMade = (int)(made + .5f);
+            foreach (var b in list) { if (b.broken) continue; int p = b.Def.power; if (p < 0) made += -p * pu * Pace(b) * (b.kind == BKind.Solar ? sunk * Clear(b) : wind); else if (b.on || b.kind == BKind.DronePort) powerUsed += (int)(p * (1 + .6f * b.lv)); } powerMade = (int)(made + .5f);
             float pr = PowerRatio, store = Store; if (powerMade == 0 && charge <= 1) pr = 0; charge = Math.Max(0, Math.Min(store, charge + (powerMade - powerUsed) * dt));
             for (int i = 0; i < list.Count; i++) Run(list[i], dt, pr);
             Wild(dt); for (int i = worms.Count - 1; i >= 0; i--) RunWorm(worms[i], dt);
@@ -327,7 +327,7 @@ namespace SandBarons
             if (line && At(ox + dx, oz + dz) == null) { var n = Put(BKind.Belt, ox + dx, oz + dz, b.rot); E(EvKind.Built, n.CX, n.y, n.CZ, n.id, (int)BKind.Belt); } return true;
         }
         /// <summary>For the others: the host says it stands somewhere else now.</summary>
-        public void Shift(Building b, int x, int z) { if (b.x == x && b.z == z) return; Drop(b); b.x = x; b.z = z; Add(b); }
+        public void Shift(Building b, int x, int z, int rot) { if (b.x == x && b.z == z && b.rot == rot) return; Drop(b); b.x = x; b.z = z; b.rot = rot; Add(b); }
         /// <summary>Where the bucket wheel digs: it stays at one spot, close by, and the dune runs down to it. When nothing comes any more it turns, and only when all is dry round it the arm reaches further out. turn = the way it points, fed = its reach in decimetres.</summary>
         bool Spot(Building b, out float x, out float z)
         {
@@ -346,16 +346,16 @@ namespace SandBarons
                 case BKind.Well: RunWell(b, dt, full); return; case BKind.Tree: b.work = Math.Min(1, b.work + dt / Rules.TreeTime); b.fed = (int)(b.work * 100); return; case BKind.Blower: b.on = pr > .3f && (storm > 0 || Dusty(b)); return; case BKind.Harpoon: case BKind.Cannon: RunGun(b, dt, pr); return; case BKind.Drum: b.on = b.fed >= Rules.DrumFeed; return; case BKind.RobotHub: return; case BKind.Outlet: b.on = b.Total > 0; return; case BKind.Pump: RunPump(b, dt, pr); return; case BKind.Crane: RunCrane(b, dt, pr); return; case BKind.Charge: RunCharge(b, dt); return; case BKind.Sonic: b.on = true; b.work = pr; return;
                 case BKind.MassDriver:
                 {
-                    b.on = false; if (pr <= 0) return; b.work += dt * 220 * pr; int can = Math.Min(40, (int)b.work); if (can < 1) return; b.work = Math.Min(40, b.work - can);
+                    b.on = false; if (pr <= 0) return; b.work += dt * 220 * pr * Pace(b); int can = Math.Min(120, (int)b.work); if (can < 1) return; b.work = Math.Min(40, b.work - can);
                     foreach (var o in list) if (o.kind == BKind.WormDock && o.Total > 60 && Dist(o.CX, o.CZ, b.CX, b.CZ) < Rules.DriverReach) { for (int k = 1; k < Rules.Items && can > 0; k++) { int t = Math.Min(can, Math.Min(o.stock[k], o.Total - 60)); if (t <= 0) continue; can -= t; o.stock[k] -= t; float each = Rules.Price((Item)k) * .5f; long v = (long)Math.Round(t * each * Deal); money += v; Earn(v); sold[k] += t; b.outN += t; b.outV += t * each; } b.on = true; b.turn = o.id; return; } return;
                 }
                 case BKind.Intake:
-                    b.on = b.Total < b.Def.buffer; if (!b.on) return; b.work += dt * pr; if (b.work < .25f) return; b.work = 0;
-                    { float bx = 0, bz = 0, best = b.y - .05f; for (int k = 0; k < 7; k++) { double a = rng.NextDouble() * 6.283, d = 2.1 + rng.NextDouble() * 1.0; float x = b.CX + (float)(Math.Cos(a) * d), z = b.CZ + (float)(Math.Sin(a) * d), v = f.Height(x, z); if (v > best && v - f.Rock(x, z) > .02f && !Locked(Field.CellX(x), Field.CellX(z))) { best = v; bx = x; bz = z; } } if (bx == 0 && bz == 0) { b.on = false; return; } Load(b, f.Dig(bx, bz, .8f, .14f, Locked)); }
+                    b.on = b.Total < Cap(b); if (!b.on) return; b.work += dt * pr; if (b.work < .25f) return; b.work = 0;
+                    { float bx = 0, bz = 0, best = b.y - .05f; for (int k = 0; k < 7; k++) { double a = rng.NextDouble() * 6.283, d = 2.1 + rng.NextDouble() * 1.0; float x = b.CX + (float)(Math.Cos(a) * d), z = b.CZ + (float)(Math.Sin(a) * d), v = f.Height(x, z); if (v > best && v - f.Rock(x, z) > .02f && !Locked(Field.CellX(x), Field.CellX(z))) { best = v; bx = x; bz = z; } } if (bx == 0 && bz == 0) { b.on = false; return; } Load(b, f.Dig(bx, bz, .8f, .14f * Pace(b), Locked)); }
                     return;
                 case BKind.Digger:
                     if (b.cargo > 0) { b.on = true; b.work += dt * pr * .8f; if (b.work < 1) return; b.work = 0; if (!Step(b)) b.cargo = 0; else b.cargo--; return; }   // on its way to new sand
-                    if (b.Total >= b.Def.buffer) { b.on = false; return; } b.on = b.turn >= 0; b.work += dt * pr * Rules.Speed(up[(int)Up.Digger]);
+                    if (b.Total >= Cap(b)) { b.on = false; return; } b.on = b.turn >= 0; b.work += dt * pr * Rules.Speed(up[(int)Up.Digger]) * Pace(b);
                     if (b.work >= 1f)
                     {
                         b.work -= 1f; if (!Spot(b, out float bx, out float bz)) { b.fed = 0; b.cargo = Ahead(b); b.on = b.cargo > 0; b.turn = b.on ? (b.rot * 90 + 180) % 360 : -1; if (b.on) b.sent = -1; return; }
@@ -470,9 +470,9 @@ namespace SandBarons
         void RunDrone(Building b, float dt)
         {
             if (b.fly > 0) { float t = b.fly; b.fly -= dt; if (b.cargo > 0 && t > b.work / 2 && b.fly <= b.work / 2) { money += b.cargo; Earn(b.cargo); b.cargo = 0; } b.on = true; return; }
-            b.on = false; int n = b.Total; if (n < 30 || dt <= 0) return;
+            int pick = (int)(30 * Pace(b)); b.on = false; int n = b.Total; if (n < pick || dt <= 0) return;
             Building pad = null; float best = 1e9f; foreach (var o in list) if (o.kind == BKind.TradePad) { float d = Dist(o.CX, o.CZ, b.CX, b.CZ); if (d < best) { best = d; pad = o; } }
-            if (pad == null) return; int left = 30; b.cargo = 0; b.turn = pad.id;
+            if (pad == null) return; int left = pick; b.cargo = 0; b.turn = pad.id;
             for (int i = Rules.Items - 1; i > 0 && left > 0; i--) { int t = Math.Min(left, b.stock[i]); b.stock[i] -= t; left -= t; sold[i] += t; b.outN += t; b.outV += t * Rules.Price((Item)i); b.cargo += (int)Math.Round(t * Rules.Price((Item)i) * Deal); }
             b.work = 6 + best / 6; b.fly = b.work;
         }
@@ -606,7 +606,7 @@ namespace SandBarons
         public static void WriteB(BinaryWriter o, Building b)
         {
             o.Write(b.id); o.Write((byte)b.kind); o.Write((short)b.x); o.Write((short)b.z); o.Write((byte)b.rot); o.Write(b.y); o.Write(b.broken); if (b.kind == BKind.Belt) foreach (var s in b.slot) o.Write((byte)s);
-            else { foreach (int s in b.stock) o.Write((ushort)s); o.Write((byte)b.outItem); o.Write((ushort)b.outCount); o.Write(b.work); o.Write(b.on); o.Write(b.turn); o.Write((ushort)b.fed); o.Write(b.fly); o.Write(b.cargo); o.Write((byte)(b.silt * 250)); }
+            else { foreach (int s in b.stock) o.Write((ushort)s); o.Write((byte)b.outItem); o.Write((ushort)b.outCount); o.Write(b.work); o.Write(b.on); o.Write(b.turn); o.Write((ushort)b.fed); o.Write(b.fly); o.Write(b.cargo); o.Write((byte)(b.silt * 250)); o.Write((byte)b.lv); }
         }
         public static void WriteV(BinaryWriter o, Vehicle c) { o.Write(c.id); o.Write((byte)c.kind); o.Write(c.x); o.Write(c.y); o.Write(c.z); o.Write(c.yaw); for (int i = 1; i < Rules.Items; i++) o.Write((ushort)c.box[i]); }
         public static Vehicle ReadV(BinaryReader r, int ver = Version) { var c = new Vehicle { id = r.ReadInt32(), kind = (VKind)r.ReadByte(), x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle() }; c.lx = c.x; c.lz = c.z; if (ver > 5) for (int i = 1; i < Rules.Items; i++) c.box[i] = r.ReadUInt16(); return c; }
@@ -622,13 +622,13 @@ namespace SandBarons
         {
             var b = new Building { id = r.ReadInt32() }; int k = r.ReadByte(); bool belt = k == 0; b.kind = ver > 4 ? (BKind)k : oldKind[k]; if (b.kind == BKind.Count) refund[0] += oldCost[k]; b.x = r.ReadInt16(); b.z = r.ReadInt16(); b.rot = r.ReadByte(); b.y = r.ReadSingle(); b.sent = -1; if (ver > 1) b.broken = r.ReadBoolean();
             if (belt) { b.slot = new Item[Rules.BeltSlots]; for (int i = 0; i < 4; i++) b.slot[i] = It(r, ver); }
-            else { b.stock = Stock(r, ver); b.outItem = It(r, ver); b.outCount = r.ReadUInt16(); if (b.outItem == Item.None) b.outCount = 0; b.work = r.ReadSingle(); b.on = r.ReadBoolean(); b.turn = r.ReadInt32(); b.fed = r.ReadUInt16(); b.fly = r.ReadSingle(); b.cargo = r.ReadInt32(); if (ver > 4) b.silt = r.ReadByte() / 250f; else if (b.kind == BKind.Filter && b.cargo > 1) b.cargo = 1; if (ver == 1 && b.kind == BKind.Digger) { b.stock[1] += b.outCount; b.outCount = 0; } }
+            else { b.stock = Stock(r, ver); b.outItem = It(r, ver); b.outCount = r.ReadUInt16(); if (b.outItem == Item.None) b.outCount = 0; b.work = r.ReadSingle(); b.on = r.ReadBoolean(); b.turn = r.ReadInt32(); b.fed = r.ReadUInt16(); b.fly = r.ReadSingle(); b.cargo = r.ReadInt32(); if (ver > 8) { b.silt = r.ReadByte() / 250f; b.lv = Math.Min((int)r.ReadByte(), Levels - 1); } else if (ver > 4) b.silt = r.ReadByte() / 250f; else if (b.kind == BKind.Filter && b.cargo > 1) b.cargo = 1; if (ver == 1 && b.kind == BKind.Digger) { b.stock[1] += b.outCount; b.outCount = 0; } }
             return b;
         }
         public bool Read(BinaryReader r)
         {
             int ver = r.ReadInt32(); if (ver < 1 || ver > Version) return false; int seed = r.ReadInt32(); money = r.ReadInt64(); earned = r.ReadInt64(); relics = r.ReadInt32(); time = r.ReadSingle(); int nid = r.ReadInt32();
-            refund[0] = 0; if (ver > 4) for (int i = 0; i < (ver > 7 ? up.Length : ver > 6 ? 12 : 8); i++) up[i] = r.ReadByte();
+            refund[0] = 0; if (ver > 4) for (int i = 0; i < (ver > 8 ? up.Length : ver > 7 ? 13 : ver > 6 ? 12 : 8); i++) up[i] = r.ReadByte();
             else for (int i = 0; i < (ver > 1 ? 11 : 10); i++) { int v = r.ReadByte(), to = i < 4 ? i : i > 6 && i < 10 ? i - 3 : -1; if (to >= 0) up[to] = v; else for (int k = 0; k < v; k++) refund[0] += oldUp[i - 4][k]; }
             for (int i = 0; i < Kinds(ver); i++) { int v = r.ReadInt32(); if (ver > 4 || i < 2) sold[i] = v; } int gen = 1;
             if (ver > 1) { gen = r.ReadByte(); charge = r.ReadSingle(); storm = r.ReadSingle(); stormIn = r.ReadSingle(); wildIn = r.ReadSingle(); rockets = r.ReadInt32(); ending = r.ReadByte(); endT = r.ReadSingle(); if (ver > 3) mother = r.ReadByte(); if (ver > 2) { eggs = r.ReadInt32(); if (ver > 4) { done = r.ReadByte(); relicsBelow = r.ReadBoolean(); } if (ver > 5) ReadBig(r); if (ver > 6) { ReadLife(r); if (ver > 7) { ReadAir(r); ship = r.ReadBoolean(); shipX = r.ReadSingle(); shipZ = r.ReadSingle(); shipY = r.ReadSingle(); shipYaw = r.ReadSingle(); } for (int k = r.ReadByte(); k > 0; k--) beasts.Add(ReadBeast(r)); herded = true; } for (int k = r.ReadUInt16(); k > 0; k--) tracks.Add(ReadT(r, ver)); } for (int k = r.ReadByte(); k > 0; k--) cars.Add(ReadV(r, ver)); }

@@ -2,14 +2,14 @@ using System.Collections.Generic; using UnityEngine;
 namespace SandBarons
 {
     /// <summary>First person: walking, digging, building, using things.</summary>
-    public class PlayerCtl : MonoBehaviour
+    public partial class PlayerCtl : MonoBehaviour
     {
         public Camera cam; public Vector3 pos; public float yaw, pitch; float vy, bob, coolT, swing, footT; bool grounded; public Vector3 vel;
         public int lookTrain; public Cave lookCave; public bool lookOut; public float quake; int quakeEgg = -1; public float fade; float fadeTo; System.Action atDark; bool Down => World.Below(pos.y); public BKind? ghost; public VKind? car; public int rot, lookCar, lookWorm; public bool lampOn = true; Light lamp; float cYaw; public bool Inside, TestBrake; Vector3 camAt; bool camSet; Model carGhost; public bool removing; float removeHold; Vector2Int? dragFrom;
         Model tool; int toolN = -1; public Building look; public int lookFind = -1; public Vector3 digAt; public bool canDig; public int err; GameObject ring; public static float Sens = 1.8f; public float RemoveHold => removeHold; public float TestSwing; public GameObject ToolView => tool ? tool.gameObject : null;
         Game G => Game.I; World W => G.world;
         public void Spawn(int id) { Inside = PlayerPrefs.GetInt("cab", 0) == 1 && !AutoTest.Running; quake = 0; fade = fadeTo = 0; atDark = null; pos = new Vector3(-3 + id * 1.6f, 0, 1.5f); pos.y = Floor(pos.x, pos.z, 99); yaw = 12; pitch = 6; vel = Vector3.zero; vy = 0; sink = soft = 0; rope = null; Cancel(); }
-        public void Cancel() { ghost = null; car = null; if (carGhost) Destroy(carGhost.gameObject); carGhost = null; removing = false; dragFrom = null; testTo = null; byHand = false; DragCount = 0; into = null; holo.Clear(); }
+        public int moving; public void Cancel() { moving = 0; ghost = null; car = null; if (carGhost) Destroy(carGhost.gameObject); carGhost = null; removing = false; dragFrom = null; testTo = null; byHand = false; DragCount = 0; into = null; holo.Clear(); }
 
         readonly Near near = new Near(); static readonly Vector2[] Ring = MakeRing(); static Vector2[] MakeRing() { var r = new Vector2[8]; for (int i = 0; i < 8; i++) r[i] = new Vector2(Mathf.Cos(i * .7854f), Mathf.Sin(i * .7854f)) * .27f; return r; }
         /// <summary>The highest thing to stand on at a spot, not above "head".</summary>
@@ -33,7 +33,9 @@ namespace SandBarons
 
         public void Tick(float dt, bool control)
         {
-            if (!enabled) { return; }
+            if (!enabled) { return; } Turnover(dt, control); }
+        void TickNow(float dt, bool control)
+        {
             var me = G.Me; if (me == null) return; Vector3 wish = Vector3.zero; if (!lamp) lamp = Views.Spot(cam.transform, new Vector3(.15f, .1f, .5f), 4, 34, 74, 1.9f); if (!lamp.cookie) lamp.cookie = Beam(); if (control && Pad.Hit(KeyCode.F)) { lampOn = !lampOn; G.sfx.Play("click", .5f); } lamp.enabled = lampOn && (Env.Dark || Down) && me.veh == 0; lamp.intensity = Down ? 1.5f : 1.9f; lamp.range = Down ? 24 : 34; lamp.spotAngle = Down ? 104 : 80; Dim(dt, me); if (fadeTo > 0) control = false;
             if (me.veh != 0 || me.ride != 0) { Mounted(me, dt, control); return; } camSet = false;
             if (control)
@@ -111,9 +113,9 @@ namespace SandBarons
         static Texture2D beam; /// <summary>A soft round beam: bright in the middle, no hard edge.</summary>
         static Texture2D Beam() { if (beam) return beam; beam = new Texture2D(128, 128, TextureFormat.RGBA32, true, true) { wrapMode = TextureWrapMode.Clamp }; for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) { float a = x / 63.5f - 1, b = y / 63.5f - 1, r = Mathf.Clamp01(Mathf.Sqrt(a * a + b * b) * 1.04f), v = Mathf.Pow(1 - r * r, 1.6f) * (.55f + .45f * Mathf.Exp(-r * r * 9)); if (x == 0 || y == 0 || x == 127 || y == 127) v = 0; beam.SetPixel(x, y, new Color(v, v, v, v)); } beam.Apply(); return beam; }
         void Go(System.Action a) { if (fadeTo > 0) return; Cancel(); fadeTo = 1; atDark = a; }
-        public void Enter(Cave c) => Go(() => { Goals.Add("cave"); float to = c.rooms.Count > 1 ? Mathf.Atan2(c.rooms[1].x - c.rooms[0].x, c.rooms[1].z - c.rooms[0].z) * Mathf.Rad2Deg : c.yaw; pos = new Vector3(c.SX, 0, c.SZ) + Quaternion.Euler(0, to, 0) * new Vector3(0, 0, 1.0f); pos.y = c.Floor(pos.x, pos.z); yaw = to; pitch = 4; vel = Vector3.zero; vy = 0; G.sfx.Play("step", 1); });
+        public void Enter(Cave c) { Gesture(FpClimb); EnterNow(c); } void EnterNow(Cave c) => Go(() => { Goals.Add("cave"); float to = c.rooms.Count > 1 ? Mathf.Atan2(c.rooms[1].x - c.rooms[0].x, c.rooms[1].z - c.rooms[0].z) * Mathf.Rad2Deg : c.yaw; pos = new Vector3(c.SX, 0, c.SZ) + Quaternion.Euler(0, to, 0) * new Vector3(0, 0, 1.0f); pos.y = c.Floor(pos.x, pos.z); yaw = to; pitch = 4; vel = Vector3.zero; vy = 0; G.sfx.Play("step", 1); });
         void ClimbOut(Cave c) { for (int i = 0; i < 12; i++) { var p = new Vector3(c.x, 0, c.z) + Quaternion.Euler(0, c.yaw + i * 30, 0) * new Vector3(0, 0, 2.7f); float y = W.f.Height(p.x, p.z); if (Blocked(p.x, p.z, y) && i < 11) continue; pos = new Vector3(p.x, y + .1f, p.z); yaw = c.yaw + i * 30; pitch = 0; break; } vel = Vector3.zero; vy = 0; }
-        public void Leave(Cave c) => Go(() => ClimbOut(c)); public bool InShip => Down && W.CaveAt(pos.x, pos.z)?.hull == true;
+        public void Leave(Cave c) { Gesture(FpClimb); Go(() => ClimbOut(c)); } public bool InShip => Down && W.CaveAt(pos.x, pos.z)?.hull == true;
         /// <summary>An egg was taken in this cave.</summary>
         public void Shake(int egg) { if (!Down) return; quake = IsGold(egg) ? 32 : 40; quakeEgg = egg; if (IsGold(egg)) { G.sfx.Play("rumble", 1); G.sfx.Play("thunder", .6f); G.hud.Pop(L.T("The tomb is falling in! 32 seconds to the ladder, and mind the traps", "Ο τάφος γκρεμίζεται! 32 δευτερόλεπτα ως τη σκάλα, και πρόσεχε τις παγίδες"), 2); return; } G.sfx.Play("roar", 1); G.sfx.Play("rumble", 1); G.hud.Pop(L.T("The mother worm is coming! 40 seconds to the ladder", "Έρχεται η μάνα! 40 δευτερόλεπτα ως τη σκάλα"), 2); }
         static bool Key(KeyCode k) => Pad.Get(k);
@@ -196,12 +198,17 @@ bool CamHit(Vector3 p) { near.At(W, p.x, p.z); return near.Hit(p.x, p.z, p.y - .
             if (Pad.MHit(1) || Pad.Hit(KeyCode.Q)) { Cancel(); return; }
             if (Down) { if (Pad.Hit(KeyCode.E)) { if (lookFind >= 0) G.AskTake(lookFind); else if (lookOut) Leave(W.CaveAt(pos.x, pos.z)); } return; }
             if (Pad.Hit(KeyCode.X)) { bool r = !removing; Cancel(); removing = r; }
+            if (look != null && ghost == null && car == null)
+            {
+                if (Pad.Hit(KeyCode.U) || removing && Pad.Hit(KeyCode.E)) { if (World.LevelCost(look) > 0) { G.AskImprove(look.id); Gesture(FpRepair); } return; }
+                if (Pad.Hit(KeyCode.C) || removing && Pad.Hit(KeyCode.R)) { PickUp(look); return; }
+            }
             if (Pad.Hit(KeyCode.R)) Turn(Key(KeyCode.LeftShift) ? 3 : 1); Pad.Placing = ghost != null || car != null || removing; float wh = Input.mouseScrollDelta.y; if (ghost != null && wh != 0) Turn(wh > 0 ? 1 : 3);
             if (ghost != null) { Ghost(); return; } if (car != null) { CarGhost(); return; }
             if (removing) { removeHold = (look != null || lookCar != 0) && lmb ? removeHold + dt : 0; if (removeHold > .45f) { removeHold = 0; if (lookCar != 0) G.AskSellCar(lookCar); else G.AskRemove(look.id); } return; }
             if (Pad.Hit(KeyCode.H)) Hose(); if (Pad.Hit(KeyCode.N)) { var q = look != null && look.kind == BKind.WormDock ? W.worms.Find(v => v.dock == look.id && !v.wild) : W.worms.Find(v => v.id == lookWorm); if (q != null) G.hud.NameWorm(q); }
             if (Pad.Hit(KeyCode.E) && (lookBed || lookChest || lookFolk)) { if (lookBed) G.AskSleep(!G.Me.sleep); else if (lookFolk) G.AskTalk(); else if (G.Me.sand > 0) G.AskStow(); return; }
-            if (Pad.Hit(KeyCode.E)) { if (lookMis >= 0) G.AskMis(lookMis); else if (lookFind >= 0) G.AskTake(lookFind); else if (lookBeast != 0) G.AskBeast(lookBeast); else if (lookCar != 0) { var lc = W.cars.Find(q => q.id == lookCar); if (lc != null && lc.kind != VKind.Titan && (lc.driver == 0 || lc.mate == 0 && lc.kind != VKind.Dozer)) G.AskBoard(lookCar); } else if (lookTrain != 0) G.AskBoard(-lookTrain); else if (look != null && look.broken) G.AskRepair(look.id); else if (look != null && look.silt > .05f) G.AskClean(look.id); else if (look == null && lookCave != null) { if (W.Open(lookCave)) Enter(lookCave); else if (!W.Known(lookCave)) G.hud.Pop(L.T("The tomb is sealed. Find the four pieces of its map", "Ο τάφος είναι σφραγισμένος. Βρες τα τέσσερα κομμάτια του χάρτη"), 2); else G.hud.Pop(L.T("Sand still covers the way in: dig it free", "Η άμμος κλείνει ακόμα την είσοδο: σκάψε την"), 2); } else if (look == null && lookWorm != 0) G.AskRide(lookWorm); else if (look != null) G.Use(look); }
+            if (Pad.Hit(KeyCode.E)) { Gesture(look != null && look.broken || look != null && look.silt > .05f ? FpRepair : FpPress); if (lookMis >= 0) G.AskMis(lookMis); else if (lookFind >= 0) G.AskTake(lookFind); else if (lookBeast != 0) G.AskBeast(lookBeast); else if (lookCar != 0) { var lc = W.cars.Find(q => q.id == lookCar); if (lc != null && lc.kind != VKind.Titan && (lc.driver == 0 || lc.mate == 0 && lc.kind != VKind.Dozer)) G.AskBoard(lookCar); } else if (lookTrain != 0) G.AskBoard(-lookTrain); else if (look != null && look.broken) G.AskRepair(look.id); else if (look != null && look.silt > .05f) G.AskClean(look.id); else if (look == null && lookCave != null) { if (W.Open(lookCave)) Enter(lookCave); else if (!W.Known(lookCave)) G.hud.Pop(L.T("The tomb is sealed. Find the four pieces of its map", "Ο τάφος είναι σφραγισμένος. Βρες τα τέσσερα κομμάτια του χάρτη"), 2); else G.hud.Pop(L.T("Sand still covers the way in: dig it free", "Η άμμος κλείνει ακόμα την είσοδο: σκάψε την"), 2); } else if (look == null && lookWorm != 0) G.AskRide(lookWorm); else if (look != null) G.Use(look); }
             if (lmb) foreach (var q in W.worms) if (q.wild && q.st == WormState.Raid && (new Vector2(q.x - pos.x, q.z - pos.z)).magnitude < 8) { G.Me.anim = 1; if (coolT <= 0) { coolT = .45f; swing = 1; G.AskDig(pos.x, pos.z); G.sfx.Play("thump", 1); } return; }
             if (lmb) foreach (var q in W.beasts) if ((q.kind == BeastKind.Scorpion || q.kind == BeastKind.Bandit && q.st < 3) && new Vector2(q.x - pos.x, q.z - pos.z).magnitude < 3.3f) { G.Me.anim = 1; if (coolT <= 0) { coolT = .45f; swing = 1; G.AskDig(pos.x, pos.z); } return; }
             if (lmb && canDig && lookFind < 0)
@@ -223,7 +230,7 @@ bool CamHit(Vector3 p) { near.At(W, p.x, p.z); return near.Hit(p.x, p.z, p.y - .
         {
             var k = ghost.Value; var d = Rules.Def(k); int w = (rot & 1) == 0 ? d.w : d.d, l = (rot & 1) == 0 ? d.d : d.w; var p = aimEnd; int x = Mathf.RoundToInt(p.x - w * .5f), z = Mathf.RoundToInt(p.z - l * .5f); if (w == 1 && l == 1) { x = Mathf.FloorToInt(p.x); z = Mathf.FloorToInt(p.z); } if (testTo != null) { x = testTo.Value.x; z = testTo.Value.y; }
             if (k == BKind.Belt) { Belts(x, z); return; }
-            var tu = G.tutor; if (tu != null && tu.Snap(k, ref x, ref z)) { } err = W.Check(k, x, z, rot); var t = new Building { kind = k, x = x, z = z, rot = rot, y = W.f.Height(x + w * .5f, z + l * .5f) }; into = t.Def.output && !World.Split(k) && k != BKind.Station ? W.Leads(t) : null; holo.Machine(W, t, err == 0 ? 0 : 1); if (Pad.MHit(0) && !AutoTest.Running) { if (err == 0) G.AskBuild(k, x, z, rot); else G.hud.Deny(err); }
+            var tu = G.tutor; if (tu != null && tu.Snap(k, ref x, ref z)) { } err = W.Check(k, x, z, rot); if (moving != 0) { if (!W.byId.TryGetValue(moving, out var mb) || mb.kind != k) { Cancel(); return; } err = W.CheckMove(moving, x, z, rot); } var t = new Building { kind = k, x = x, z = z, rot = rot, y = W.f.Height(x + w * .5f, z + l * .5f) }; into = t.Def.output && !World.Split(k) && k != BKind.Station ? W.Leads(t) : null; holo.Machine(W, t, err == 0 ? 0 : 1); if (Pad.MHit(0) && !AutoTest.Running) { if (err != 0) G.hud.Deny(err); else if (moving != 0) { G.AskMove(moving, x, z, rot); Cancel(); } else G.AskBuild(k, x, z, rot); }
         }
         readonly Holo holo = new Holo(); bool flip, byHand; Vector2Int handAt; public Building into; public List<PlanCell> plan;
         /// <summary>Belts: press at the start, drag, let go. R swaps the corner while dragging. Lines start at a machine's exit and end in what they reach.</summary>
@@ -239,12 +246,12 @@ bool CamHit(Vector3 p) { near.At(W, p.x, p.z); return near.Hit(p.x, p.z, p.y - .
         void Turn(int by) { if (ghost == BKind.Belt) { if (dragFrom != null) { flip = !flip; return; } if (!byHand) { var p = aimEnd; handAt = new Vector2Int(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z)); var o = W.At(handAt.x, handAt.y); rot = o != null && o.kind == BKind.Belt ? o.rot : shown; byHand = true; } } rot = (rot + by) & 3; }
         public int DragCount;
 
-        static readonly Vector3[] HoldPos = { new Vector3(.150f, -.150f, .33f), new Vector3(.165f, -.165f, .34f), new Vector3(.200f, -.255f, .30f), new Vector3(.170f, -.205f, .34f), new Vector3(.170f, -.205f, .34f), new Vector3(.175f, -.215f, .32f) }; static readonly Vector3[] HoldRot = { new Vector3(-10, -32, 0), new Vector3(-6, -26, 6), new Vector3(3, -20, 0), new Vector3(-2, -5, 0), new Vector3(-2, -5, 0), new Vector3(-2, -5, 0) };
+        static readonly Vector3[] HoldPos = { new Vector3(.150f, -.150f, .33f), new Vector3(.165f, -.165f, .34f), new Vector3(.200f, -.255f, .30f), new Vector3(.205f, -.225f, .40f), new Vector3(.205f, -.225f, .40f), new Vector3(.215f, -.238f, .39f) }; static readonly Vector3[] HoldRot = { new Vector3(-10, -32, 0), new Vector3(-6, -26, 6), new Vector3(3, -20, 0), new Vector3(-1, -8, 0), new Vector3(-1, -8, 0), new Vector3(-1, -8, 0) };
         bool bite; float raise = 1; int lookN = -1;
         Spring eye, kick, arm, wrist; float roll, bobK, suckK, varyA; Vector3 armVel;
         void Hold(float dt)
         {
-            int n = W.Tool; if (toolN != n || lookN != G.myLook) { if (tool) Destroy(tool.gameObject); tool = Model.Make("tool" + n, cam.transform, null, false); tool.Dye("cloth", Looks.Suit[Looks.S(G.myLook)]); tool.Dye("wrap", Looks.Trim[Looks.T(G.myLook)]); if (toolN != n) raise = 1; toolN = n; lookN = G.myLook; } bool hide = ghost != null || car != null || removing;
+            int n = W.Tool; if (toolN != n || lookN != G.myLook) { if (tool) Destroy(tool.gameObject); tool = Model.Make("tool" + n, cam.transform, null, false); tool.Dye("cloth", Looks.Suit[Looks.S(G.myLook)]); tool.Dye("wrap", Looks.Trim[Looks.T(G.myLook)]); if (toolN != n) { if (toolN >= 0) Gesture(FpInspect); raise = 1; } toolN = n; lookN = G.myLook; tool.transform.localScale = Vector3.one * (n >= 3 ? .82f : 1); } bool hide = ghost != null || car != null || removing || HandsOff; Hands(dt);
             raise = Mathf.MoveTowards(raise, hide ? 1 : 0, dt * 5); tool.gameObject.SetActive(raise < .99f && !G.hud.cinematic); swing = Mathf.Max(0, swing - dt / Mathf.Max(.12f, Rules.ToolTime[n] * .96f)); if (TestSwing > 0) swing = 1 - TestSwing;
             float u = swing > 0 ? 1 - swing : 0, sp = Mathf.Clamp01(vel.magnitude / 5), run = Mathf.Clamp01(vel.magnitude / 5 - 1); suckK = Mathf.MoveTowards(suckK, n >= 3 && swing > 0 ? 1 : 0, dt * 7); Swing.At(n, n >= 3 ? suckK * suckK * (3 - 2 * suckK) : u, out var p, out var r, out bool load); if (n < 3 && TestSwing <= 0) { p *= 1 + varyA * .10f; r.y += varyA * 4 * Mathf.Sin(u * Mathf.PI); } if (bite && u >= Swing.Bite) { bite = false; varyA = Random.Range(-1f, 1f); kick.v += new Vector3(9 + 5 * n, Random.Range(-3f, 3f), 0); arm.v += new Vector3(0, -.10f, .06f); G.sfx.Play(n == 0 ? "spoon" : "dig", .8f); G.views.Puff(digAt, .1f + .08f * n, 1 + n, .5f); G.views.Grains(digAt + Vector3.up * .03f, 26 + n * 22, 1.5f + n * .35f, (Vector3.up * 1.2f - cam.transform.forward * .35f).normalized, .05f + .05f * n); } else if (n < 3 && load && Random.value < dt * 26) G.views.Grains(tool.transform.TransformPoint(new Vector3(0, .02f, n == 2 ? .75f : .28f)), 2, .15f, Vector3.down, .03f + .02f * n);
             var ld = tool.P("load"); if (n < 3) ld.gameObject.SetActive(load); else { float f = G.Me.sand / (float)W.Pack; ld.gameObject.SetActive(f > .01f); ld.localScale = new Vector3(1, Mathf.Max(.02f, f), 1); if (swing > 0 && canDig) G.views.Suck(digAt, tool.transform.TransformPoint(new Vector3(0, .07f, .62f))); }
@@ -252,7 +259,7 @@ bool CamHit(Vector3 p) { near.At(W, p.x, p.z); return near.Hit(p.x, p.z, p.y - .
             float d1 = Mathf.Max(dt, 1e-3f), ty = Mathf.Clamp(Mathf.DeltaAngle(yaw, oldYaw) / d1 * .016f, -7, 7), tp = Mathf.Clamp((pitch - oldPitch) / d1 * -.016f, -7, 7); oldYaw = yaw; oldPitch = pitch; if (AutoTest.Running) ty = tp = 0; var w = wrist.To(new Vector3(-tp, ty, ty * .9f), dt, 2.7f, .62f);
             var lv = Quaternion.Euler(0, -yaw, 0) * vel; var ac = (lv - armVel) / d1; armVel = lv; var a = arm.To(new Vector3(Mathf.Clamp(-ac.x * .0009f - lv.x * .0022f, -.03f, .03f), Mathf.Clamp(-vy * .004f, -.03f, .03f), Mathf.Clamp(-ac.z * .0009f - lv.z * .0018f, -.03f, .03f)), dt, 2.5f, .6f); runK = Mathf.MoveTowards(runK, swing > 0 ? 0 : run, dt * 4); float rk = runK * runK * (3 - 2 * runK), still = 1 - sp;
             float e = raise * raise * (3 - 2 * raise), br = Time.time * 1.5f; tool.transform.localPosition = HoldPos[n] + p + a + new Vector3(Mathf.Sin(bob) * (.010f + .010f * rk) * sp - rk * .03f, -Mathf.Abs(Mathf.Cos(bob)) * (.011f + .012f * rk) * sp + Mathf.Sin(br) * .0028f * still - e * .32f - rk * .03f, -rk * .03f + Mathf.Cos(br * .5f) * .0015f * still);
-            tool.transform.localRotation = Quaternion.Euler(HoldRot[n] + r + w + new Vector3(e * 35 + rk * 9 + Mathf.Sin(br + .8f) * .5f * still + Mathf.Sin(bob * 2) * .8f * sp, -rk * 12 + Mathf.Sin(bob) * 1.4f * sp, Mathf.Sin(bob) * 1.6f * sp - rk * 5));
+            tool.transform.localRotation = Turned() * Quaternion.Euler(HoldRot[n] + r + w + new Vector3(e * 35 + rk * 9 + Mathf.Sin(br + .8f) * .5f * still + Mathf.Sin(bob * 2) * .8f * sp, -rk * 12 + Mathf.Sin(bob) * 1.4f * sp, Mathf.Sin(bob) * 1.6f * sp - rk * 5));
         }
         float oldYaw, oldPitch, runK;
     }

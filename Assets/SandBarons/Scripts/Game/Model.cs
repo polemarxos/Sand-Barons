@@ -16,6 +16,7 @@ namespace SandBarons
         static float Mean(string t) => t == "metal" ? 0.049f : t == "rust" ? 0.280f : t == "concrete" ? 0.227f : t == "sand" ? 0.096f : t == "stone" ? 0.072f : t == "rock" ? 0.155f : .3f;
         static void Glow(string n, int col, float power) { var m = M(n, "metal", col, 0, .6f, .1f, 0, .1f); var c = H(col).linear; m.SetColor("_Emit", new Color(c.r, c.g, c.b, power)); }
         static void Glass(string n, Color c, Color emit) { var m = new Material(Resources.Load<Shader>("Shaders/Glass")) { name = n }; m.SetColor("_Color", c); m.SetColor("_Emit", emit); all[n] = m; }
+        static void Stone(string n, int col, int deep, float glow, float size, float smooth = .93f) { var m = new Material(Resources.Load<Shader>("Shaders/Crystal")) { name = n }; m.SetColor("_Color", H(col)); m.SetColor("_Deep", H(deep)); m.SetFloat("_Glow", glow); m.SetFloat("_Size", size); m.SetFloat("_Smooth", smooth); all[n] = m; }
         static void Init()
         {
             M("paint", "metal", 0xE08A1E, .1f, .55f); M("steel", "metal", 0x9A9C9E, .9f, .6f, .5f, .4f, .5f); M("dark", "metal", 0x35383C, .5f, .45f); M("grey", "metal", 0x7B8186, .3f, .5f); M("white", "metal", 0xD9D3C6, .05f, .5f, .5f, .8f);
@@ -26,6 +27,7 @@ namespace SandBarons
             Glow("crystal", 0x4FB4DD, .22f); all["crystal"].SetFloat("_Smooth", .95f); Glow("glassitem", 0xA8E0D8, .12f); all["glassitem"].SetFloat("_Smooth", .95f);
             Glow("gem", 0x9A4CE8, .55f); all["gem"].SetFloat("_Smooth", .96f); M("egg", "stone", 0x8A7048, .1f, .75f, .8f, 0, .1f, 1.6f, .5f); Glow("eggspot", 0xE09A30, .9f); M("bone", "concrete", 0x9C8E74, 0, .4f, .5f, 0, .15f, .9f); Glow("shroom", 0x30C8AE, .7f); M("hole", "metal", 0x050403, 0, 0, 0, 0, 0); M("blue", "metal", 0x1B4FB0, .3f, .65f, .3f, .2f, .1f); M("cave", "rock", 0xB4ACA4, 0, .30f, 0, 0, .55f, .22f, 1).SetFloat("_Bump", 1.3f); M("rock", "rock", 0xC6BCAE, 0, .25f, 0, 0, .8f, .5f, 1).SetFloat("_Bump", 1.2f);
             M("water", "metal", 0x1E6E78, 0, .97f, .1f, 0, 0); all["water"].SetColor("_Emit", new Color(.03f, .20f, .22f, .5f)); M("leaf", "sand", 0x66833A, 0, .25f, .5f, 0, .06f, 3f); all["leaf"].SetColor("_Emit", new Color(.022f, .036f, .009f, .45f)); M("leafstem", "sand", 0x86903E, 0, .3f, .4f, 0, .1f, 3f); M("trunk", "rust", 0x8A6A46, 0, .15f, .9f, 0, .3f, 1.6f); M("date", "metal", 0x6A3316, 0, .55f, .4f, 0, .1f); M("soil", "sand", 0x3E2C1C, 0, .1f, .8f, 0, .15f, 1.5f); Glow("flower", 0xE0508A, .12f); Glow("eye", 0x60DCFF, 2.4f); M("skin", "sand", 0xCDB08A, 0, .4f, .4f, 0, .1f, 1.2f);
+            Stone("crystal", 0x58BCE4, 0x0C2C4C, .05f, .8f); Stone("gem", 0xA455F0, 0x2A0A50, .22f, 3f, .95f); Stone("fulgur", 0x5C9A84, 0x101C1A, 0, 2f, .88f);
             all["sand"].SetFloat("_Grain", 1); all["redsand"].SetFloat("_Grain", 1); all["blacksand"].SetFloat("_Grain", 1);
             Glass("tubeglass", new Color(.6f, .9f, .95f, .12f), new Color(.1f, .5f, .6f, .25f));
         }

@@ -38,6 +38,15 @@ Shader "SB/Sky"
                     c += (st * 1.6 * lerp(float3(0.75, 0.85, 1.15), float3(1.15, 0.9, 0.7), h2) + band * (0.010 + 0.022 * sb_noise(uv * 6) * sb_noise(uv * 17)) * float3(0.75, 0.8, 1.05)) * night * saturate(d.y * 6);
                 }
                 float mb = lerp(1.15, 0.8, _DayK); c = moon(d, normalize(float3(-0.72, 0.42, 0.62)), 0.085, float3(0.55, 0.42, 0.33), c, mb); c = moon(d, normalize(float3(-0.42, 0.55, 0.72)), 0.028, float3(0.6, 0.6, 0.62), c, mb);
+                if (d.y > 0.015 && _Cloud > 0.02)
+                {
+                    float2 at = _WorldSpaceCameraPos.xz + d.xz / max(d.y, 0.03) * 600, to = normalize(_SunDir.xz + 1e-4) * 95; float cl = sb_cloud(at, 6) * smoothstep(0.02, 0.20, d.y);
+                    if (cl > 0.004)
+                    {
+                        float thick = sb_cloud(at + to, 4), li = saturate(1.08 - thick * 0.62), sun = pow(saturate(s), 6); float3 day = lerp(float3(0.42, 0.47, 0.56), float3(1.02, 0.98, 0.93), li), warm = lerp(float3(0.30, 0.19, 0.22), float3(1.25, 0.56, 0.26), li * (0.35 + 0.65 * side)), nig = float3(0.016, 0.021, 0.036) * (0.5 + li);
+                        float3 cc = lerp(nig, lerp(day, warm, _LowK * 0.85), _DayK) + float3(1, 0.8, 0.55) * sun * (1 - cl) * 0.6 * _DayK; c = lerp(c, cc, cl * 0.93);
+                    }
+                }
                 c = lerp(c, _FogCol.rgb, exp(-max(d.y, 0) * 11) * 0.92); float bill = 0.8 + 0.4 * sb_noise(float2(atan2(d.x, d.z) * 3, d.y * 5) + _Time.y * 0.4); c = lerp(c, _FogCol.rgb * bill, _Storm * saturate(1.08 - up * 0.35));
                 return half4(c, 1);
             }

@@ -69,13 +69,13 @@ jobs:
           body: |
             **This is a beta.** Expect bugs, and numbers may still change. Everyone in a co-op game needs the same version. Saves of the very first version open too, but keep the old small desert.
 
-            New: belts join each other every way you drag them. Pull a line out of the middle of another one and a splitter sets itself, run a line into or across another one and it joins, start at the wrong end and the line turns itself round. No sand stays in the tent or at its door any more, so nobody gets shut in, and the tent sinks with the desert as you dig it away. Saves from 0.10 open.
+            New: every machine can be made better where it stands (look at it, U) up to level 3, and picked up and moved with all that is in it (C). Faster belts among the upgrades. Better sand with long wind ripples, clouds with shadows, sand blowing off the crests, trembling heat. New houses, trees, crystals and lightning glass. Diggers with sand in their buckets, loads that pour, exhaust. Your own hands climb, repair and hold the wheel; people climb into cars, rest and cover their faces in a storm. A smaller vacuum and a cleaner screen. Cranes now also feed thumpers, worm docks and the great drum. Saves from 0.11 open.
 
             Unzip and run SandBarons.exe. Steam has to be running for invites. Later versions install themselves from the main menu.
 
             **Αυτή είναι beta.** Περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Στο co-op χρειάζεστε όλοι την ίδια έκδοση. Ανοίγουν και τα παιχνίδια της πρώτης έκδοσης, αλλά κρατούν την παλιά έρημο.
 
-            Νέα: οι ιμάντες ενώνονται μεταξύ τους όπως κι αν τους τραβήξεις. Τράβα γραμμή από τη μέση μιας άλλης και μπαίνει μόνος του διαχωριστής, φέρε γραμμή πάνω σε άλλη και ενώνεται, ξεκίνα από τη λάθος άκρη και γυρίζει μόνη της. Στη σκηνή και μπροστά στην πόρτα της δεν μένει πια άμμος, άρα κανείς δεν κλείνεται μέσα, και η σκηνή κατεβαίνει μαζί με την έρημο όσο σκάβεις. Τα παιχνίδια της 0.10 ανοίγουν κανονικά.
+            Νέα: κάθε μηχάνημα αναβαθμίζεται εκεί που στέκεται (κοίτα το, U) ως το επίπεδο 3, και μετακινείται με ό,τι έχει μέσα (C). Πιο γρήγοροι ιμάντες στις αναβαθμίσεις. Καλύτερη άμμος με ρυτίδες του ανέμου, σύννεφα με σκιές, άμμος που σηκώνεται από τις κορυφές, ζέστη που τρεμοπαίζει. Νέα σπίτια, δέντρα, κρύσταλλα και γυαλί του κεραυνού. Εκσκαφείς με άμμο στους κουβάδες, φορτία που χύνονται, καυσαέρια. Τα χέρια σου σκαρφαλώνουν, επισκευάζουν και κρατάνε το τιμόνι· οι παίκτες ανεβαίνουν στα οχήματα, ξεκουράζονται και σκεπάζουν το πρόσωπο στη θύελλα. Μικρότερος ρουφηχτήρας και πιο καθαρή οθόνη. Οι γερανοί γεμίζουν πια και σφυροκόπους, αποβάθρες και το μεγάλο τύμπανο. Τα παιχνίδια της 0.11 ανοίγουν κανονικά.
 
             Αποσυμπίεσε και τρέξε το SandBarons.exe. Για προσκλήσεις πρέπει να είναι ανοιχτό το Steam. Οι επόμενες εκδόσεις εγκαθίστανται μόνες τους από το αρχικό μενού.
           files: SandBarons-Windows.zip

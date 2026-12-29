@@ -15,7 +15,7 @@ namespace SandBarons
         static void Spin(Matrix4x4 m, float a, Vector2 p) { GUI.matrix = m * Matrix4x4.TRS(p, Quaternion.Euler(0, 0, a), Vector3.one) * Matrix4x4.Translate(-p); }
         void Extras(Player me)
         {
-            if (World.Below(me.y) || G.tutor != null) return; float right = (w.powerMade > 0 || w.powerUsed > 0 ? 94 : 26) + (w.Store > 0 ? 92 : 44) + 10;
+            if (World.Below(me.y) || G.tutor != null) return; float right = w.powerMade > 0 || w.powerUsed > 0 ? w.Store > 0 ? 122 : 98 : 64;
             if (w.GiantNext && w.stormIn < 120 && w.storm <= 0 && w.ending == 0) { int t = Mathf.CeilToInt(w.stormIn); string g = L.T("Giant storm in ", "Γιγαντοθύελλα σε ") + t / 60 + ":" + (t % 60).ToString("00"); bool blink = t < 20 && Time.time % .6f < .3f; float ww = Measure(g, 30) + 50; Box(new Rect(W / 2 - ww / 2, 76, ww, 52), blink ? new Color(.5f, .10f, .04f, .9f) : new Color(.30f, .08f, .03f, .88f)); Txt(new Rect(W / 2 - ww / 2, 76, ww, 52), g, 30, new Color(1, .78f, .5f), true, TextAnchor.MiddleCenter); }
             if (w.pieces % World.PerMap > 0 && w.pieces < World.Tombs * World.PerMap) { Box(new Rect(W - 268, right, 240, 40), Ink); Txt(new Rect(W - 250, right + 7, 204, 26), L.T("Treasure map", "Χάρτης θησαυρού"), 18, Dim); Txt(new Rect(W - 250, right + 5, 204, 28), w.pieces % World.PerMap + " / " + World.PerMap, 21, Cream, true, TextAnchor.UpperRight); right += 48; }
             if (w.chest > 0) { Box(new Rect(W - 268, right, 240, 40), Ink); Txt(new Rect(W - 250, right + 7, 204, 26), L.T("Chest", "Σεντούκι"), 18, Dim); Txt(new Rect(W - 250, right + 5, 204, 28), N(w.chest), 21, Cream, true, TextAnchor.UpperRight); right += 48; }

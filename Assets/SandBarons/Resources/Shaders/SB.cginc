@@ -3,6 +3,11 @@
 float sb_hash (float2 p) { p = frac(p * float2(123.34, 456.21)); p += dot(p, p + 45.32); return frac(p.x * p.y); }
 float sb_noise (float2 p) { float2 i = floor(p), f = frac(p); f = f * f * (3 - 2 * f); return lerp(lerp(sb_hash(i), sb_hash(i + float2(1, 0)), f.x), lerp(sb_hash(i + float2(0, 1)), sb_hash(i + float2(1, 1)), f.x), f.y); }
 
+// Clouds: one flat layer 600 m up, the same for the sky and for the shadows on the ground. at = metres on that layer
+float _Cloud; float4 _CloudAt;
+float sb_fbm (float2 p, int o) { float a = 0.5, s = 0; for (int k = 0; k < o; k++) { s += a * sb_noise(p); p = float2(p.x * 1.6 - p.y * 1.2, p.x * 1.2 + p.y * 1.6) + float2(3.1, 7.7); a *= 0.5; } return s; }
+float sb_cloud (float2 at, int o) { float2 p = at / 520 + _CloudAt.xy; float q = sb_fbm(p * 0.35, 3), n = sb_fbm(p + q * 0.6, o); return smoothstep(1 - _Cloud, 1.30 - _Cloud, n * 0.75 + q * 0.35); }
+
 // Single grains of sand: three sizes, each fades out when it gets smaller than a pixel. rgb = colour (1 on average), n = tilt, gl = sparkle
 float _Grains; float4 sb_h4 (float2 c) { float4 p = frac(float4(c.xyxy) * float4(0.1031, 0.1030, 0.0973, 0.1099)); p += dot(p, p.wzxy + 33.33); return frac((p.xxyz + p.yzzw) * p.zywx); }
 void sb_layer (float2 p, float wq, float per4, float2 off, float amount, inout float3 col, inout float2 n, inout float gl)

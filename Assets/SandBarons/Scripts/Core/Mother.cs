@@ -41,7 +41,7 @@ namespace SandBarons
         }
         void RunGun(Building b, float dt, float pr)
         {
-            bool can = b.kind == BKind.Cannon; b.on = false; b.work = Math.Max(0, b.work - dt * Math.Max(.3f, pr)); if (pr <= 0 || can && b.Total < 1) return; float reach = can ? Rules.CannonReach : Rules.HarpoonReach, bd = reach; Worm t = null; foreach (var w in worms) { if (!w.wild || w.st != WormState.Raid) continue; float d = Dist(w.x, w.z, b.CX, b.CZ); if (d < bd && w.y > f.Height(w.x, w.z) - (w.boss ? 2f : 1.2f)) { bd = d; t = w; } } if (t == null) { if (!can) GunBeast(b, dt); return; }
+            bool can = b.kind == BKind.Cannon; b.on = false; b.work = Math.Max(0, b.work - dt * Math.Max(.3f, pr) * Pace(b)); if (pr <= 0 || can && b.Total < 1) return; float reach = can ? Rules.CannonReach : Rules.HarpoonReach, bd = reach; Worm t = null; foreach (var w in worms) { if (!w.wild || w.st != WormState.Raid) continue; float d = Dist(w.x, w.z, b.CX, b.CZ); if (d < bd && w.y > f.Height(w.x, w.z) - (w.boss ? 2f : 1.2f)) { bd = d; t = w; } } if (t == null) { if (!can) GunBeast(b, dt); return; }
             b.on = true; b.turn = (int)((Math.Atan2(t.x - b.CX, t.z - b.CZ) * 180 / Math.PI + 360) % 360); if (b.work > 0) return; b.work = can ? Rules.CannonTime : Rules.HarpoonTime; if (can) for (int k = 1; k < Rules.Items; k++) if (b.stock[k] > 0) { b.stock[k]--; break; } E(EvKind.Shot, t.x, t.y + 1, t.z, b.id, t.id); Damage(t, can ? Rules.CannonHit : Rules.HarpoonHit);
         }
     }
