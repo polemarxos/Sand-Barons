@@ -7,7 +7,8 @@ namespace SandBarons
         public struct Note { public string topic; public byte[] data; public bool kept; }
         readonly string host; readonly int port; readonly string id, will; readonly List<string> subs = new List<string>(); readonly BlockingCollection<byte[]> outQ = new BlockingCollection<byte[]>(); public readonly ConcurrentQueue<Note> In = new ConcurrentQueue<Note>(); volatile bool stop; volatile bool up; int waiting; TcpClient tcp;
         public bool Up => up; public bool Ever { get; private set; } public string Why { get; private set; } = ""; /// <summary>Bytes that have not left yet.</summary>
-        public int Waiting => waiting;
+        public int Waiting => waiting; /// <summary>Goes up with every new line, so that the list can be read afresh.</summary>
+        public volatile int Turn;
         /// <param name="will">A kept note that the server wipes if this line breaks.</param>
         public MqttLink(string host, int port, string id, string will, params string[] topics) { this.host = host; this.port = port; this.id = id; this.will = will; subs.AddRange(topics); new Thread(Run) { IsBackground = true, Name = "list server" }.Start(); }
         static void Len(Stream o, int n) { do { int b = n & 127; n >>= 7; if (n > 0) b |= 128; o.WriteByte((byte)b); } while (n > 0); }
@@ -22,7 +23,7 @@ namespace SandBarons
                 {
                     var c = new TcpClient { NoDelay = true, SendTimeout = 8000 }; tcp = c; if (!c.ConnectAsync(host, port).Wait(7000)) throw new IOException("no answer"); var s = c.GetStream();
                     var hello = Packet(0x10, o => { Str(o, "MQTT"); o.WriteByte(4); o.WriteByte((byte)(2 | (will != null ? 4 | 32 : 0))); o.WriteByte(0); o.WriteByte(20); Str(o, id); if (will != null) { Str(o, will); o.WriteByte(0); o.WriteByte(0); } }); s.Write(hello, 0, hello.Length); s.ReadTimeout = 9000; int k = s.ReadByte(), n = ReadLen(s); var ack = Read(s, n); if ((k >> 4) != 2 || n < 2 || ack[1] != 0) throw new IOException("refused");
-                    if (subs.Count > 0) { var sub = Packet(0x82, o => { o.WriteByte(0); o.WriteByte(1); foreach (var t in subs) { Str(o, t); o.WriteByte(0); } }); s.Write(sub, 0, sub.Length); } up = true; Ever = true; Why = ""; tries = 0; s.ReadTimeout = 32000;
+                    Turn++; if (subs.Count > 0) { var sub = Packet(0x82, o => { o.WriteByte(0); o.WriteByte(1); foreach (var t in subs) { Str(o, t); o.WriteByte(0); } }); s.Write(sub, 0, sub.Length); } up = true; Ever = true; Why = ""; tries = 0; s.ReadTimeout = 32000;
                     wr = new Thread(() => { try { while (!stop && up) { if (outQ.TryTake(out var p, 300)) { Interlocked.Add(ref waiting, -p.Length); s.Write(p, 0, p.Length); } if (Environment.TickCount - lastPing > 8000) { lastPing = Environment.TickCount; s.WriteByte(0xC0); s.WriteByte(0); } } } catch { try { c.Close(); } catch { } } }) { IsBackground = true, Name = "list server out" }; wr.Start();
                     while (!stop)
                     {

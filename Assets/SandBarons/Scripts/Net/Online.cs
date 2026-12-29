@@ -77,11 +77,11 @@ namespace SandBarons
     /// <summary>Reads the list of open games from the server.</summary>
     public class OnlineList
     {
-        public class Entry { public string code; public byte[] info; public double seen; } readonly MqttLink link; readonly int version; readonly Stopwatch clock = Stopwatch.StartNew(); public readonly Dictionary<string, Entry> All = new Dictionary<string, Entry>(); public bool Up => link.Up; public bool Failed => !link.Up && link.Why != "";
+        public class Entry { public string code; public byte[] info; public double seen; } readonly MqttLink link; readonly int version; readonly Stopwatch clock = Stopwatch.StartNew(); public readonly Dictionary<string, Entry> All = new Dictionary<string, Entry>(); int turn; public bool Up => link.Up; public bool Failed => !link.Up && link.Why != "";
         public OnlineList(int v) { version = v; link = new MqttLink(OnlineTransport.Server, OnlineTransport.Port, "sbl-" + Guid.NewGuid().ToString("N").Substring(0, 12), null, OnlineTransport.Root + "open/+"); }
         public void Tick()
         {
-            double t = clock.Elapsed.TotalSeconds; while (link.In.TryDequeue(out var m)) { string c = m.topic.Substring(m.topic.LastIndexOf('/') + 1); if (c.Length != 5 || OnlineTransport.Clean(c) != c) continue; if (m.data.Length < 12) { All.Remove(c); continue; } int v = m.data[0] | m.data[1] << 8; if (v != version) continue; if (m.kept && Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - BitConverter.ToInt64(m.data, 2)) > 60) continue; if (All.Count > 300 && !All.ContainsKey(c)) continue; var i = new byte[m.data.Length - 10]; Buffer.BlockCopy(m.data, 10, i, 0, i.Length); All[c] = new Entry { code = c, info = i, seen = t }; }
+            double t = clock.Elapsed.TotalSeconds; if (link.Turn != turn) { turn = link.Turn; All.Clear(); } while (link.In.TryDequeue(out var m)) { string c = m.topic.Substring(m.topic.LastIndexOf('/') + 1); if (c.Length != 5 || OnlineTransport.Clean(c) != c) continue; if (m.data.Length < 12) { All.Remove(c); continue; } int v = m.data[0] | m.data[1] << 8; if (v != version) continue; if (m.kept && Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - BitConverter.ToInt64(m.data, 2)) > 60) continue; if (All.Count > 300 && !All.ContainsKey(c)) continue; var i = new byte[m.data.Length - 10]; Buffer.BlockCopy(m.data, 10, i, 0, i.Length); All[c] = new Entry { code = c, info = i, seen = t }; }
             List<string> old = null; foreach (var e in All) if (t - e.Value.seen > 26) (old ??= new List<string>()).Add(e.Key); if (old != null) foreach (var k in old) All.Remove(k);
         }
         public void Close() => link.Close();
