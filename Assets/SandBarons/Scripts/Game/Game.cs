@@ -21,7 +21,14 @@ namespace SandBarons
             env = gameObject.AddComponent<Env>(); ground = new GameObject("Ground").AddComponent<Ground>(); views = new GameObject("Views").AddComponent<Views>(); ctl = gameObject.AddComponent<PlayerCtl>(); ctl.cam = cam; sfx = gameObject.AddComponent<Sfx>(); voice = gameObject.AddComponent<Voice>(); hud = gameObject.AddComponent<Hud>();
             myName = PlayerPrefs.GetString("name", Environment.UserName); if (myName.Trim() == "") myName = "Baron"; OpenGames.Door = PlayerPrefs.GetInt("door", 0); Updater.Begin(this); Backdrop();
         }
-        void Backdrop() { var w = new World(); w.New(7); w.earned = 1 << 20; w.money = 1 << 20; w.time = Rules.DayLength * .40f; w.stormIn = 1e9f; w.wildIn = 1e9f; Demo(w); Show(w); hud?.Portrait(false); cam.transform.SetPositionAndRotation(new Vector3(-17, w.f.Height(-17, -9) + 3.0f, -9), Quaternion.Euler(3, 15, 0)); }
+        void Backdrop() { var w = new World(); w.New(7); w.earned = 1 << 20; w.money = 1 << 20; w.time = Rules.DayLength * .40f; w.stormIn = 1e9f; w.wildIn = 1e9f; Demo(w); w.Build(BKind.Lamp, -11, 5, 1); w.Build(BKind.Lamp, 3, 11, 2); w.Build(BKind.Lamp, -17, -1, 0); w.BuyCar(VKind.Truck, 2, 1, 200); w.BuyCar(VKind.Buggy, -5, -3, 40); w.ev.Clear(); Show(w); menuT = 0; hud?.Portrait(false); MenuCam(0); }
+        float menuT; static readonly float[,] road = { { -19, 2.6f, -8, -10, 1.6f, 8 }, { -8, 3.4f, -3, -13, 1.5f, 9 }, { 2, 2.4f, 2, -9, 1.8f, 11 }, { 12, 4.2f, -2, 2, 1.8f, 8 }, { 19, 7.5f, 8, 4, 1.5f, 8 }, { 10, 9.5f, 20, -4, 1, 8 }, { -6, 5.0f, 23, -9, 1.5f, 10 }, { -20, 3.2f, 20, -16, 2, 9 }, { -27, 4.5f, 8, -14, 1.5f, 5 }, { -26, 3.0f, -3, -15, 1.6f, 5 } };
+        /// <summary>The camera of the menu travels round and through the working base, never through a dune.</summary>
+        public void MenuCam(float t)
+        {
+            int n = road.GetLength(0); float u = Mathf.Repeat(t / 11, n); int a = (int)u; float k = u - a; float P(int c) { float A = road[(a + n - 1) % n, c], B = road[a, c], C = road[(a + 1) % n, c], D = road[(a + 2) % n, c]; return .5f * (2 * B + (C - A) * k + (2 * A - 5 * B + 4 * C - D) * k * k + (3 * B - A - 3 * C + D) * k * k * k); }
+            float x = P(0), z = P(2), g = -99; for (int i = 0; i < 9; i++) g = Mathf.Max(g, world.f.Height(x + (i % 3 - 1) * 1.3f, z + (i / 3 - 1) * 1.3f)); float tx = P(3), tz = P(5); var at = new Vector3(x, g + P(1), z); cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(new Vector3(tx, world.f.Height(tx, tz) + P(4), tz) - at));
+        }
         /// <summary>A small working factory for the menu picture and the tests.</summary>
         public static void Demo(World w)
         {
@@ -68,7 +75,7 @@ namespace SandBarons
             float dt = Mathf.Min(Time.deltaTime, .1f); Pad.Menu = !playing || hud.MenuOpen; Pad.Car = playing && Me != null && (Me.veh != 0 || Me.ride != 0); Pad.Calling = playing && world != null && world.misOn == 1; Speed.Tick(); sw.Restart(); NetPoll(); if (world == null) return; Cost(0);
             if (IsHost) { bool stop = paused && net == null || AutoTest.Still; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / world.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
             else views.beltFrac = Mathf.Clamp01((Time.time - beltAt) / world.BeltStep);
-            Cost(1); if (!(paused && net == null)) garage.Tick(dt); Cost(2); if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) { world.time += dt; world.film.Run(world); world.ShowSlides(dt); } Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
+            Cost(1); if (!(paused && net == null)) garage.Tick(dt); Cost(2); if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) { world.time += dt; world.film.Run(world); world.ShowSlides(dt); } Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { menuT += dt; MenuCam(menuT); }
             Cost(3); env.Tick(world, dt); ground.Tick(cam.transform.position); Cost(4); tutor?.Tick(dt); views.Tick(dt, cam.transform.position, playing ? myId : 0); Cost(5); sfx.Tick(world, cam.transform.position); if (playing) { Income.Tick(world, dt); Goals.Tick(world, dt); } views.FilmTick(dt); if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); } Cost(6);
         }
 

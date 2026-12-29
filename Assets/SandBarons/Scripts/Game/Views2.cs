@@ -61,13 +61,13 @@ namespace SandBarons
         }
         public static string CarModel(VKind k) => k == VKind.Buggy ? "buggy" : k == VKind.Dozer ? "dozer" : k == VKind.Truck ? "truck" : k == VKind.Airship ? "airship" : "titan";
         public Transform CarAt(int id) => cars.TryGetValue(id, out var v) ? v.m.transform : null;
-        public static Light Spot(Transform p, Vector3 at, float down, float range, float angle, float power) { var l = new GameObject("lamp").AddComponent<Light>(); l.transform.SetParent(p, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(down, 0, 0); l.type = LightType.Spot; l.range = range; l.spotAngle = angle; l.innerSpotAngle = angle * .4f; l.intensity = power; l.color = new Color(1, .93f, .80f); l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; return l; }
+        public static Light Spot(Transform p, Vector3 at, float down, float range, float angle, float power) { var l = new GameObject("lamp").AddComponent<Light>(); l.transform.SetParent(p, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(down, 0, 0); l.type = LightType.Spot; l.range = range; l.spotAngle = angle; l.innerSpotAngle = angle * .4f; l.intensity = power; l.color = new Color(1, .93f, .80f); l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; Haze.On(l, 1); return l; }
 
         /// <summary>Only the nearest few flood lights are real lights.</summary>
         void Lamps(Vector3 cam, float dt)
         {
             lampT -= dt; if (lampT > 0) return; lampT = .5f; lampAt.Clear(); foreach (var v in b.Values) if (v.b.on && v.b.kind == BKind.Lamp) lampAt.Add(v); lampAt.Sort((x, y) => (x.m.transform.position - cam).sqrMagnitude.CompareTo((y.m.transform.position - cam).sqrMagnitude));
-            int max = PostFx.quality == 0 ? 3 : 7; while (lights.Count < max) { var l = new GameObject("flood").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; lights.Add(l); }
+            int max = PostFx.quality == 0 ? 3 : 7; while (lights.Count < max) { var l = new GameObject("flood").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; Haze.On(l, 1); lights.Add(l); }
             for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count && w.PowerRatio > .2f; lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, 1, 1.7f)); lights[i].range = la ? 19 : 8; lights[i].intensity = la ? 2.3f : 1.7f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .42f, .14f); }
         }
 

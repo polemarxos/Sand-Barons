@@ -30,6 +30,13 @@ namespace SandBarons
 
         // ---------------- sand that runs
         float[] hWas; byte[] runB; Texture2D runT; int[] hAt; int scan; float scanT; public float Running; public Vector3 RunAt; readonly List<(int i, float d)> run = new List<(int, float)>();
+        byte[] runS; readonly int[] runH = new int[97 * 97];
+        /// <summary>The marks stand cell by cell; spread out, or they show as squares on the slope.</summary>
+        void Soften(int cx, int cz, int R)
+        {
+            const int S = 97, N = Field.N; if (runS == null) runS = new byte[N * N]; else System.Array.Clear(runS, 0, runS.Length); int x0 = cx - 48, z0 = cz - 48; for (int j = 0; j < S; j++) for (int i = 0; i < S; i++) { int z = z0 + j, s = 0; if (z >= 0 && z < N && Mathf.Abs(z - cz) <= R) for (int a = -2; a <= 2; a++) { int x = x0 + i + a; if (x >= 0 && x < N && Mathf.Abs(x - cx) <= R) s += runB[z * N + x] * (a == 0 ? 6 : a == 1 || a == -1 ? 4 : 1); } runH[j * S + i] = s; }
+            for (int j = 0; j < S; j++) for (int i = 0; i < S; i++) { int x = x0 + i, z = z0 + j; if (x < 0 || z < 0 || x >= N || z >= N) continue; int s = 0; for (int a = -2; a <= 2; a++) { int q = j + a; if (q >= 0 && q < S) s += runH[q * S + i] * (a == 0 ? 6 : a == 1 || a == -1 ? 4 : 1); } runS[z * N + x] = (byte)Mathf.Min(255, s >> 8); }
+        }
         /// <summary>Looks where the slopes near the camera are sinking by themselves and lets grains and dust run down there, whoever or whatever took the sand away.</summary>
         void Slides(Vector3 cam, float dt)
         {
@@ -40,7 +47,7 @@ namespace SandBarons
                 {
                     int i = z * Field.N + x; float v = h[i], d = hWas[i] - v; bool old = hAt[i] == scan - 1; hWas[i] = v; hAt[i] = scan; runB[i] = !old ? (byte)0 : (byte)(runB[i] * 200 >> 8); if (!old || d < .0012f || d > .6f) continue; float gx = h[i - 1] - h[i + 1], gz = h[i - Field.N] - h[i + Field.N]; if (gx * gx + gz * gz < .21f) continue; run.Add((i, d)); int much = 90 + (int)(d * 9000); for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { int j = i + a + b * Field.N, m = Mathf.Min(255, a == 0 && b == 0 ? much : much * 2 / 3); if (runB[j] < m) runB[j] = (byte)m; } sum += d; at += new Vector3(x, 0, z) * d;
                 }
-                runT.SetPixelData(runB, 0); runT.Apply(false); if (sum > 0) { at /= sum; var p = new Vector3(at.x * Field.Size - Field.Half, 0, at.z * Field.Size - Field.Half); p.y = w.f.Height(p.x, p.z); RunAt = p; Running = Mathf.Max(Running, Mathf.Clamp01(.12f + sum * 1.6f)); }
+                Soften(cx, cz, R); runT.SetPixelData(runS, 0); runT.Apply(false); if (sum > 0) { at /= sum; var p = new Vector3(at.x * Field.Size - Field.Half, 0, at.z * Field.Size - Field.Half); p.y = w.f.Height(p.x, p.z); RunAt = p; Running = Mathf.Max(Running, Mathf.Clamp01(.12f + sum * 1.6f)); }
             }
             if (run.Count == 0) return; float want = Mathf.Min(26, 3 + run.Count * .35f) * dt * 60 * (PostFx.quality == 0 ? .3f : 1); int n = (int)want + (Random.value < want % 1 ? 1 : 0);
             for (int k = 0; k < n; k++) { var (i, d) = run[Random.Range(0, run.Count)]; if (Random.value > .45f + d * 40) continue; float x = i % Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f), z = i / Field.N * Field.Size - Field.Half + Random.Range(-.3f, .3f); var p = new Vector3(x, w.f.Height(x, z), z); if ((p - cam).sqrMagnitude > 700) continue; var q = new Vector3(w.f.Height(x - .4f, z) - w.f.Height(x + .4f, z), 0, w.f.Height(x, z - .4f) - w.f.Height(x, z + .4f)) / .8f; dust.Run(p, new Vector3(q.x, -q.sqrMagnitude, q.z), Mathf.Clamp01(d * 25)); }

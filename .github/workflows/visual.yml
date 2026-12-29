@@ -2,7 +2,7 @@ name: Visual test
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, look]
     paths-ignore: ['**.md', 'Tools/Art/**']
   workflow_dispatch:
 

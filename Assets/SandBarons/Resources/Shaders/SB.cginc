@@ -9,7 +9,7 @@ float sb_fbm (float2 p, int o) { float a = 0.5, s = 0; for (int k = 0; k < o; k+
 float sb_cloud (float2 at, int o) { float2 p = at / 520 + _CloudAt.xy; float q = sb_fbm(p * 0.35, 3), n = sb_fbm(p + q * 0.6, o); return smoothstep(1 - _Cloud, 1.30 - _Cloud, n * 0.75 + q * 0.35); }
 
 // Single grains of sand: three sizes, each fades out when it gets smaller than a pixel. rgb = colour (1 on average), n = tilt, gl = sparkle
-float _Grains; float4 sb_h4 (float2 c) { float4 p = frac(float4(c.xyxy) * float4(0.1031, 0.1030, 0.0973, 0.1099)); p += dot(p, p.wzxy + 33.33); return frac((p.xxyz + p.yzzw) * p.zywx); }
+float _Grains, _Fine; float4 sb_h4 (float2 c) { float4 p = frac(float4(c.xyxy) * float4(0.1031, 0.1030, 0.0973, 0.1099)); p += dot(p, p.wzxy + 33.33); return frac((p.xxyz + p.yzzw) * p.zywx); }
 void sb_layer (float2 p, float wq, float per4, float2 off, float amount, inout float3 col, inout float2 n, inout float gl)
 {
     float a = saturate(1.7 - wq * per4 * 0.55) * amount; if (a <= 0) return;
@@ -22,7 +22,7 @@ void sb_layer (float2 p, float wq, float per4, float2 off, float amount, inout f
 }
 void sb_grains (float2 p, float k, inout float3 col, inout float2 n, inout float gl)
 {
-    float2 fw = fwidth(p); float wq = max(fw.x, fw.y); if (_Grains * k <= 0.01) return; k *= _Grains; sb_layer(p, wq, 500, float2(0.91, 0.4146), k, col, n, gl); sb_layer(p.yx, wq, 900, float2(0.6, 0.8), k * 0.7, col, n, gl); sb_layer(p, wq, 1700, float2(0.28, 0.96), k * 0.6, col, n, gl);
+    float2 fw = fwidth(p); float wq = max(fw.x, fw.y) * (1 - 0.45 * _Fine); if (_Grains * k <= 0.01) return; k *= _Grains; sb_layer(p, wq, 500, float2(0.91, 0.4146), k, col, n, gl); sb_layer(p.yx, wq, 900, float2(0.6, 0.8), k * 0.7, col, n, gl); sb_layer(p, wq, 1700, float2(0.28, 0.96), k * 0.6, col, n, gl);
     // here and there a small stone
     float a = saturate(1.5 - wq * 57) * k; if (a > 0) { float2 q = frac(p * 0.25 + 0.57) * 104, c = floor(q); float4 h = sb_h4(c + 311); if (h.z > 0.93) { float2 f = q - c - 0.5 - (h.xy - 0.5) * 0.5; float r = 0.10 + 0.16 * h.w * h.w; f.x *= 0.7 + h.y * 0.5; float d = length(f) / r, m = saturate((1 - d) * 6) * a, sh = saturate((1 - length(f + float2(0.03, 0.02)) / (r * 1.35)) * 3) * a; col *= 1 - sh * 0.35 * (1 - m); col = lerp(col, col * lerp(float3(0.62, 0.60, 0.60), float3(1.25, 1.15, 1.0), h.x), m); n = lerp(n, f / r * 1.2, m); } }
 }

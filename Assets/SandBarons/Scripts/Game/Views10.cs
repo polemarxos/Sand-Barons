@@ -105,7 +105,7 @@ namespace SandBarons
             for (int j = 0; j < FN; j++) for (int i = 0; i < FN; i++) { int q = Mathf.Min(Field.Cells, j * 4) * Field.N + Mathf.Min(Field.Cells, i * 4), k = j * FN + i; fRock[k] = f.rock[q]; fDeep[k] = Mathf.Max(0, f.first[q] - f.rock[q]); fv[k] = new Vector3(i * 2 - 160, f.first[q], j * 2 - 160); }
             filmG = new GameObject("film"); filmG.layer = 9; filmM = new Mesh(); filmM.MarkDynamic(); var t = new int[(FN - 1) * (FN - 1) * 6]; int o = 0; for (int j = 0; j < FN - 1; j++) for (int i = 0; i < FN - 1; i++) { int a = j * FN + i; t[o++] = a; t[o++] = a + FN; t[o++] = a + FN + 1; t[o++] = a; t[o++] = a + FN + 1; t[o++] = a + 1; }
             filmM.vertices = fv; filmM.triangles = t; filmG.AddComponent<MeshFilter>().sharedMesh = filmM; filmG.AddComponent<MeshRenderer>().sharedMaterial = Ground.Mat; if (!hutM) { hutM = Turn(1.25f, -.5f, 1.25f, 1.5f, 1.25f, 1.5f, 0, 2.3f); } if (!hutMat) { hutMat = new Material(Mats.Get("paint")) { enableInstancing = true }; }
-            var cam = Game.I.cam; filmMask = cam.cullingMask; cam.cullingMask = 1 << 9; filmShadow = QualitySettings.shadowDistance; QualitySettings.shadowDistance = 520; Game.I.ground.gameObject.SetActive(false);
+            var cam = Game.I.cam; filmMask = cam.cullingMask; cam.cullingMask = 1 << 9 | 1 << 8; filmShadow = QualitySettings.shadowDistance; QualitySettings.shadowDistance = 520; Game.I.ground.gameObject.SetActive(false);
         }
         public void FilmStop() { if (!FilmOn) return; FilmOn = false; if (w.film.shots.Count > 1) w.film.shots.RemoveAt(w.film.shots.Count - 1); Destroy(filmG); Destroy(filmM); Game.I.cam.cullingMask = filmMask; QualitySettings.shadowDistance = filmShadow; Game.I.ground.gameObject.SetActive(true); }
         public void FilmAt(float k) => filmT = filmLen * k;
@@ -122,7 +122,7 @@ namespace SandBarons
                 }
             }
             filmM.vertices = fv; filmM.colors32 = fc; filmM.RecalculateNormals(); filmM.RecalculateBounds(); huts.Clear(); var B = u < .5f ? A : Z; for (int c = 0; c < N * N && huts.Count < 1000; c++) if ((B.built[c >> 3] >> (c & 7) & 1) != 0) { float X = (c % N + .5f) * Film.Cell - 160, Y = (c / N + .5f) * Film.Cell - 160; int k = Mathf.RoundToInt((Y + 160) / 2) * FN + Mathf.RoundToInt((X + 160) / 2); huts.Add(Matrix4x4.Translate(new Vector3(X, fv[k].y, Y))); } if (huts.Count > 0) Graphics.DrawMeshInstanced(hutM, 0, hutMat, huts, null, UnityEngine.Rendering.ShadowCastingMode.On, true, 9);
-            RenderSettings.fogDensity *= .12f; float an = (-150 + 115 * Mathf.SmoothStep(0, 1, Mathf.Clamp01(filmT / (filmLen + 3)))) * Mathf.Deg2Rad, far = Mathf.Lerp(238, 205, FilmK); var cam = Game.I.cam.transform; cam.position = new Vector3(Mathf.Sin(an) * far, 146, Mathf.Cos(an) * far); cam.rotation = Quaternion.LookRotation(new Vector3(0, -6, 0) - cam.position);
+            RenderSettings.fogDensity *= .42f; float an = (-150 + 115 * Mathf.SmoothStep(0, 1, Mathf.Clamp01(filmT / (filmLen + 3)))) * Mathf.Deg2Rad, far = Mathf.Lerp(236, 200, FilmK); var cam = Game.I.cam.transform; cam.position = new Vector3(Mathf.Sin(an) * far, 104, Mathf.Cos(an) * far); cam.rotation = Quaternion.LookRotation(new Vector3(0, 8, 0) - cam.position);
         }
 
         void Tick10(Vector3 cam, float dt) { Cableways(cam, dt); Avalanche(cam, dt); Aging(); Birds(cam, dt); }

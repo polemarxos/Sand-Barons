@@ -18,15 +18,17 @@ namespace SandBarons
         {
             Storm = storm; float a = Mathf.PI * (day - Rules.SunRise) / (Rules.SunSet - Rules.SunRise); if (day < Rules.SunRise || day > Rules.SunSet) { float n = Mathf.Repeat(day - Rules.SunSet, 1) / (1 - Rules.SunSet + Rules.SunRise); a = Mathf.PI * (1 + n); }
             SunDir = (East * Mathf.Cos(a) + Vector3.up * Mathf.Sin(a) + Side * Mathf.Max(0, Mathf.Sin(a) + .35f)).normalized; float e = SunDir.y; DayK = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.10f, .24f, e)); float low = Mathf.Clamp01(1 - Mathf.Abs(e - .03f) / .26f) * (1 - storm); bool up = e > -.015f;
-            float s = up ? 1.8f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, .13f, e)) : .30f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, -.12f, e)); sun.transform.rotation = Quaternion.LookRotation(-(up ? SunDir : Moon)); sun.intensity = s * (1 - .82f * storm); sun.shadowStrength = up ? Mathf.Lerp(.82f, .35f, storm) : .75f;
-            sun.color = up ? Color.Lerp(new Color(1, .56f, .30f), new Color(1, .90f, .77f), Mathf.InverseLerp(.02f, .42f, e)) : new Color(.55f, .68f, 1f);
-            Color L(Color n, Color d) => Color.Lerp(n, d, DayK); RenderSettings.ambientSkyColor = L(new Color(.36f, .44f, .66f), new Color(.60f, .66f, .78f)) * (1 - .25f * storm); RenderSettings.ambientEquatorColor = L(new Color(.30f, .34f, .50f), Color.Lerp(new Color(.64f, .54f, .45f), new Color(.66f, .42f, .32f), low)); RenderSettings.ambientGroundColor = L(new Color(.17f, .17f, .23f), new Color(.50f, .36f, .25f));
-            var clear = L(new Color(.115f, .14f, .21f), Color.Lerp(new Color(.80f, .645f, .50f), new Color(.86f, .50f, .32f), low)); fogNow = Color.Lerp(clear, L(new Color(.10f, .075f, .055f), new Color(.66f, .44f, .27f)), storm); RenderSettings.fogColor = fogNow; RenderSettings.fogDensity = Mathf.Lerp(.0021f, Giant ? .058f : .034f, storm * storm);
-            sky.SetVector("_SunDir", SunDir); sky.SetColor("_FogCol", fogNow.linear); sky.SetFloat("_DayK", DayK); sky.SetFloat("_LowK", low); sky.SetFloat("_Storm", storm);
+            float s = up ? 1.8f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.02f, .10f, e)) * Mathf.Lerp(1, 1.12f, low) : .30f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.015f, -.12f, e)); sun.transform.rotation = Quaternion.LookRotation(-(up ? SunDir : Moon)); sun.intensity = s * (1 - .82f * storm); sun.shadowStrength = up ? Mathf.Lerp(.82f, .35f, storm) : .75f;
+            sun.color = up ? Warm(e) : new Color(.55f, .68f, 1f);
+            Color L(Color n, Color d) => Color.Lerp(n, d, DayK); RenderSettings.ambientSkyColor = L(new Color(.36f, .44f, .66f), Color.Lerp(new Color(.60f, .66f, .78f), new Color(.52f, .50f, .74f), low)) * (1 - .25f * storm); RenderSettings.ambientEquatorColor = L(new Color(.30f, .34f, .50f), Color.Lerp(new Color(.64f, .54f, .45f), new Color(.70f, .42f, .34f), low)); RenderSettings.ambientGroundColor = L(new Color(.17f, .17f, .23f), new Color(.50f, .36f, .25f));
+            var clear = L(new Color(.115f, .14f, .21f), Color.Lerp(new Color(.80f, .645f, .50f), new Color(.92f, .50f, .29f), low)); fogNow = Color.Lerp(clear, L(new Color(.10f, .075f, .055f), new Color(.66f, .44f, .27f)), storm); RenderSettings.fogColor = fogNow; RenderSettings.fogDensity = Mathf.Lerp(.0021f, Giant ? .058f : .034f, storm * storm);
+            var sd = up ? SunDir : Moon; Shader.SetGlobalVector("_SbSun", sd); Shader.SetGlobalFloat("_SbEdge", up ? Mathf.Lerp(.16f, .055f, Mathf.InverseLerp(.05f, .55f, e)) + .10f * storm : .12f); sky.SetVector("_SunDir", SunDir); sky.SetColor("_FogCol", fogNow.linear); sky.SetFloat("_DayK", DayK); sky.SetFloat("_LowK", low); sky.SetFloat("_Storm", storm);
             RenderSettings.reflectionIntensity = Under ? .07f : 1; if (!Under) return;
             // under the rock: no sun, only lamps and what glows
             sun.intensity = 0; RenderSettings.ambientSkyColor = new Color(.105f, .10f, .13f); RenderSettings.ambientEquatorColor = new Color(.10f, .09f, .11f); RenderSettings.ambientGroundColor = new Color(.09f, .075f, .07f); RenderSettings.fogColor = new Color(.030f, .026f, .034f); RenderSettings.fogDensity = .030f;
         }
+        /// <summary>Red on the horizon, then gold, then almost white.</summary>
+        static Color Warm(float e) { var a = new Color(1, .43f, .17f); var b = new Color(1, .67f, .38f); var c = new Color(1, .90f, .77f); return e < .16f ? Color.Lerp(a, b, Mathf.InverseLerp(-.01f, .16f, e)) : Color.Lerp(b, c, Mathf.InverseLerp(.16f, .46f, e)); }
         /// <summary>Clouds drift by and grow and shrink; the wind comes and goes. By the clock of the world, so that all see the same sky.</summary>
         void Air(World w) { float t = w.time; float cover = Mathf.Lerp(.30f, .66f, Mathf.PerlinNoise(t / 420, w.f.Seed * .37f)); Shader.SetGlobalFloat("_Cloud", Under ? 0 : cover); Shader.SetGlobalVector("_CloudAt", new Vector4(-t * .0042f + w.f.Seed % 50, -t * .0031f, 0, 0)); Gusts = Mathf.SmoothStep(0, 1, Mathf.PerlinNoise(t * .055f, 7.3f) * 1.5f - .30f); Wind = Mathf.Lerp(.12f + .6f * Gusts, 1, Storm); Shader.SetGlobalFloat("_Wind", Under ? 0 : Wind); }
         public static float Gusts, Wind;
@@ -76,7 +78,7 @@ namespace SandBarons
             if (dug[i] < 250) dug[i] += 5; int x = i % Field.N, z = i / Field.N;
             for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) { int X = Mathf.Clamp((x + a) / C, 0, K - 1), Z = Mathf.Clamp((z + b) / C, 0, K - 1), k = Z * K + X; if (!dirty[k]) { dirty[k] = true; dirtyCount++; } }
         }
-        int Want(int k, Vector3 cam) { float x = (k % K + .5f) * C * Field.Size - Field.Half - cam.x, z = (k / K + .5f) * C * Field.Size - Field.Half - cam.z, d = Mathf.Sqrt(x * x + z * z); return d < 62 ? 1 : d < 115 ? 2 : 4; }
+        int Want(int k, Vector3 cam) { float x = (k % K + .5f) * C * Field.Size - Field.Half - cam.x, z = (k / K + .5f) * C * Field.Size - Field.Half - cam.z, d = Mathf.Sqrt(x * x + z * z); bool u = PostFx.quality > 2; return d < (u ? 105 : 62) ? 1 : d < (u ? 190 : 115) ? 2 : 4; }
         float slow;
         public void Tick(Vector3 cam)
         {
@@ -87,22 +89,26 @@ namespace SandBarons
                 if (best < 0) { dirtyCount = 0; break; } dirty[best] = false; dirtyCount--; Make(best, Want(best, cam));
             }
         }
-        float Hh(int x, int z) => f.h[Mathf.Clamp(z, 0, Field.Cells) * Field.N + Mathf.Clamp(x, 0, Field.Cells)];
-        /// <summary>The height to show: on steep sides the little steps that sliding leaves are evened out.</summary>
-        public static bool Rush;
-        float Even(int x, int z, int q)
+        public static bool Rush; const int E = 4, B = C + 1 + 2 * E; readonly float[] raw = new float[B * B], half = new float[B * B], soft = new float[B * B];
+        /// <summary>The heights to show for one square and a rim round it. Sand that slid lies in little steps, row by row; where it is steep or was dug they are evened out, or the light draws a net on every slope.</summary>
+        void Even(int x0, int z0)
         {
-            float h = f.h[q]; if (x < 1 || z < 1 || x >= Field.Cells || z >= Field.Cells) return h; const int N = Field.N; float a = f.h[q - 1], b = f.h[q + 1], c0 = f.h[q - N], d = f.h[q + N], gx = b - a, gz = d - c0, steep = gx * gx + gz * gz; if (steep < .10f || h - f.rock[q] < .1f) return h;
-            float m = (a + b + c0 + d) * .125f + (f.h[q - N - 1] + f.h[q - N + 1] + f.h[q + N - 1] + f.h[q + N + 1]) * .125f; return Mathf.Max(f.rock[q], Mathf.Lerp(h, Mathf.Clamp(m, h - .14f, h + .14f), Mathf.Clamp01((steep - .10f) * 5) * .8f));
+            const int N = Field.N; for (int j = 0; j < B; j++) { int z = Mathf.Clamp(z0 + j - E, 0, Field.Cells) * N; for (int i = 0; i < B; i++) raw[j * B + i] = f.h[z + Mathf.Clamp(x0 + i - E, 0, Field.Cells)]; }
+            for (int j = 0; j < B; j++) for (int i = 0; i < B; i++) { int q = j * B + i; half[q] = i < 2 || i > B - 3 ? raw[q] : (raw[q - 2] + 4 * raw[q - 1] + 6 * raw[q] + 4 * raw[q + 1] + raw[q + 2]) * .0625f; }
+            for (int j = 0; j < B; j++) for (int i = 0; i < B; i++)
+            {
+                int q = j * B + i; float h = raw[q]; if (j < 2 || j > B - 3) { soft[q] = h; continue; } float m = (half[q - 2 * B] + 4 * half[q - B] + 6 * half[q] + 4 * half[q + B] + half[q + 2 * B]) * .0625f; int X = Mathf.Clamp(x0 + i - E, 0, Field.Cells), Z = Mathf.Clamp(z0 + j - E, 0, Field.Cells), g = Z * N + X;
+                float a = i > 0 && i < B - 1 ? raw[q + 1] - raw[q - 1] : 0, b = raw[q + B] - raw[q - B], k = Mathf.Max(Mathf.Clamp01((a * a + b * b - .03f) * 7), dug[g] / 160f), deep = h - f.rock[g]; k = Mathf.Min(k, 1) * Mathf.Clamp01((deep - .06f) * 5); soft[q] = k <= 0 ? h : Mathf.Max(f.rock[g] + .02f, h + Mathf.Clamp(m - h, -.16f, .16f) * k);
+            }
         }
         void Make(int k, int st)
         {
-            lod[k] = st; v.Clear(); n.Clear(); c.Clear(); t.Clear(); int x0 = k % K * C, z0 = k / K * C, w = C / st + 1;
+            lod[k] = st; v.Clear(); n.Clear(); c.Clear(); t.Clear(); int x0 = k % K * C, z0 = k / K * C, w = C / st + 1; Even(x0, z0);
             for (int j = 0; j < w; j++) for (int i = 0; i < w; i++)
             {
-                int x = x0 + i * st, z = z0 + j * st, q = z * Field.N + x; float h = Even(x, z, q); v.Add(new Vector3(x * Field.Size - Field.Half, h, z * Field.Size - Field.Half));
-                float gx = (Hh(x - 1, z) - Hh(x + 1, z)) * .5f + (Hh(x - 1, z - 1) - Hh(x + 1, z - 1) + Hh(x - 1, z + 1) - Hh(x + 1, z + 1)) * .25f, gz = (Hh(x, z - 1) - Hh(x, z + 1)) * .5f + (Hh(x - 1, z - 1) - Hh(x - 1, z + 1) + Hh(x + 1, z - 1) - Hh(x + 1, z + 1)) * .25f; n.Add(new Vector3(gx, 2 * Field.Size, gz).normalized);
-                float round = (Hh(x - 3, z) + Hh(x + 3, z) + Hh(x, z - 3) + Hh(x, z + 3)) * .25f - h; c.Add(new Color32((byte)(255 * Mathf.Clamp01(1 - (h - f.rock[q]) / .12f)), dug[q], (byte)(255 * Mathf.Clamp(1 - round * .30f, .68f, 1)), Field.G(f.Top(q))));
+                int x = x0 + i * st, z = z0 + j * st, q = z * Field.N + x, o = (j * st + E) * B + i * st + E; float h = soft[o]; v.Add(new Vector3(x * Field.Size - Field.Half, h, z * Field.Size - Field.Half));
+                float gx = (soft[o - 1] - soft[o + 1]) * .5f + (soft[o - B - 1] - soft[o - B + 1] + soft[o + B - 1] - soft[o + B + 1]) * .25f, gz = (soft[o - B] - soft[o + B]) * .5f + (soft[o - B - 1] - soft[o + B - 1] + soft[o - B + 1] - soft[o + B + 1]) * .25f; n.Add(new Vector3(gx, 2 * Field.Size, gz).normalized);
+                float round = (raw[o - 3] + raw[o + 3] + raw[o - 3 * B] + raw[o + 3 * B]) * .25f - h; c.Add(new Color32((byte)(255 * Mathf.Clamp01(1 - (raw[o] - f.rock[q]) / .12f)), dug[q], (byte)(255 * Mathf.Clamp(1 - round * .30f, .68f, 1)), Field.G(f.Top(q))));
             }
             for (int j = 0; j < w - 1; j++) for (int i = 0; i < w - 1; i++) { int a = j * w + i; if (Mathf.Abs(v[a].y - v[a + w + 1].y) < Mathf.Abs(v[a + 1].y - v[a + w].y)) { t.Add(a); t.Add(a + w); t.Add(a + w + 1); t.Add(a); t.Add(a + w + 1); t.Add(a + 1); } else { t.Add(a); t.Add(a + w); t.Add(a + 1); t.Add(a + 1); t.Add(a + w); t.Add(a + w + 1); } }
             // skirts hide the cracks between squares of different detail
@@ -120,8 +126,8 @@ namespace SandBarons
         void OnRenderImage(RenderTexture src, RenderTexture dst)
         {
             if (!m) { Graphics.Blit(src, dst); return; }
-            RenderTexture ao = null, sh = null; bool hi = quality > 0; m.SetMatrix("_CamToWorld", cam.cameraToWorldMatrix); m.SetFloat("_AOOn", hi ? 1 : 0); m.SetVector("_HFog", Vector4.zero); { float up = Env.SunDir.y; m.SetFloat("_Haze", Env.Under || !hi ? 0 : Env.DayK * Mathf.Clamp01(up * 2.2f) * (1 - Env.Storm)); m.SetFloat("_CloudSh", Env.Under || !hi ? 0 : .42f * Env.DayK * Mathf.Clamp01((up - .08f) * 5) * (1 - Env.Storm)); m.SetVector("_SunAt", Env.SunDir / Mathf.Max(.15f, up)); }
-            if (hi) { m.SetFloat("_AORadius", 1f); m.SetFloat("_AOStrength", 1.15f); var a = RenderTexture.GetTemporary(src.width / 2, src.height / 2, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); ao = RenderTexture.GetTemporary(src.width / 2, src.height / 2, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); Graphics.Blit(src, a, m, 4); Graphics.Blit(a, ao, m, 5); RenderTexture.ReleaseTemporary(a); m.SetTexture("_AO", ao); }
+            RenderTexture ao = null, sh = null; bool hi = quality > 0; int aw = quality > 2 ? 1 : 2; m.SetMatrix("_CamToWorld", cam.cameraToWorldMatrix); m.SetFloat("_AOOn", hi ? 1 : 0); m.SetVector("_HFog", Vector4.zero); { float up = Env.SunDir.y; m.SetFloat("_Haze", Env.Under || !hi ? 0 : Env.DayK * Mathf.Clamp01(up * 2.2f) * (1 - Env.Storm)); m.SetFloat("_CloudSh", Env.Under || !hi ? 0 : .42f * Env.DayK * Mathf.Clamp01((up - .08f) * 5) * (1 - Env.Storm)); m.SetVector("_SunAt", Env.SunDir / Mathf.Max(.15f, up)); }
+            if (hi) { m.SetFloat("_AORadius", 1f); m.SetFloat("_AOStrength", 1.15f); var a = RenderTexture.GetTemporary(src.width / aw, src.height / aw, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); ao = RenderTexture.GetTemporary(src.width / aw, src.height / aw, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); Graphics.Blit(src, a, m, 4); Graphics.Blit(a, ao, m, 5); RenderTexture.ReleaseTemporary(a); m.SetTexture("_AO", ao); }
             float on = 0; if (quality > 1 && !Env.Under) { var sp = cam.WorldToViewportPoint(cam.transform.position + Env.SunDir * 500); if (sp.z > 0) on = Mathf.Clamp01(1 - Mathf.Max(0, Mathf.Max(Mathf.Abs(sp.x - .5f), Mathf.Abs(sp.y - .5f)) - .5f) * 1.5f); if (on > .01f) { m.SetVector("_SunPos", new Vector4(sp.x, sp.y)); m.SetColor("_ShaftColor", new Color(1, .75f, .5f) * (.16f * on * Env.DayK * (1 - Env.Storm))); var s0 = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, src.format); sh = RenderTexture.GetTemporary(src.width / 4, src.height / 4, 0, src.format); Graphics.Blit(src, s0, m, 6); Graphics.Blit(s0, sh, m, 7); m.SetTexture("_Shafts", sh); RenderTexture.ReleaseTemporary(s0); } }
             m.SetFloat("_ShaftsOn", on > .01f ? 1 : 0); m.SetFloat("_Threshold", 1.25f); m.SetFloat("_Knee", .4f); m.SetFloat("_Intensity", .22f); m.SetFloat("_Exposure", Env.Under ? 1.25f : Mathf.Lerp(1.6f, .80f, Env.DayK)); m.SetFloat("_Saturation", 1.0f); m.SetFloat("_Contrast", 1.06f); m.SetColor("_Tint", Color.white); m.SetFloat("_Vignette", .55f); m.SetColor("_GradeLo", new Color(.95f, .98f, 1.06f)); m.SetColor("_GradeHi", new Color(1.03f, 1f, .95f));
             int w = src.width / 2, h = src.height / 2, n = 0; var cur = RenderTexture.GetTemporary(w, h, 0, src.format); Graphics.Blit(src, cur, m, 0); ch[n++] = cur;
@@ -132,7 +138,11 @@ namespace SandBarons
         }
         public static void Apply()
         {
-            Shader.SetGlobalFloat("_Grains", quality == 0 ? 0 : 1); QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowDistance = quality == 0 ? 50 : quality == 1 ? 80 : 120; QualitySettings.shadowCascades = quality == 0 ? 2 : 4; QualitySettings.shadowResolution = quality == 0 ? ShadowResolution.Medium : quality == 1 ? ShadowResolution.High : ShadowResolution.VeryHigh; QualitySettings.shadowProjection = ShadowProjection.StableFit; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; QualitySettings.antiAliasing = AutoTest.Running ? 0 : quality == 0 ? 0 : quality == 1 ? 2 : 4; QualitySettings.vSyncCount = AutoTest.Running ? 0 : 1; QualitySettings.pixelLightCount = quality == 0 ? 3 : 7;
+            Shader.SetGlobalFloat("_Grains", quality == 0 ? 0 : 1); Shader.SetGlobalFloat("_Ultra", quality > 2 ? 1 : 0); Shader.SetGlobalFloat("_Fine", quality > 2 ? 1 : 0); Soft(quality > 0); QualitySettings.shadows = ShadowQuality.All; QualitySettings.shadowDistance = quality == 0 ? 50 : quality == 1 ? 80 : quality == 2 ? 120 : 210; Shader.SetGlobalFloat("_SbReach", QualitySettings.shadowDistance); QualitySettings.shadowCascades = quality == 0 ? 2 : 4; QualitySettings.shadowResolution = quality == 0 ? ShadowResolution.Medium : quality == 1 ? ShadowResolution.High : ShadowResolution.VeryHigh; QualitySettings.shadowProjection = ShadowProjection.StableFit; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; QualitySettings.antiAliasing = AutoTest.Running ? 0 : quality == 0 ? 0 : quality == 1 ? 2 : quality == 2 ? 4 : 8; QualitySettings.vSyncCount = AutoTest.Running ? 0 : 1; QualitySettings.pixelLightCount = quality == 0 ? 3 : quality == 3 ? 12 : 7;
+        }
+        static Shader soft; static void Soft(bool on)
+        {
+            if (!soft) soft = Resources.Load<Shader>("Shaders/SoftShadow"); on &= soft && soft.isSupported; if (on) GraphicsSettings.SetCustomShader(BuiltinShaderType.ScreenSpaceShadows, soft); GraphicsSettings.SetShaderMode(BuiltinShaderType.ScreenSpaceShadows, on ? BuiltinShaderMode.UseCustom : BuiltinShaderMode.UseBuiltin);
         }
     }
 }
