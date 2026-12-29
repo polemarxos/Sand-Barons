@@ -14,6 +14,7 @@ namespace SandBarons
             float x = 60, ww = W - 120; Bar(new Rect(x, H - 106, ww, 16), v.FilmK, Amber); Txt(new Rect(x, H - 82, 700, 50), L.T("Sand left: ", "Άμμος που μένει: ") + P1(Mathf.Clamp01(v.FilmLeft) * 100) + "%", 32, Cream, true); if (Btn(new Rect(W - 60 - 430, H - 76, 205, 52), L.T("Again", "Ξανά"), true, v.FilmDone, 22)) { v.FilmStop(); v.FilmStart(); } if (Btn(new Rect(W - 60 - 210, H - 76, 210, 52), L.T("Close", "Κλείσιμο"), true, false, 22)) { v.FilmStop(); page = filmBack; }
         }
         void SpeedBox() { if (!Speed.Shown || Speed.Fps <= 0) return; string t = Mathf.RoundToInt(Speed.Fps) + " FPS   " + Speed.Ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " ms"; Shade(new Rect(W / 2 - 150, 4, 300, 22), t, 16, Speed.Fps < 45 ? Red : Speed.Fps < 57 ? Amber : Green, true, TextAnchor.UpperCenter); }
+        public void TestMenu(int m) { menu = m; }
         public void TestPage(string n) { page = (Page)System.Enum.Parse(typeof(Page), n); }
         public void TestFilm(bool on, float k = 0) { if (on) { if (!G.views.FilmOn) Film(Page.None); G.views.FilmAt(k); } else { G.views.FilmStop(); page = Page.None; } }
     }

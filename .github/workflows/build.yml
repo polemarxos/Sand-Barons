@@ -58,7 +58,6 @@ jobs:
           sudo chown -R "$USER" build
           cd build/StandaloneWindows64
           rm -rf SandBarons_BurstDebugInformation_DoNotShip || true
-          echo "480" > steam_appid.txt
           zip -qr ../../SandBarons-Windows.zip .
           ls -la ../..
 
@@ -69,14 +68,14 @@ jobs:
           body: |
             **This is a beta.** Expect bugs, and numbers may still change. Everyone in a co-op game needs the same version. Saves of the very first version open too, but keep the old small desert.
 
-            New: a cableway (two stations, buckets of sand both ways over dunes, pits and machines). Dig at the foot of a big dune and its whole side comes down. The film of the desert: watch how the map emptied, in fast motion (Esc menu or at the end). Machines grow new parts with every level, get dusty and rusty with time and can be swept clean. A new, more lifelike traveller whose coat and scarf move in the wind. New camels, scorpions and birds; wild camels run from engines and runners. The sides of pits show their layers. Every machine sounds different, and better ones sound different again. The game measures its speed and picks the graphics itself (Settings). Saves from 0.12 open.
+            New: no Steam any more. Make your own server: it stands in a list for everybody, or friends come in with its five-letter code, without opening ports. A cableway (two stations, buckets of sand both ways over dunes, pits and machines). Dig at the foot of a big dune and its whole side comes down. The film of the desert: watch how the map emptied, in fast motion (Esc menu or at the end). Machines grow new parts with every level, get dusty and rusty with time and can be swept clean. A new, more lifelike traveller whose coat and scarf move in the wind. New camels, scorpions and birds; wild camels run from engines and runners. The sides of pits show their layers. Every machine sounds different, and better ones sound different again. The game measures its speed and picks the graphics itself (Settings). Saves from 0.12 open.
 
-            Unzip and run SandBarons.exe. Steam has to be running for invites. Later versions install themselves from the main menu.
+            Unzip and run SandBarons.exe. Steam is not needed any more. Later versions install themselves from the main menu.
 
             **Αυτή είναι beta.** Περίμενε λάθη, και οι αριθμοί μπορεί να αλλάξουν. Στο co-op χρειάζεστε όλοι την ίδια έκδοση. Ανοίγουν και τα παιχνίδια της πρώτης έκδοσης, αλλά κρατούν την παλιά έρημο.
 
-            Νέα: τελεφερίκ (δύο σταθμοί, κουβάδες με άμμο και προς τις δύο μεριές, πάνω από λόφους, λάκκους και μηχανές). Σκάψε στους πρόποδες μεγάλου λόφου και κατεβαίνει όλη η πλευρά. Η ταινία της ερήμου: δες πώς άδειασε ο χάρτης σε γρήγορη κίνηση (μενού Esc ή στο τέλος). Τα μηχανήματα βγάζουν νέα κομμάτια σε κάθε επίπεδο, σκονίζονται και σκουριάζουν με τον καιρό και καθαρίζονται. Νέος, πιο αληθινός ταξιδιώτης, με παλτό και κασκόλ που κινούνται στον αέρα. Νέες καμήλες, σκορπιοί και πουλιά· οι άγριες καμήλες φεύγουν από οχήματα και όποιον τρέχει. Οι πλευρές των λάκκων δείχνουν τα στρώματά τους. Κάθε μηχάνημα έχει δικό του ήχο, και άλλον όταν αναβαθμιστεί. Το παιχνίδι μετράει την ταχύτητά του και διαλέγει μόνο του τα γραφικά (Ρυθμίσεις). Τα παιχνίδια της 0.12 ανοίγουν.
+            Νέα: χωρίς Steam πια. Φτιάχνεις δικό σου server: φαίνεται σε λίστα για όλους, ή μπαίνουν οι φίλοι σου με τον κωδικό του (πέντε γράμματα), χωρίς να ανοίγεις πόρτες στο router. Τελεφερίκ (δύο σταθμοί, κουβάδες με άμμο και προς τις δύο μεριές, πάνω από λόφους, λάκκους και μηχανές). Σκάψε στους πρόποδες μεγάλου λόφου και κατεβαίνει όλη η πλευρά. Η ταινία της ερήμου: δες πώς άδειασε ο χάρτης σε γρήγορη κίνηση (μενού Esc ή στο τέλος). Τα μηχανήματα βγάζουν νέα κομμάτια σε κάθε επίπεδο, σκονίζονται και σκουριάζουν με τον καιρό και καθαρίζονται. Νέος, πιο αληθινός ταξιδιώτης, με παλτό και κασκόλ που κινούνται στον αέρα. Νέες καμήλες, σκορπιοί και πουλιά· οι άγριες καμήλες φεύγουν από οχήματα και όποιον τρέχει. Οι πλευρές των λάκκων δείχνουν τα στρώματά τους. Κάθε μηχάνημα έχει δικό του ήχο, και άλλον όταν αναβαθμιστεί. Το παιχνίδι μετράει την ταχύτητά του και διαλέγει μόνο του τα γραφικά (Ρυθμίσεις). Τα παιχνίδια της 0.12 ανοίγουν.
 
-            Αποσυμπίεσε και τρέξε το SandBarons.exe. Για προσκλήσεις πρέπει να είναι ανοιχτό το Steam. Οι επόμενες εκδόσεις εγκαθίστανται μόνες τους από το αρχικό μενού.
+            Αποσυμπίεσε και τρέξε το SandBarons.exe. Δεν χρειάζεται πια το Steam. Οι επόμενες εκδόσεις εγκαθίστανται μόνες τους από το αρχικό μενού.
           files: SandBarons-Windows.zip
           make_latest: true

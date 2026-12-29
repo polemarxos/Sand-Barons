@@ -1,0 +1,2 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><LangVersion>9</LangVersion><InvariantGlobalization>true</InvariantGlobalization></PropertyGroup>
+<ItemGroup><Compile Include="../../Assets/SandBarons/Scripts/Net/ITransport.cs;../../Assets/SandBarons/Scripts/Net/Mqtt.cs;../../Assets/SandBarons/Scripts/Net/Online.cs"/></ItemGroup></Project>

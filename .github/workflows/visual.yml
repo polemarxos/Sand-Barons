@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 8.0.x }
       - run: dotnet run -c Release --project Tools/CoreTest
+      - run: dotnet run -c Release --project Tools/NetTest
+      - run: dotnet run -c Release --project Tools/NetTest -- real
 
   visual:
     runs-on: ubuntu-latest

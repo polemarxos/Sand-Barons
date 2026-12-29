@@ -44,7 +44,7 @@ namespace SandBarons
         /// <summary>Hires one more worker, or lets one go.</summary>
         public void AskHire(bool on) { if (IsHost) { if (on) world.Hire(); else world.Fire(); } else { Begin(Msg.Hire).Write(on); SendTo(0, true); } }
         /// <summary>What guests may do: 0 everything, 1 no tearing down, no selling of vehicles, no letting people go.</summary>
-        public static int Guests; public void Kick(int id) { int c = -1; foreach (var q in conn) if (q.Value == id) c = q.Key; if (c < 0) return; Begin(Msg.Kicked); SendTo(c, true); if (world.players.TryGetValue(id, out var p)) banned.Add(p.name); kick.Add((c, .4f)); } readonly HashSet<string> banned = new HashSet<string>(); readonly List<(int c, float t)> kick = new List<(int, float)>(); float tTell;
+        public static int Guests; public void Kick(int id) { int c = -1; foreach (var q in conn) if (q.Value == id) c = q.Key; if (c < 0) return; Begin(Msg.Kicked); SendTo(c, true); if (world.players.TryGetValue(id, out var p)) banned.Add(p.name); kick.Add((c, .4f)); } readonly HashSet<string> banned = new HashSet<string>(); readonly List<(int c, float t)> kick = new List<(int, float)>();
         public void AskPull(int id) { if (IsHost) world.Pull(Me, id); else { Begin(Msg.Pull).Write(id); SendTo(0, true); } }
         /// <summary>One frame of speech. The host hands it on to everybody close enough.</summary>
         public void SendVoice(ushort sq, byte[] d) { if (net == null || !playing) return; if (IsHost) Relay(myId, sq, d); else { Begin(Msg.Voice).Write(sq); wr.Write(d); SendTo(0, false); } }
@@ -72,7 +72,7 @@ namespace SandBarons
                 {
                     if (net == null) return;
                     if (e.type == NetEv.Connected) { if (!net.IsHost) { Begin(Msg.Hello).Write(Proto.Version); wr.Write(myName ?? ""); wr.Write(myLook); SendTo(0, true); } }
-                    else if (e.type == NetEv.Disconnected) { if (net.IsHost) { if (conn.TryGetValue(e.conn, out int id)) { hud.Pop(L.T(world.players[id].name + " left", world.players[id].name + ": αποχώρησε"), 2); world.players.Remove(id); conn.Remove(e.conn); joins.RemoveAll(j => j.conn == e.conn); } } else { Leave(L.T("The connection to the host was lost", "Χάθηκε η σύνδεση με τον οικοδεσπότη")); return; } }
+                    else if (e.type == NetEv.Disconnected) { if (net.IsHost) { if (conn.TryGetValue(e.conn, out int id)) { hud.Pop(L.T(world.players[id].name + " left", world.players[id].name + ": αποχώρησε"), 2); world.players.Remove(id); conn.Remove(e.conn); joins.RemoveAll(j => j.conn == e.conn); } } else { Leave(Lost(net.Status)); return; } }
                     else using (var r = new BinaryReader(new MemoryStream(e.data, 0, e.len))) { if (net.IsHost) FromClient(e.conn, r); else FromHost(r); }
                 }
                 catch (Exception x) { Debug.LogWarning("net: " + x); }
@@ -112,7 +112,7 @@ namespace SandBarons
         void HostSend(float dt)
         {
             for (int i = joins.Count - 1; i >= 0; i--) { var j = joins[i]; if (j.data == null) continue; for (int k = 0; k < 24 && j.at < j.data.Length; k++) { int n = Mathf.Min(1000, j.data.Length - j.at); Begin(Msg.World).Write(j.data, j.at, n); SendTo(j.conn, true); j.at += n; } if (j.at >= j.data.Length) { Begin(Msg.WorldEnd); SendTo(j.conn, true); joins.RemoveAt(i); } }
-            for (int i = kick.Count - 1; i >= 0; i--) { var k = kick[i]; k.t -= dt; kick[i] = k; if (k.t <= 0) { kick.RemoveAt(i); net.Kick(k.c); } } tTell -= dt; if (tTell < 0) { tTell = 8; SteamService.Tell(myName, world.players.Count, world.LicenceLevel, Mathf.RoundToInt(world.LeftShown * 100), world.tier); }
+            for (int i = kick.Count - 1; i >= 0; i--) { var k = kick[i]; k.t -= dt; kick[i] = k; if (k.t <= 0) { kick.RemoveAt(i); net.Kick(k.c); } }
             var f = world.f; if (conn.Count == 0) { while (f.dirtyQ.Count > 0) f.dirty[f.dirtyQ.Dequeue()] = false; foreach (var b in world.list) b.sent = -1; return; }
             tSend += dt; if (tSend > .066f)
             {

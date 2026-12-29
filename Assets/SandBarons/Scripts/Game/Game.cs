@@ -2,7 +2,8 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 namespace SandBarons
 {
     public static class L { public static bool El; public static string T(string en, string el) => El ? el : en; }
-    public static class Proto { public const int Version = 13; }
+    public static class Proto { public const int Version = 13; /// <summary>The self-test plays in a world of its own, so that nobody sees it in the list.</summary>
+        public static int Net => AutoTest.Running ? 50000 + Version : Version; }
     enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg, Bots, Job, Wake, Clean, Stow, Sleep, Talk, Hurt, Again, Beasts, Light, Reroute, Beast, Mis, Answer, Sign, Pull, Voice, Hook, Hire, Kicked, MoveB, Improve, Rope, Ropes }
 
     /// <summary>Boot, menu state, single player and online play. The host runs the rules; the others show what it sends.</summary>
@@ -18,7 +19,7 @@ namespace SandBarons
             I = this; Application.runInBackground = true; myLook = PlayerPrefs.GetInt("look", 0); L.El = PlayerPrefs.GetInt("lang", Application.systemLanguage == SystemLanguage.Greek ? 1 : 0) == 1; PlayerCtl.Sens = PlayerPrefs.GetFloat("sens", 1.8f); Pad.Sens = PlayerPrefs.GetFloat("padsens", 1); AudioListener.volume = PlayerPrefs.GetFloat("vol", .8f); PostFx.quality = PlayerPrefs.GetInt("quality", 2); Speed.Load(); AutoTest.Check(gameObject); PostFx.Apply();
             var c = new GameObject("Camera"); c.tag = "MainCamera"; cam = c.AddComponent<Camera>(); cam.fieldOfView = PlayerPrefs.GetFloat("fov", 72); cam.nearClipPlane = .05f; cam.farClipPlane = 3500; cam.allowHDR = true; cam.allowMSAA = true; c.AddComponent<AudioListener>(); c.AddComponent<PostFx>();
             env = gameObject.AddComponent<Env>(); ground = new GameObject("Ground").AddComponent<Ground>(); views = new GameObject("Views").AddComponent<Views>(); ctl = gameObject.AddComponent<PlayerCtl>(); ctl.cam = cam; sfx = gameObject.AddComponent<Sfx>(); voice = gameObject.AddComponent<Voice>(); hud = gameObject.AddComponent<Hud>();
-            SteamService.Init(); if (SteamService.Ready) myName = SteamService.Name; else myName = PlayerPrefs.GetString("name", Environment.UserName); SteamService.OnJoinHost = id => { if (!playing) Join(SteamTransport.Connect(id)); }; SteamService.CheckLaunchInvite(); Updater.Begin(this); Backdrop();
+            myName = PlayerPrefs.GetString("name", Environment.UserName); if (myName.Trim() == "") myName = "Baron"; OpenGames.Door = PlayerPrefs.GetInt("door", 0); Updater.Begin(this); Backdrop();
         }
         void Backdrop() { var w = new World(); w.New(7); w.earned = 1 << 20; w.money = 1 << 20; w.time = Rules.DayLength * .40f; w.stormIn = 1e9f; w.wildIn = 1e9f; Demo(w); Show(w); hud?.Portrait(false); cam.transform.SetPositionAndRotation(new Vector3(-17, w.f.Height(-17, -9) + 3.0f, -9), Quaternion.Euler(3, 15, 0)); }
         /// <summary>A small working factory for the menu picture and the tests.</summary>
@@ -40,8 +41,14 @@ namespace SandBarons
         public void Resume(World w) { Show(w); playing = true; ctl.Spawn(myId); hud.Begin(); }
         public void Lesson() { net = null; myId = 1; slot = -1; Open(Tutorial.Desert()); tutor = new Tutorial(); ctl.pos = new Vector3(-9, world.f.Height(-9, 6), 6); ctl.yaw = 315; ctl.pitch = 8; }
         void Open(World w) { tutor?.End(); tutor = null; w.players.Clear(); w.players[myId] = new Player { id = myId, name = myName, look = myLook }; Show(w); playing = true; paused = false; ctl.Spawn(myId); saveT = 0; Income.Reset(); hud.Begin(); }
-        public void HostSteam(int s, bool fresh) { SteamService.Mode = PlayerPrefs.GetInt("door", 0); SteamService.CreateLobby(Rules.MaxPlayers); Play(s, fresh, SteamTransport.Host()); }
-        public void HostLan(int s, bool fresh) { try { var u = UdpTransport.Host(UdpTransport.DefaultPort); SteamService.Mode = PlayerPrefs.GetInt("door", 0); u.Info = () => SteamService.Mode == 0 && world != null && playing && world.players.Count < Rules.MaxPlayers ? OpenGames.Pack(world, myName) : null; Play(s, fresh, u); } catch (Exception e) { status = e.Message; } }
+        /// <summary>Opens a server of one's own: it stands in the list for everybody, has a code for friends, and answers on the network at home too.</summary>
+        public void HostOnline(int s, bool fresh)
+        {
+            var o = OnlineTransport.Host(Proto.Net); OpenGames.Code = o.Code; byte[] Card() => OpenGames.Door == 0 && world != null && playing ? OpenGames.Pack(world, myName) : null; o.Info = Card; o.Open = () => OpenGames.Door < 2; UdpTransport u = null; try { u = UdpTransport.Host(UdpTransport.DefaultPort); u.Info = Card; } catch (Exception e) { Debug.LogWarning("home network: " + e.Message); } Play(s, fresh, new BothTransport(o, u)); hud.Pop(L.T("Your server is open. Its code: ", "Ο server σου άνοιξε. Κωδικός: ") + o.Code, 1);
+        }
+        public OnlineTransport Web => (net as BothTransport)?.web; public void SetDoor(int m) { OpenGames.Door = m; PlayerPrefs.SetInt("door", m); Web?.Retell(); }
+        public void JoinCode(string code) { code = OnlineTransport.Clean(code); if (code.Length != 5) { status = L.T("A code has five letters", "Ο κωδικός έχει πέντε γράμματα"); return; } Join(OnlineTransport.Connect(code, Proto.Net)); }
+        string Lost(string s) => s == "server" ? L.T("The list server does not answer. Try again in a while", "Ο server της λίστας δεν απαντάει. Δοκίμασε ξανά σε λίγο") : s == "nobody" ? L.T("No open server with this code", "Δεν υπάρχει ανοιχτός server με αυτόν τον κωδικό") : s == "closed" ? L.T("This server lets nobody else in", "Αυτός ο server δεν δέχεται άλλους") : s == "version" ? L.T("The host has another version of the game", "Ο οικοδεσπότης έχει άλλη έκδοση του παιχνιδιού") : L.T("The connection to the host was lost", "Χάθηκε η σύνδεση με τον οικοδεσπότη");
         public void Join(ITransport t) { OpenGames.Stop(); net = t; joining = true; status = L.T("Connecting...", "Σύνδεση..."); inbox.SetLength(0); }
         public bool joining;
         System.Threading.Tasks.Task saving; public void Save(bool wait = false)
@@ -53,12 +60,12 @@ namespace SandBarons
             }
             catch (Exception e) { Debug.LogWarning("save: " + e.Message); }
         }
-        public void Leave(string why = "") { Env.Under = false; voice.Forget(); tutor?.End(); tutor = null; if (playing) Save(true); CloseNet(); SteamService.LeaveLobby(); joining = false; playing = false; paused = false; status = why; ctl.Cancel(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; Backdrop(); }
-        void OnApplicationQuit() { OpenGames.Stop(); if (playing) Save(true); CloseNet(); SteamService.Shutdown(); }
+        public void Leave(string why = "") { Env.Under = false; voice.Forget(); tutor?.End(); tutor = null; if (playing) Save(true); CloseNet(); joining = false; playing = false; paused = false; status = why; ctl.Cancel(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; Backdrop(); }
+        void OnApplicationQuit() { OpenGames.Stop(); if (playing) Save(true); CloseNet(); }
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, .1f); Pad.Menu = !playing || hud.MenuOpen; Pad.Car = playing && Me != null && (Me.veh != 0 || Me.ride != 0); Pad.Calling = playing && world != null && world.misOn == 1; SteamService.Tick(); Speed.Tick(); NetPoll(); if (world == null) return;
+            float dt = Mathf.Min(Time.deltaTime, .1f); Pad.Menu = !playing || hud.MenuOpen; Pad.Car = playing && Me != null && (Me.veh != 0 || Me.ride != 0); Pad.Calling = playing && world != null && world.misOn == 1; Speed.Tick(); NetPoll(); if (world == null) return;
             if (IsHost) { bool stop = paused && net == null; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / world.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
             else views.beltFrac = Mathf.Clamp01((Time.time - beltAt) / world.BeltStep);
             if (!(paused && net == null)) garage.Tick(dt); if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) { world.time += dt; world.film.Run(world); world.ShowSlides(dt); } Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { float t = Time.time * .03f; cam.transform.rotation = Quaternion.Euler(4 + Mathf.Sin(t * 1.7f), 15 + Mathf.Sin(t) * 6, 0); }
