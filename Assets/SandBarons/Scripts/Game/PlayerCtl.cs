@@ -36,7 +36,7 @@ namespace SandBarons
             if (!enabled) { return; } Turnover(dt, control); }
         void TickNow(float dt, bool control)
         {
-            var me = G.Me; if (me == null) return; Vector3 wish = Vector3.zero; if (!lamp) lamp = Views.Spot(cam.transform, new Vector3(.15f, .1f, .5f), 4, 34, 74, 1.9f); if (!lamp.cookie) { lamp.cookie = Beam(); lamp.GetComponent<Haze>().Much = .14f; }   // seen from behind the lamp, thick dust would be a grey wall if (control && Pad.Hit(KeyCode.F)) { lampOn = !lampOn; G.sfx.Play("click", .5f); } lamp.enabled = lampOn && (Env.Dark || Down) && me.veh == 0; lamp.intensity = Down ? 1.5f : 1.9f; lamp.range = Down ? 24 : 34; lamp.spotAngle = Down ? 104 : 80; Dim(dt, me); if (fadeTo > 0) control = false;
+            var me = G.Me; if (me == null) return; Vector3 wish = Vector3.zero; if (!lamp) lamp = Views.Spot(cam.transform, new Vector3(.15f, .1f, .5f), 4, 34, 74, 1.9f); if (!lamp.cookie) { lamp.cookie = Beam(); lamp.GetComponent<Haze>().Much = .14f; } if (control && Pad.Hit(KeyCode.F)) { lampOn = !lampOn; G.sfx.Play("click", .5f); } lamp.enabled = lampOn && (Env.Dark || Down) && me.veh == 0; lamp.intensity = Down ? 1.5f : 1.9f; lamp.range = Down ? 24 : 34; lamp.spotAngle = Down ? 104 : 80; Dim(dt, me); if (fadeTo > 0) control = false;
             if (me.veh != 0 || me.ride != 0) { Mounted(me, dt, control); return; } camSet = false;
             if (control)
             {
