@@ -18,7 +18,7 @@ namespace SandBarons
             for (int i = 0; i < 3; i++) { var o = new Worm { id = 3100 + i, name = "", little = 1.15f, y = -9, x = finC.x, z = finC.z }; leaps.Add((o, new WormView(transform, o, dust), 1.1f + i * 2.1f, 12 + i * 4.5f)); }
         }
         public void FinStop() { if (FinT < 0) return; FinT = -1; foreach (var g in guests) if (g.a) Destroy(g.a.gameObject); guests.Clear(); foreach (var g in grow) if (g.t) Destroy(g.t.gameObject); grow.Clear(); foreach (var l in leaps) l.v.Kill(); leaps.Clear(); rockets.Clear(); if (star) Destroy(star); if (pyre) Destroy(pyre.gameObject); }
-        void Bang(Vector3 p, Color c, bool big) { FinRockets++; dust.Burst(p, c, big ? 420 : 260, big ? 24 : 16); if (FinRockets % 3 == 0) dust.Burst(p, Fires[(FinRockets * 5 + 2) % Fires.Length], 70, 6); var l = new GameObject("flash").AddComponent<Light>(); l.transform.SetParent(transform, false); l.transform.position = p; l.range = 55; l.color = Color.Lerp(c, Color.white, .5f); l.intensity = 1.6f; flashes.Add(new Flash { l = l }); Game.I.sfx.At("burst", p, big ? 1 : .6f); }
+        void Bang(Vector3 p, Color c, bool big) { FinRockets++; dust.Burst(p, c, big ? 420 : 260, big ? 24 : 16); if (FinRockets % 3 == 0) dust.Burst(p, Fires[(FinRockets * 5 + 2) % Fires.Length], 70, 6); var l = new GameObject("flash").AddComponent<Light>(); l.transform.SetParent(transform, false); l.transform.position = p; l.range = 55; l.color = Color.Lerp(c, Color.white, .5f); l.intensity = 1.6f; flashes.Add(new Flash { l = l, k = 2.2f }); Game.I.sfx.At("burst", p, big ? 1 : .6f); }
         /// <summary>After everything else has moved: the feast and its camera.</summary>
         public void FinTick(float dt)
         {
