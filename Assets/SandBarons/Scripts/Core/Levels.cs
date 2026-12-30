@@ -26,7 +26,7 @@ namespace SandBarons
         public float BeltPace => belts[up[(int)Up.Belts]]; public float BeltStep => Rules.BeltStep / BeltPace; public static float BeltPaceAt(int l) => belts[l];
 
         // ---------------- picking up and setting down
-        public static bool Movable(Building b) => b.kind != BKind.Belt && b.kind != BKind.Station && b.kind != BKind.Cable && !(b.kind == BKind.Charge && b.on);
+        public static bool Movable(Building b) => b.kind != BKind.Belt && b.kind != BKind.Station && !Roped(b.kind) && !(b.kind == BKind.Charge && b.on);
         /// <summary>Why it cannot stand there, or 0. It does not stand in its own way.</summary>
         public int CheckMove(int id, int x, int z, int rot)
         {

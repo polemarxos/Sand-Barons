@@ -1545,6 +1545,165 @@ def bake(name):
             for v in vs: buf += struct.pack('<6f2B', *v[:6], int(v[6] * 255), int(v[7] * 255))
             buf += struct.pack('<%dI' % len(ii), *ii)
     os.makedirs(OUT, exist_ok=True); open(os.path.join(OUT, name.rstrip('_') + '.bytes'), 'wb').write(buf); print(name, tv, 'verts', tt, 'tris', len(buf) // 1024, 'KB', flush=True)
+@model
+def tunnel():
+    """Mouth of a worm tunnel, 3 x 3 m: a ring of worm-bored rock with timber, a dark throat that slopes down, a belt end on the front and one at the back."""
+    part('body'); box((0, 0, .06), (2.9, 2.9, .14), 'concrete', .04); random.seed(5)
+    for k in range(15):
+        a = pi * (k + .5) / 15; r = 1.16; c = Vector((r * cos(a), 0, .14 + r * sin(a) * 1.02)); box(c, (.34, 2.3 + random.uniform(-.12, .12), .30 + random.uniform(-.03, .05)), 'stone', .05, (0, -a + pi / 2 + random.uniform(-.05, .05), 0))
+    for y in (-.95, 0, .95):
+        [box((s * .93, y, .74), (.13, .16, 1.30), 'wood', .02, (0, -s * .10, 0)) for s in (-1, 1)]; box((0, y, 1.40), (1.75, .18, .15), 'wood', .02); [box((s * .62, y, 1.20), (.09, .12, .52), 'wood', .015, (0, s * .85, 0)) for s in (-1, 1)]
+    bm = bmesh.new(); ring = [[bm.verts.new((1.02 * cos(a) * (1 - .05 * j), -.95 + .38 * j, .15 + 1.12 * sin(a))) for a in [pi * k / 16 for k in range(17)]] for j in range(6)]
+    for A, B in zip(ring, ring[1:]): [bm.faces.new((A[q], A[q + 1], B[q + 1], B[q])) for q in range(16)]
+    add(bm, 'rock', 0, True); prism([(1.0 * cos(a), .15 + 1.10 * sin(a)) for a in [pi * k / 18 for k in range(19)]], .04, 'hole', (0, .10, 0), (pi / 2, 0, 0), 0)
+    box((0, -.10, .165), (1.9, 2.5, .03), 'dark', .005); [box((s * .98, 1.22, .36), (.10, .55, .46), 'paint', .03) for s in (-1, 1)]; box((0, 1.2, .24), (.86, .62, .10), 'dark', .02); [cyl((0, 1.0 + k * .13, .30), .045, .80, 'steel', (0, pi / 2, 0), n=14, bevel=0) for k in range(4)]
+    [lamp((s * .80, 1.02, 1.36), 'glow', .05) for s in (-1, 1)]; box((0, 1.10, 1.72), (.70, .05, .26), 'paint', .02); box((0, 1.13, 1.72), (.52, .02, .09), 'cleanglow', .004); [tube((s * .28, 1.08, 1.60), (s * .28, 1.02, 1.42), .02, 'dark') for s in (-1, 1)]
+    for k in range(12): a = random.uniform(.2, 2.94); lathe([(0, .09), (.10, .05), (.13, 0)], 'stone', (1.42 * cos(a) * random.uniform(.9, 1.0), random.choice((-1, 1)) * random.uniform(.5, 1.35), .13), (0, 0, random.random() * 6), 7)
+    part('fill', (0, 1.05, .30)); lathe([(.34, 0), (.24, .10), (.12, .17), (0, .19)], 'sand', (0, 1.02, .32), n=18)
+@model
+def fire():
+    """A camp fire: a ring of stones, crossed logs, embers and a kettle on a tripod."""
+    part('body'); random.seed(4)
+    for k in range(11): a = k * 2 * pi / 11; lathe([(0, .13), (.06, .125), (.10, .08), (.11, .03), (.09, -.04)], 'stone', (.40 * cos(a), .40 * sin(a), 0), (random.uniform(-.15, .15), random.uniform(-.15, .15), a), 9)
+    lathe([(0, .05), (.22, .04), (.34, .0)], 'dark', n=24); [tube((.30 * cos(a), .30 * sin(a), .05), (-.05 * cos(a), -.05 * sin(a), .30), .034, 'wood', 10) for a in [k * 2 * pi / 6 + .3 for k in range(6)]]
+    for k in range(3): a = k * 2 * pi / 3 + .1; tube((.46 * cos(a), .46 * sin(a), 0), (.03 * cos(a), .03 * sin(a), 1.02), .014, 'dark', 8)
+    tube((0, 0, 1.0), (0, 0, .82), .006, 'steel', 6); lathe([(0, .54), (.09, .55), (.12, .60), (.115, .68), (.07, .73), (.075, .74), (0, .77)], 'copperold', n=24); pipe([(-.09, 0, .72), (-.07, 0, .80), (0, 0, .83), (.07, 0, .80), (.09, 0, .72)], .006, 'dark'); pipe([(.11, 0, .62), (.16, 0, .66), (.18, 0, .72)], .014, 'copperold')
+    part('embers'); [lathe([(0, .035), (.03, .03), (.045, .008), (.045, 0)], 'heat' if k % 3 else 'glow', (random.uniform(-.17, .17), random.uniform(-.17, .17), .045), n=8) for k in range(13)]
+@model
+def boat():
+    """An old wooden rowing boat, 3.4 m, with a lantern on its bow. y forward."""
+    part('hull'); n = 18; bm = bmesh.new(); rows = []
+    def W(t): return .62 * (1 - max(0, (t - .45) / .55) ** 2.2) * (1 - .22 * max(0, (.25 - t) / .25) ** 1.5)
+    def K(t): return -.20 + .30 * max(0, (t - .62) / .38) ** 2 + .05 * max(0, (.18 - t) / .18)
+    def G(t): return .36 + .20 * abs(t - .42) ** 2 * 3
+    for sgn, thick in ((1, 0), (0, .035)):
+        g = []
+        for i in range(n + 1):
+            t = i / n; y = -1.65 + 3.4 * t; w = max(.012, W(t) - thick); k = K(t) + thick * 1.2; h = G(t); g.append([bm.verts.new((sx * w * f, y - (thick if i == n else 0), k + (h - k) * e)) for sx, f, e in ((-1, 1, 1), (-1, .97, .62), (-1, .82, .28), (-1, .45, .05), (1, 0, 0), (1, .45, .05), (1, .82, .28), (1, .97, .62), (1, 1, 1))])
+        for A, B in zip(g, g[1:]): [bm.faces.new((A[q], A[q + 1], B[q + 1], B[q])) for q in range(8)]
+        rows.append(g)
+    a, b = rows
+    for i in range(n): [bm.faces.new((a[i][q], a[i + 1][q], b[i + 1][q], b[i][q])) for q in (0, 8)]
+    [bm.faces.new([bm.verts.new(v.co + Vector((0, d, 0))) for v in g[0]]) for g, d in ((a, 0), (b, .035))]; bm.faces.new([bm.verts.new(p) for p in ((-W(0), -1.65, G(0)), (W(0), -1.65, G(0)), (W(0), -1.61, G(0)), (-W(0), -1.61, G(0)))]); add(bm, 'wood', 0, False)
+    [pipe([(s * W(i / n), -1.65 + 3.4 * i / n, G(i / n) + .01) for i in range(n + 1)], .028, 'trunk') for s in (-1, 1)]
+    [box((0, y, .20), (2 * w, .26, .04), 'wood', .01) for y, w in ((-1.05, .54), (-.10, .58), (.80, .50))]; [box((0, y, -.02 + .02 * k), (.12, .95, .02), 'trunk', .004) for k, y in ((0, -.6), (0, .4))]; [box((x, -.1, -.06), (.14, 2.1, .02), 'trunk', .004) for x in (-.24, .24)]
+    [tube((s * .60, .22, .40), (s * .60, .22, .50), .016, 'dark') for s in (-1, 1)]; tube((0, 1.55, .50), (0, 1.62, 1.12), .018, 'dark'); pipe([(0, 1.62, 1.12), (0, 1.72, 1.18), (0, 1.80, 1.12)], .012, 'dark'); lathe([(.05, 0), (.06, .02), (.06, .03)], 'dark', (0, 1.80, .90), n=12); lathe([(.045, .02), (.055, .08), (.045, .15)], 'lamp', (0, 1.80, .90), n=12); lathe([(.065, .15), (.03, .20), (0, .22)], 'dark', (0, 1.80, .90), n=12)
+    pipe([(.1 * cos(k * .7) * (1 + .02 * k), -1.32 + .1 * sin(k * .7), -.03 + .006 * k) for k in range(40)], .013, 'canvas', 8)
+    for s, q in ((-1, 'oarL'), (1, 'oarR')):
+        part(q, (s * .60, .22, .47)); tube((s * .16, .22, .56), (s * 1.95, .22, .10), .022, 'trunk'); hull([(s * 1.90, .22 - .08, .10), (s * 2.42, .22 - .10, -.03), (s * 2.42, .22 + .10, -.03), (s * 1.90, .22 + .08, .10), (s * 1.90, .22 - .08, .125), (s * 2.42, .22 - .10, -.005), (s * 2.42, .22 + .10, -.005), (s * 1.90, .22 + .08, .125)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'trunk', .006)
+@model
+def find_pearl():
+    """A pearl as big as a head in its open shell."""
+    part('body')
+    for sgn, tilt in ((1, 0), (-1, 1.25)):
+        bm = bmesh.new(); g = []
+        for i in range(9):
+            r = .04 + .30 * i / 8; g.append([bm.verts.new((r * sin(a) * 1.05, -.05 + r * cos(a) * .95, (.10 * (i / 8) ** 2 + .012 * cos(a * 17) * i / 8) * 1.0)) for a in [-1.75 + 3.5 * k / 34 for k in range(35)]])
+        for A, B in zip(g, g[1:]): [bm.faces.new((A[q], A[q + 1], B[q + 1], B[q])) for q in range(34)]
+        ex = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:]); bmesh.ops.translate(bm, vec=(0, 0, -.03), verts=[v for v in ex['geom'] if isinstance(v, bmesh.types.BMVert)]); place(bm, (0, -.14 if tilt else 0, .05 if tilt else .02), (tilt, 0, 0)); add(bm, 'bone' if not tilt else 'eyew', 0, True)
+    lathe([(.155 * sin(t), -.155 * cos(t)) for t in [k * pi / 18 for k in range(19)]], 'pearl', (0, .08, .22), n=36)
+@model
+def fishglow():
+    part('body'); lathe([(0, -.16), (.02, -.14), (.045, -.06), (.05, .02), (.035, .10), (0, .15)], 'fishy', (0, 0, 0), (-pi / 2, 0, 0), 14)
+    part('tail', (0, -.14, 0)); hull([(-.003, -.13, 0), (-.003, -.26, .07), (-.003, -.22, 0), (-.003, -.26, -.07), (.003, -.13, 0), (.003, -.26, .07), (.003, -.22, 0), (.003, -.26, -.07)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'fishy', 0)
+@model
+def lakeplant():
+    """Pale lily pads with a glowing bud, for the water in the dark."""
+    random.seed(2); part('body')
+    for k in range(6):
+        a = k * 1.1; r = .30 * (k > 0) + .16 * (k % 2); c = (r * cos(a), r * sin(a), .012 + .004 * k); R = random.uniform(.13, .22); bm = bmesh.new(); m = bm.verts.new((c[0], c[1], c[2] - .004)); v = [bm.verts.new((c[0] + R * cos(q + a), c[1] + R * sin(q + a), c[2] + .012)) for q in [.25 + (2 * pi - .5) * i / 22 for i in range(23)]]; [bm.faces.new((m, v[i], v[i + 1])) for i in range(22)]; add(bm, 'leaf', 0, True)
+    tube((0, 0, 0), (.02, 0, .16), .008, 'leafstem', 6); [lathe([(0, 0), (.022, .02), (.016, .06), (0, .09)], 'shroom', (.02, 0, .15), (.5 * cos(k * 1.257), .5 * sin(k * 1.257), 0), 8) for k in range(5)]; lathe([(0, 0), (.02, .02), (.012, .055), (0, .07)], 'lamp', (.02, 0, .16), n=8)
+
+# ---------------- things for the tent. All stand on the floor at the origin and look along +y
+def cushion(at, w, d, h, mat, yaw=0):
+    bm = bmesh.new(); N = 12; M_ = Matrix.Translation(at) @ Euler((0, 0, yaw)).to_matrix().to_4x4()
+    for s in (1, -1):
+        g = [[bm.verts.new(M_ @ Vector((w / 2 * x * (1 - .06 * (1 - y * y)), d / 2 * y * (1 - .06 * (1 - x * x)), h / 2 + s * h / 2 * ((1 - x ** 4) * (1 - y ** 4)) ** .5))) for x in [-1 + 2 * i / N for i in range(N + 1)]] for y in [-1 + 2 * j / N for j in range(N + 1)]]
+        [bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i])) for j in range(N) for i in range(N)]
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.002); add(bm, mat, 0, True)
+@model
+def deco0():
+    part('body'); lathe([(0, .012), (.92, .012), (.95, .006), (.95, 0)], 'rug', n=56); [lathe([(a, .0135), (b, .0135)], m, n=56) for a, b, m in ((.80, .86, 'rug2'), (.52, .56, 'rug2'), (.20, .30, 'canvas'))]
+    for k in range(16): a = k * pi / 8; prism([(0, -.045), (.10, 0), (0, .045), (-.10, 0)], .003, 'rug2' if k % 2 else 'canvas', (.68 * cos(a), .68 * sin(a), .012), (0, 0, a), 0)
+    for k in range(64): a = k * pi / 32; tube((.94 * cos(a), .94 * sin(a), .005), (1.01 * cos(a), 1.01 * sin(a), .003), .005, 'canvas', 4)
+@model
+def deco1():
+    part('body'); cushion((0, 0, 0), .62, .62, .20, 'rug'); cushion((.50, .12, 0), .52, .52, .17, 'rug2', .5); cushion((.12, .10, .17), .46, .46, .16, 'canvas', .8); [lathe([(0, .03), (.02, .02), (.02, 0)], 'gold', p, n=10) for p in ((0, 0, .19), (.50, .12, .16), (.12, .10, .32))]
+@model
+def deco2():
+    part('body'); box((0, 0, .11), (1.70, .72, .10), 'wood', .02); [cyl((x, y, .04), .035, .10, 'wood', n=12) for x in (-.76, .76) for y in (-.28, .28)]; [cushion((x, .02, .15), .80, .68, .18, 'rug') for x in (-.41, .41)]; [cushion((x, -.16, .30), .50, .28, .24, m) for x, m in ((-.55, 'rug2'), (0, 'canvas'), (.55, 'rug2'))]; [box((s * .84, 0, .26), (.07, .74, .26), 'wood', .02) for s in (-1, 1)]; box((0, -.36, .34), (1.74, .06, .44), 'wood', .02); [prism([(0, -.05), (.05, 0), (0, .05), (-.05, 0)], .01, 'gold', (x, -.39, .36), (pi / 2, 0, 0), 0) for x in (-.6, -.3, 0, .3, .6)]
+@model
+def deco3():
+    part('body'); [lathe(p, m, n=8) for p, m in (([(0, 0), (.10, 0), (.11, .02), (.09, .05), (.09, .06)], 'copper'), ([(.10, .28), (.12, .30), (.06, .38), (.03, .42), (0, .43)], 'copper'))]; [tube((.093 * cos(a), .093 * sin(a), .05), (.103 * cos(a), .103 * sin(a), .29), .008, 'copper', 6) for a in [k * pi / 4 for k in range(8)]]; lathe([(.03, .055), (.03, .16), (.012, .18), (0, .22)], 'lamp', n=12); pipe([(.05 * cos(a), 0, .46 + .05 * sin(a)) for a in [k * pi / 8 for k in range(17)]], .006, 'copper'); lathe([(.086, .06), (.096, .28)], 'glassitem', n=8)
+@model
+def deco4():
+    """A string of lights, 3 m, that hangs at 2.1 m."""
+    part('body'); P = [Vector((-1.5 + 3 * k / 24, 0, 2.15 - .28 * (1 - (k / 12 - 1) ** 2))) for k in range(25)]; pipe(P, .006, 'dark', 6); [lathe([(.012, 0), (.012, -.03), (.03, -.05), (.032, -.08), (0, -.105)], ('lamp', 'glow', 'cleanglow')[k % 3], tuple(P[2 * k + 1]), n=12) for k in range(12)]; [lathe([(0, .02), (.02, .015), (.02, 0)], 'steel', tuple(P[i]), n=8) for i in (0, 24)]
+@model
+def deco5():
+    part('body'); lathe([(0, .05), (.16, .05), (.18, .02), (.18, 0)], 'wood', n=24); tube((0, 0, .04), (0, 0, 1.95), .018, 'wood'); tube((-.34, 0, 1.86), (.34, 0, 1.86), .013, 'gold'); lathe([(0, .08), (.03, .05), (.025, .02), (0, 0)], 'gold', (0, 0, 1.94), n=14); bm = bmesh.new()
+    g = [[bm.verts.new((-.30 + .60 * i / 10, .018 * sin(i * 1.1 + j * .5) + .02, 1.85 - (1.15 + .16 * (1 - abs(i / 5 - 1))) * j / 12)) for i in range(11)] for j in range(13)]; [bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i])) for j in range(12) for i in range(10)]; ex = bmesh.ops.extrude_face_region(bm, geom=bm.faces[:]); bmesh.ops.translate(bm, vec=(0, -.008, 0), verts=[v for v in ex['geom'] if isinstance(v, bmesh.types.BMVert)]); add(bm, 'rug', 0, True)
+    pipe([(.15 * sin(t) * (.4 + .6 * t / 9), .045, 1.48 - .062 * t) for t in [k * .3 for k in range(31)]], .017, 'gold', 8); [box((0, .042, z), (.56, .006, .02), 'rug2', 0) for z in (1.72, .82)]
+@model
+def deco6():
+    part('body'); lathe([(0, 0), (.13, 0), (.17, .10), (.20, .30), (.22, .32), (.22, .36), (.19, .36), (.18, .30), (0, .30)], 'copperold', n=28); lathe([(0, .315), (.18, .31)], 'soil', n=20); random.seed(3)
+    tube((0, 0, .30), (.02, 0, .74), .035, 'trunk', 10)
+    for k in range(13):
+        a = k * 2.4; L = random.uniform(.42, .62); up = random.uniform(.25, .65); pts = [Vector((.02 + L * t * cos(a), L * t * sin(a), .74 + up * t - .62 * t * t)) for t in [i / 8 for i in range(9)]]; pipe(pts, .006, 'leafstem', 5)
+        for i in range(1, 9):
+            for s in (-1, 1): d = Vector((-sin(a), cos(a), 0)) * s; q = pts[i]; l = .15 * (1.1 - abs(i / 8 - .5)); e = q + d * l + Vector((cos(a), sin(a), 0)) * .07 + Vector((0, 0, -.04)); hull([q, (q + e) / 2 + Vector((cos(a), sin(a), 0)) * .012, e, (q + e) / 2 - Vector((cos(a), sin(a), 0)) * .012], [(0, 1, 2, 3)], 'leaf', 0)
+@model
+def deco7():
+    part('body'); lathe([(0, .02), (.26, .02), (.29, .035), (.30, .03), (.27, 0), (0, 0)], 'copper', n=40); lathe([(0, 0), (.05, .003), (.07, .04), (.065, .08), (.034, .11), (.036, .115), (0, .135)], 'mirror', (-.06, .05, .02), n=28); pipe([(.0, .05, .07), (.05, .05, .10), (.07, .05, .14)], .009, 'mirror'); [lathe([(0, .002), (.02, .004), (.025, .06), (.022, .06), (.018, .008), (0, .007)], 'glassitem', (x, y, .02), n=18) for x, y in ((.12, -.08), (.05, -.16), (-.10, -.14))]; [lathe([(0, .02), (.012, .012), (.012, 0)], 'date', (.13 + .025 * cos(k * 1.3), .10 + .025 * sin(k * 1.3), .02 + .012 * (k > 4)), n=8) for k in range(8)]
+@model
+def deco8():
+    part('body')
+    for x, y, s, m in ((-.20, 0, 1.0, 'stone'), (.18, .08, .72, 'copperold'), (.05, -.20, .5, 'rust')):
+        lathe([(0, 0), (.10 * s, 0), (.17 * s, .14 * s), (.19 * s, .28 * s), (.13 * s, .44 * s), (.07 * s, .50 * s), (.075 * s, .56 * s), (.10 * s, .59 * s), (.085 * s, .59 * s), (.06 * s, .54 * s)], m, (x, y, 0), n=32); [pipe([(x + (r + .003) * s * cos(a), y + (r + .003) * s * sin(a), z * s + .012 * s * sin(a * 9)) for a in [k * pi / 24 for k in range(49)]], .006 * s, 'canvas', 5) for r, z in ((.186, .24), (.178, .34))]
+@model
+def deco9():
+    part('body'); lathe([(0, .10), (.17, .10), (.20, .07), (.20, 0)], 'wood', n=28); pts = [(0, .10 * sin(t * 1.5) - .02, .10 + .86 * t) for t in [k / 14 for k in range(15)]]
+    bm = bmesh.new(); g = [[bm.verts.new((p[0] + .10 * (1 - k / 14) ** .8 * cos(a) + .001 * cos(a), p[1] + .10 * (1 - k / 14) ** .8 * sin(a) + .001 * sin(a), p[2])) for a in [q * pi / 9 for q in range(18)]] for k, p in enumerate(pts)]; [bm.faces.new((A[q], A[(q + 1) % 18], B[(q + 1) % 18], B[q])) for A, B in zip(g, g[1:]) for q in range(18)]; add(bm, 'bone', 0, True); [lathe([(.108 - k * .006, 0), (.115 - k * .006, .012), (.108 - k * .006, .024)], 'gold', (0, -.015 + .02 * k, .13 + k * .05), n=24) for k in range(2)]; box((0, .185, .05), (.16, .012, .05), 'gold', .004)
+@model
+def deco10():
+    part('body'); random.seed(9); bm = bmesh.new(); g = []
+    for i in range(9): r = .46 * i / 8; g.append([bm.verts.new((r * cos(a) * (1 + .06 * sin(a * 3)), r * sin(a), .26 * (1 - (i / 8) ** 1.6) + .008 * random.random())) for a in [k * pi / 14 for k in range(28)]])
+    [bm.faces.new((A[q], A[(q + 1) % 28], B[(q + 1) % 28], B[q])) for A, B in zip(g, g[1:]) for q in range(28)]; add(bm, 'gold', 0, True)
+    for k in range(120): a = random.random() * 6.283; r = .50 * random.random() ** .5; z = .26 * (1 - (min(1, r / .46)) ** 1.6) + .008; cyl((r * cos(a), r * sin(a), z), .026, .006, 'gold', (random.uniform(-.6, .6), random.uniform(-.6, .6), 0), n=12, bevel=0)
+    lathe([(0, .02), (.05, .03), (.03, .10), (.02, .13), (.07, .20), (.09, .28), (.08, .28), (.06, .21), (0, .16)], 'gold', (.14, .05, .20), (.35, .25, 0), 24); [lathe([(0, .04), (.03, .015), (0, -.03)], 'gem' if k % 2 else 'red', (.2 * cos(k * 1.7), .2 * sin(k * 1.7), .22), n=6) for k in range(5)]
+@model
+def deco11():
+    """A golden sandworm that rises out of its stone."""
+    part('body'); lathe([(0, .16), (.24, .16), (.27, .12), (.30, .02), (.30, 0)], 'tomb', n=8); P = [Vector((.10 * sin(t * 5.2), -.10 + .16 * sin(t * 3.0), .10 + .92 * t)) for t in [k / 34 for k in range(35)]]; bm = bmesh.new(); g = []
+    for k, p in enumerate(P):
+        d = (P[min(34, k + 1)] - P[max(0, k - 1)]).normalized(); x = d.cross(Vector((0, 1, 0))).normalized(); y = d.cross(x); r = .115 * (1 - .28 * k / 34) * (1 + .06 * (k % 2)); g.append([bm.verts.new(p + (x * cos(a) + y * sin(a)) * r) for a in [q * pi / 11 for q in range(22)]])
+    e = P[-1]; d = (P[-1] - P[-2]).normalized(); x = d.cross(Vector((0, 1, 0))).normalized(); y = d.cross(x); g.append([bm.verts.new(e + d * .03 + (x * cos(a) + y * sin(a)) * .10) for a in [q * pi / 11 for q in range(22)]]); g.append([bm.verts.new(e - d * .08 + (x * cos(a) + y * sin(a)) * .04) for a in [q * pi / 11 for q in range(22)]])
+    [bm.faces.new((A[q], A[(q + 1) % 22], B[(q + 1) % 22], B[q])) for A, B in zip(g, g[1:]) for q in range(22)]; add(bm, 'gold', 0, True)
+    for k in range(16): a = k * pi / 8; v = x * cos(a) + y * sin(a); tube(e + d * .02 + v * .082, e + d * .075 + v * .05, .006, 'white', 5)
+
+# ---------------- instruments, held before the body: origin = the middle of the body of the instrument, y forward, neck to the left (-x)
+@model
+def lyra():
+    """A small pear-shaped fiddle, stood on the knee, with its bow."""
+    part('body'); hull_ = [(.0, -.15), (.05, -.14), (.085, -.08), (.09, 0), (.07, .08), (.035, .15), (.022, .20)]; bm = bmesh.new()
+    g = [[bm.verts.new((w * cos(a), -.055 * (w / .09) * sin(a) * 1.0, z)) for a in [pi * q / 12 for q in range(13)]] for w, z in hull_[1:]]; [bm.faces.new((A[q], A[q + 1], B[q + 1], B[q])) for A, B in zip(g, g[1:]) for q in range(12)]; add(bm, 'wood', 0, True)
+    prism([(w, z) for w, z in hull_] + [(-w, z) for w, z in hull_[1:][::-1]], .008, 'rug2', (0, .006, 0), (pi / 2, 0, 0), .002); box((0, -.005, .27), (.045, .03, .16), 'wood', .008); lathe([(0, .02), (.04, .015), (.04, -.015), (0, -.02)], 'wood', (0, -.005, .37), (pi / 2, 0, 0), 18); [tube((x, .012, -.10), (x * .7, .014, .36), .0014, 'steel', 4) for x in (-.012, 0, .012)]; box((0, .014, -.05), (.05, .012, .006), 'bone', .001); [prism([(0, -.02), (.012, 0), (0, .02), (-.004, 0)], .002, 'dark', (s * .045, .0075, -.01), (pi / 2, 0, 0), 0) for s in (-1, 1)]
+    part('bow', (0, .05, -.03)); pipe([(-.28 + .56 * t, .05 + .05 * (1 - (2 * t - 1) ** 2), -.03) for t in [k / 16 for k in range(17)]], .005, 'trunk', 6); box((0, .045, -.03), (.54, .003, .008), 'canvas', 0)
+@model
+def flute():
+    """A shepherd's flute of cane."""
+    part('body'); lathe([(.010, -.30), (.013, -.30), (.013, .30), (.010, .30)], 'straw', (0, 0, 0), (0, pi / 2, 0), 16); [lathe([(.0135, -.008), (.0150, 0), (.0135, .008)], 'rug', (x, 0, 0), (0, pi / 2, 0), 14) for x in (-.27, -.1, .08, .27)]; [cyl((x, 0, .0125), .0045, .003, 'dark', n=10, bevel=0) for x in (-.22, -.18, -.14, -.05, -.01, .03)]
+@model
+def defi():
+    """A frame drum with jingles."""
+    part('body'); pipe([(.19 * cos(a), 0, .19 * sin(a)) for a in [k * pi / 24 for k in range(49)]], .012, 'wood', 8); lathe([(.186, -.028), (.196, -.028), (.196, .028), (.186, .028)], 'wood', (0, 0, 0), (pi / 2, 0, 0), 48); lathe([(0, 0), (.19, 0)], 'canvas', (0, .028, 0), (-pi / 2, 0, 0), 48); [lathe([(0, .003), (.022, .001), (.022, -.001), (0, -.003)], 'gold', (.191 * cos(a) + .0, y, .191 * sin(a)), (pi / 2, 0, 0), 14) for a in [k * pi / 4 + .4 for k in range(8)] for y in (-.010, .004)]
+    pipe([(.10 * sin(t) , .030, .10 * cos(t)) for t in [k * pi / 16 for k in range(33)]], .003, 'rug', 5)
+@model
+def lute():
+    """A long-necked lute with a round back."""
+    part('body'); prof = [(-.19, .0), (-.18, .07), (-.13, .13), (-.04, .155), (.06, .13), (.14, .08), (.20, .035)]; bm = bmesh.new(); g = [[bm.verts.new((-x, -.16 * (w / .155) * sin(a) * .9, w * cos(a))) for a in [pi * q / 14 for q in range(15)]] for x, w in prof[1:]]; [bm.faces.new((A[q], A[q + 1], B[q + 1], B[q])) for A, B in zip(g, g[1:]) for q in range(14)]; add(bm, 'wood', 0, True)
+    prism([(-x, w) for x, w in prof] + [(-x, -w) for x, w in prof[1:][::-1]], .008, 'rug2', (0, .006, 0), (pi / 2, 0, 0), .002); lathe([(.030, 0), (.042, .002), (.030, .004)], 'dark', (-.02, .007, 0), (-pi / 2, 0, 0), 24); cyl((-.02, .0075, 0), .030, .001, 'hole', (pi / 2, 0, 0), n=20, bevel=0); box((-.48, -.004, 0), (.58, .022, .036), 'wood', .006); box((-.82, -.03, 0), (.14, .022, .045), 'dark', .005, (0, 0, -.45)); [tube((.13, .016, y), (-.77, .012, y * .7), .0013, 'steel', 4) for y in (-.012, -.004, .004, .012)]; box((.13, .012, 0), (.012, .010, .08), 'dark', .002); [tube((-.79 - .02 * k, -.02 - .01 * k, s * .02), (-.79 - .02 * k, -.02 - .01 * k, s * .055), .005, 'bone', 6) for k in range(3) for s in (-1, 1)]
+
 if __name__ == '__main__':
     bpy.ops.wm.read_factory_settings(use_empty=True); a = sys.argv[1:]
     for n in a or M: bake(n)

@@ -5,7 +5,7 @@ namespace SandBarons
     public class Rope
     {
         public int id, a, b; public float ax, az, bx, bz, len, s; public float[] pd, py;       // pylons: how far from a, how high their top
-        public byte[] item, n; public readonly int[][] box = { new int[Rules.Items], new int[Rules.Items] }; public readonly int[] nextOut = new int[2]; public const float Gap = 9, Speed = 4.2f, Side = .95f; public const int Store = 240;
+        public bool bore; public float dug; public int worm; public byte[] item, n; public readonly int[][] box = { new int[Rules.Items], new int[Rules.Items] }; public readonly int[] nextOut = new int[2]; public const float Gap = 9, Speed = 4.2f, Side = .95f; public const int Store = 240;
         public int Count => item.Length; public float Loop => 2 * len;
         /// <summary>Where bucket k is on the loop: 0 at station a, len at station b, then back.</summary>
         public float At(int k, float s) { float q = (k * Loop / Count + s) % Loop; return q; }
@@ -37,8 +37,8 @@ namespace SandBarons
         {
             foreach (var t in ropes)
             {
-                if (!byId.TryGetValue(t.a, out var a) || !byId.TryGetValue(t.b, out var b)) continue; bool ok = !a.broken && !b.broken; a.on = b.on = ok; if (!ok || PowerRatio <= .05f || powerMade == 0 && charge <= 1) { a.on = b.on = false; continue; }
-                float was = t.s; t.s += Rope.Speed * Math.Min(1, PowerRatio) * dt; int cap = Bucket(t);
+                if (!byId.TryGetValue(t.a, out var a) || !byId.TryGetValue(t.b, out var b)) continue; bool ok = !a.broken && !b.broken && (!t.bore || t.dug >= 1); a.on = b.on = ok; if (!ok || !t.bore && (PowerRatio <= .05f || powerMade == 0 && charge <= 1)) { a.on = b.on = false; continue; }
+                float was = t.s; t.s += (t.bore ? BoreSpeed : Rope.Speed * Math.Min(1, PowerRatio)) * dt; int cap = t.bore ? BoreLoad : Bucket(t);
                 for (int k = 0; k < t.Count; k++) { float p = t.At(k, was), q = p + (t.s - was); if (p < t.len && q >= t.len) Pass(t, k, 1, b, cap); else if (q >= t.Loop) Pass(t, k, 0, a, cap); } if (t.s > t.Loop) t.s -= t.Loop;
             }
         }
@@ -47,8 +47,8 @@ namespace SandBarons
             if (t.n[k] > 0) { int m = Math.Min(t.n[k], Rope.Store - t.Total(e)); if (m > 0) { t.box[e][t.item[k]] += m; t.n[k] -= (byte)m; st.outN += m; st.outV += m * Rules.Price((Item)t.item[k]); } if (t.n[k] > 0) return; }
             int best = 0; for (int i = 1; i < Rules.Items; i++) if (st.stock[i] > st.stock[best]) best = i; if (best == 0) { t.item[k] = 0; return; } int g = Math.Min(cap, st.stock[best]); st.stock[best] -= g; t.item[k] = (byte)best; t.n[k] = (byte)g; st.sent = -1;
         }
-        public static void WriteR(BinaryWriter o, Rope t) { o.Write(t.id); o.Write(t.a); o.Write(t.b); o.Write(t.ax); o.Write(t.az); o.Write(t.bx); o.Write(t.bz); o.Write(t.len); o.Write(t.s); o.Write((byte)t.pd.Length); for (int i = 0; i < t.pd.Length; i++) { o.Write(t.pd[i]); o.Write(t.py[i]); } o.Write((byte)t.Count); WriteLoads(o, t); foreach (var q in t.box) foreach (int i in q) o.Write((ushort)i); }
-        public static Rope ReadR(BinaryReader r) { var t = new Rope { id = r.ReadInt32(), a = r.ReadInt32(), b = r.ReadInt32(), ax = r.ReadSingle(), az = r.ReadSingle(), bx = r.ReadSingle(), bz = r.ReadSingle(), len = r.ReadSingle(), s = r.ReadSingle() }; int n = r.ReadByte(); t.pd = new float[n]; t.py = new float[n]; for (int i = 0; i < n; i++) { t.pd[i] = r.ReadSingle(); t.py[i] = r.ReadSingle(); } n = r.ReadByte(); t.item = new byte[n]; t.n = new byte[n]; ReadLoads(r, t); foreach (var q in t.box) for (int i = 0; i < q.Length; i++) q[i] = r.ReadUInt16(); return t; }
+        public static void WriteR(BinaryWriter o, Rope t) { o.Write(t.id); o.Write(t.a); o.Write(t.b); o.Write(t.ax); o.Write(t.az); o.Write(t.bx); o.Write(t.bz); o.Write(t.len); o.Write(t.s); o.Write((byte)t.pd.Length); for (int i = 0; i < t.pd.Length; i++) { o.Write(t.pd[i]); o.Write(t.py[i]); } o.Write((byte)t.Count); WriteLoads(o, t); foreach (var q in t.box) foreach (int i in q) o.Write((ushort)i); o.Write(t.bore); o.Write(t.dug); o.Write(t.worm); }
+        public static Rope ReadR(BinaryReader r, int ver = Version) { var t = new Rope { id = r.ReadInt32(), a = r.ReadInt32(), b = r.ReadInt32(), ax = r.ReadSingle(), az = r.ReadSingle(), bx = r.ReadSingle(), bz = r.ReadSingle(), len = r.ReadSingle(), s = r.ReadSingle() }; int n = r.ReadByte(); t.pd = new float[n]; t.py = new float[n]; for (int i = 0; i < n; i++) { t.pd[i] = r.ReadSingle(); t.py[i] = r.ReadSingle(); } n = r.ReadByte(); t.item = new byte[n]; t.n = new byte[n]; ReadLoads(r, t); foreach (var q in t.box) for (int i = 0; i < q.Length; i++) q[i] = r.ReadUInt16(); if (ver > 12) { t.bore = r.ReadBoolean(); t.dug = r.ReadSingle(); t.worm = r.ReadInt32(); } return t; }
         public static void WriteLoads(BinaryWriter o, Rope t) { for (int i = 0; i < t.Count; i++) o.Write((byte)(t.item[i] << 6 | Math.Min(63, (int)t.n[i]))); }
         public static void ReadLoads(BinaryReader r, Rope t) { for (int i = 0; i < t.Count; i++) { int v = r.ReadByte(); t.item[i] = (byte)(v >> 6); t.n[i] = (byte)(v & 63); } }
     }

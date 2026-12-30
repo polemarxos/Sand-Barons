@@ -60,7 +60,7 @@ namespace SandBarons
         bool ClimbTick(Avatar a, float dt)
         {
             int id = a.p.id, veh = Mathf.Max(0, a.p.veh); sits.TryGetValue(id, out int was); if (veh != was) { sits[id] = veh; int car = veh != 0 ? veh : was; if (cars.ContainsKey(car)) climbs[id] = new Climb { car = car, into = veh != 0, from = a.transform.position }; }
-            if (!climbs.TryGetValue(id, out var c)) return false; var v = w.cars.Find(q => q.id == c.car); if (v == null || !cars.TryGetValue(c.car, out var cv)) { climbs.Remove(id); return false; }
+            if (!climbs.TryGetValue(id, out var c)) return false; var v = w.CarOf(c.car); if (v == null || !cars.TryGetValue(c.car, out var cv)) { climbs.Remove(id); return false; }
             if (c.t >= 1) { climbs.Remove(id); return false; } c.t = ClimbHold > 0 ? ClimbHold : Mathf.Min(1, c.t + dt / .62f); bool mate = v.mate == id; var seat = cv.m.transform.TransformPoint(SeatAt(v.kind, mate) + new Vector3(0, -.1f, 0)); var ground = c.into ? c.from : new Vector3(a.p.x, a.p.y, a.p.z); float k = c.into ? c.t : 1 - c.t, e = k * k * (3 - 2 * k);
             var p = Vector3.Lerp(ground, seat, e) + Vector3.up * Mathf.Sin(k * Mathf.PI) * .38f; var to = c.into ? cv.m.transform.eulerAngles.y : a.p.yaw; a.Boarding(p, Mathf.LerpAngle(a.transform.eulerAngles.y, to, dt * 9), k); return true;
         }

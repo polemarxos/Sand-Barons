@@ -5,7 +5,7 @@ namespace SandBarons
     public partial class AutoTest
     {
         /// <summary>Only the newest things, for a quick look.</summary>
-        IEnumerator Newest() { for (int i = 0; i < 8; i++) yield return null; G.Play(-1, true, null); for (int i = 0; i < 12; i++) yield return null; W.money = 90000000; W.earned = 5000000; for (int t = 1; t < 5; t++) W.Buy(Up.Tool); yield return New16(); }
+        IEnumerator Newest() { for (int i = 0; i < 8; i++) yield return null; G.Play(-1, true, null); for (int i = 0; i < 12; i++) yield return null; W.money = 90000000; W.earned = 5000000; for (int t = 1; t < 5; t++) W.Buy(Up.Tool); yield return New17(); }
         IEnumerator New15()
         {
             float Far(float a, float b, float c, float d) => new Vector2(a - c, b - d).magnitude; IEnumerator Wait(int n) { for (int i = 0; i < n; i++) { W.charge = W.Store; W.Tick(.05f); foreach (var q in W.ev) G.OnEvent(q); W.ev.Clear(); if (i % 2 == 0) yield return null; } }

@@ -36,7 +36,7 @@ namespace SandBarons
         public Vector3 BucketAt(int rope, int k) { foreach (var v in lines10.Values) if (v.r.id == rope) return v.bucket[k % v.bucket.Length].transform.position; return Vector3.zero; }
         void Cableways(Vector3 cam, float dt)
         {
-            foreach (var r in w.ropes) if (!lines10.TryGetValue(r.id, out var have) || have.r != r) { if (have != null) CutDown(have); lines10[r.id] = HangUp(r); } gone.Clear(); foreach (var q in lines10) if (!w.ropes.Contains(q.Value.r)) gone.Add(q.Key); foreach (int k in gone) { CutDown(lines10[k]); lines10.Remove(k); }
+            foreach (var r in w.ropes) if (!r.bore) if (!lines10.TryGetValue(r.id, out var have) || have.r != r) { if (have != null) CutDown(have); lines10[r.id] = HangUp(r); } gone.Clear(); foreach (var q in lines10) if (!w.ropes.Contains(q.Value.r)) gone.Add(q.Key); foreach (int k in gone) { CutDown(lines10[k]); lines10.Remove(k); }
             foreach (var v in lines10.Values)
             {
                 var r = v.r; if (!w.byId.TryGetValue(r.a, out var a) || !w.byId.TryGetValue(r.b, out var bb)) continue; float ya = a.y + World.RopeTop, yb = bb.y + World.RopeTop; if (Mathf.Abs(ya - v.ya) + Mathf.Abs(yb - v.yb) > .04f) { v.ya = ya; v.yb = yb; v.sup.Clear(); v.sup.Add(new Vector2(0, ya)); for (int i = 0; i < r.pd.Length; i++) v.sup.Add(new Vector2(r.pd[i], r.py[i] + .1f)); v.sup.Add(new Vector2(r.len, yb)); Spin(v); }

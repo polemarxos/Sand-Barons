@@ -15,7 +15,7 @@ namespace SandBarons
             if (v <= 0) return; g /= v; c.dig += v / Rules.UnitVolume / Rules.UnitsPerLoad; int k = Math.Min(room, (int)c.dig); if (k < 1) return; c.dig = Math.Min(2, c.dig - k); for (int i = 0; i < k; i++) c.box[(int)Kind(g)]++; if (players.TryGetValue(c.driver, out var p)) Did(p, d => d.mach += k * Rules.UnitsPerLoad); swept += k * Rules.UnitsPerLoad;
         }
         /// <summary>The driver gets out and it goes on alone. Whoever takes the wheel stops that.</summary>
-        public bool Alone(Player p, int id) { var c = cars.Find(q => q.id == id); if (c == null || c.kind != VKind.Sweeper) return false; if (c.driver == p.id) Board(p, 0); else if (c.driver != 0 || Dist(p.x, p.z, c.x, c.z) > 7) return false; c.auto = !c.auto || c.driver == p.id; c.wait = 0; c.home = false; c.stuck = 0; E(EvKind.Alone, c.x, c.y, c.z, c.id, c.auto ? 1 : 0); return true; }
+        public bool Alone(Player p, int id) { var c = CarOf(id); if (c == null || c.kind != VKind.Sweeper) return false; if (c.driver == p.id) Board(p, 0); else if (c.driver != 0 || Dist(p.x, p.z, c.x, c.z) > 7) return false; c.auto = !c.auto || c.driver == p.id; c.wait = 0; c.home = false; c.stuck = 0; E(EvKind.Alone, c.x, c.y, c.z, c.id, c.auto ? 1 : 0); return true; }
         /// <summary>busy: 0 on its way, 1 sweeps, 2 sells, 3 waits, 4 nothing left to sweep.</summary>
         void RunSweeper(Vehicle c, float dt)
         {

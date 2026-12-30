@@ -66,9 +66,9 @@ namespace SandBarons
         /// <summary>Only the nearest few flood lights are real lights.</summary>
         void Lamps(Vector3 cam, float dt)
         {
-            lampT -= dt; if (lampT > 0) return; lampT = .5f; lampAt.Clear(); foreach (var v in b.Values) if (v.b.on && v.b.kind == BKind.Lamp) lampAt.Add(v); lampAt.Sort((x, y) => (x.m.transform.position - cam).sqrMagnitude.CompareTo((y.m.transform.position - cam).sqrMagnitude));
+            lampT -= dt; if (lampT > 0) return; lampT = .5f; lampAt.Clear(); foreach (var v in b.Values) if (v.b.on && (v.b.kind == BKind.Lamp || v.b.kind == BKind.Fire)) lampAt.Add(v); lampAt.Sort((x, y) => (x.m.transform.position - cam).sqrMagnitude.CompareTo((y.m.transform.position - cam).sqrMagnitude));
             int max = PostFx.quality == 0 ? 3 : 7; while (lights.Count < max) { var l = new GameObject("flood").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; Haze.On(l, 1); lights.Add(l); }
-            for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count && w.PowerRatio > .2f; lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, 1, 1.7f)); lights[i].range = la ? 19 : 8; lights[i].intensity = la ? 2.3f : 1.7f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .42f, .14f); }
+            for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count && (w.PowerRatio > .2f || lampAt[i].b.kind == BKind.Fire); lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, .85f, 0)); lights[i].range = la ? 19 : 12; lights[i].intensity = la ? 2.3f : 1.7f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .42f, .14f); }
         }
 
         void More(BView v, float dt)
@@ -78,7 +78,7 @@ namespace SandBarons
             {
                 case BKind.Battery: m.P("gauge").localScale = new Vector3(1, Mathf.Max(.02f, w.Store > 0 ? w.charge / w.Store : 0), 1); break;
                 case BKind.Lamp: if (v.lampOn != (o.on ? 1 : 0)) { v.lampOn = o.on ? 1 : 0; foreach (var r in m.GetComponentsInChildren<MeshRenderer>()) if (r.name == "floodlamp") r.enabled = o.on; } break;
-                case BKind.Sonic: { var t = m.P("rings"); float k = 1 + .10f * Mathf.Sin(Time.time * 7) * v.pow; t.localScale = new Vector3(k, 1, k); break; }
+                case BKind.Fire: Burn(v, dt); break; case BKind.Sonic: { var t = m.P("rings"); float k = 1 + .10f * Mathf.Sin(Time.time * 7) * v.pow; t.localScale = new Vector3(k, 1, k); break; }
                 case BKind.MassDriver: { var g = m.P("gun"); if (w.byId.TryGetValue(o.turn, out _)) g.Rotate(0, Mathf.Sin(Time.time * .3f) * dt * 4, 0); if (v.pow > .3f && (v.shot -= dt) < 0) { v.shot = .55f; var d = g.rotation * new Vector3(0, .81f, .58f); dust.Shot(g.position + g.rotation * new Vector3(0, 5.9f, 3.0f), d); } g.localPosition = new Vector3(0, .7f - Mathf.Max(0, v.shot - .42f) * 1.2f, 0); break; }
             }
         }

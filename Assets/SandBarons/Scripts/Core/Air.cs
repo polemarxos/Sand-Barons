@@ -131,6 +131,6 @@ namespace SandBarons
             }
             return c;
         }
-        bool Closed(float wx, float wz) { if (!shut) return false; Local(wx, wz, out float s, out float l); return Math.Abs(s - DoorS) < .9f && Math.Abs(l) < 1.5f; }
+        bool Closed(float wx, float wz) { if (lake) return Deep(wx, wz); if (!shut) return false; Local(wx, wz, out float s, out float l); return Math.Abs(s - DoorS) < .9f && Math.Abs(l) < 1.5f; }
     }
 }
