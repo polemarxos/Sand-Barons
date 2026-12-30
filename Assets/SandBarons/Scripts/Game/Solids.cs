@@ -1,7 +1,7 @@
 using System.Collections.Generic; using UnityEngine;
 namespace SandBarons
 {
-    /// <summary>Everything you can bump into. The shapes come from the models themselves, so you go under a crane and stop at its legs.</summary>
+    /// <summary>Everything you can bump into. The shapes come from the models themselves, so you go under a cableway and stop at its legs.</summary>
     public static class Solids
     {
         static readonly Dictionary<string, Shape> made = new Dictionary<string, Shape>(); static readonly HashSet<string> still = new HashSet<string> { "body", "turret", "panel", "out", "drum" }; static readonly HashSet<string> soft = new HashSet<string> { "leaf", "flower", "date", "glow", "leafstem" };

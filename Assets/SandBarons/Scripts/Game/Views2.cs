@@ -78,8 +78,7 @@ namespace SandBarons
             {
                 case BKind.Battery: m.P("gauge").localScale = new Vector3(1, Mathf.Max(.02f, w.Store > 0 ? w.charge / w.Store : 0), 1); break;
                 case BKind.Lamp: if (v.lampOn != (o.on ? 1 : 0)) { v.lampOn = o.on ? 1 : 0; foreach (var r in m.GetComponentsInChildren<MeshRenderer>()) if (r.name == "floodlamp") r.enabled = o.on; } break;
-                case BKind.Fire: Burn(v, dt); break; case BKind.Sonic: { var t = m.P("rings"); float k = 1 + .10f * Mathf.Sin(Time.time * 7) * v.pow; t.localScale = new Vector3(k, 1, k); break; }
-                case BKind.MassDriver: { var g = m.P("gun"); if (w.byId.TryGetValue(o.turn, out _)) g.Rotate(0, Mathf.Sin(Time.time * .3f) * dt * 4, 0); if (v.pow > .3f && (v.shot -= dt) < 0) { v.shot = .55f; var d = g.rotation * new Vector3(0, .81f, .58f); dust.Shot(g.position + g.rotation * new Vector3(0, 5.9f, 3.0f), d); } g.localPosition = new Vector3(0, .7f - Mathf.Max(0, v.shot - .42f) * 1.2f, 0); break; }
+                case BKind.Fire: Burn(v, dt); break;
             }
         }
 

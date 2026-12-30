@@ -27,7 +27,7 @@ namespace SandBarons
             int n = Math.Max(0, (int)Math.Ceiling(t.len / 28) - 1); t.pd = new float[n]; t.py = new float[n]; float dx = (t.bx - t.ax) / t.len, dz = (t.bz - t.az) / t.len; for (int i = 0; i < n; i++)
             {
                 float d0 = t.len * (i + 1) / (n + 1), best = d0; for (int k = 0; k < 11; k++) { float d = d0 + (k + 1) / 2 * ((k & 1) == 0 ? 1 : -1) * 1.0f, X = t.ax + dx * d, Z = t.az + dz * d; if (At((int)Math.Floor(X), (int)Math.Floor(Z)) == null && !ByHull(X, Z, 1)) { best = d; break; } } t.pd[i] = best;
-                float top = f.Height(t.ax + dx * best, t.az + dz * best) + 6.5f; for (float d = best - 15; d <= best + 15; d += 1.5f) { if (d < 3 || d > t.len - 3) continue; float X = t.ax + dx * d, Z = t.az + dz * d, h = f.Height(X, Z); var o = At((int)Math.Floor(X), (int)Math.Floor(Z)); if (o != null) h = o.y + (o.kind == BKind.Turbine ? 9 : o.kind == BKind.Crane ? 7 : 4); top = Math.Max(top, h + 5.6f); } t.py[i] = top;
+                float top = f.Height(t.ax + dx * best, t.az + dz * best) + 6.5f; for (float d = best - 15; d <= best + 15; d += 1.5f) { if (d < 3 || d > t.len - 3) continue; float X = t.ax + dx * d, Z = t.az + dz * d, h = f.Height(X, Z); var o = At((int)Math.Floor(X), (int)Math.Floor(Z)); if (o != null) h = o.y + (o.kind == BKind.Turbine ? 9 : 4); top = Math.Max(top, h + 5.6f); } t.py[i] = top;
             }
         }
         public void Unhang(int station) { ropes.RemoveAll(t => t.a == station || t.b == station); }

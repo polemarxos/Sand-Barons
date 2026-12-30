@@ -26,7 +26,7 @@ namespace SandBarons
     {
         /// <summary>Goes up each time something is built, removed or turned.</summary>
         public int layout;
-        public static bool Takes(BKind k) => Split(k) || k == BKind.Cable || k == BKind.Tunnel || k == BKind.Station || k == BKind.TradePad || k == BKind.Hopper || k == BKind.Silo || k == BKind.DronePort || k == BKind.Drum || k == BKind.Cannon || k == BKind.Thumper || k == BKind.WormDock;
+        public static bool Takes(BKind k) => Split(k) || k == BKind.Cable || k == BKind.Tunnel || k == BKind.Station || k == BKind.TradePad || k == BKind.Silo || k == BKind.Thumper || k == BKind.WormDock;
         /// <summary>Does n put loads into this cell, moving in direction dir?</summary>
         public static bool Feeds(Building n, int x, int z, int dir)
         {

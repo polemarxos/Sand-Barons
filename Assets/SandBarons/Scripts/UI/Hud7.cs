@@ -15,9 +15,7 @@ namespace SandBarons
                 case BKind.Digger: if (b.turn < 0 && !b.on) return L.T("No sand left", "Τελείωσε η άμμος"); if (b.Total >= cap) return L.T("Full: nothing takes its sand", "Γεμάτο: δεν φεύγει η άμμος"); break;
                 case BKind.Funnel: if (b.turn < 0) return L.T("No sand left", "Τελείωσε η άμμος"); if (b.Total >= cap) return L.T("Full: nothing takes its sand", "Γεμάτο: δεν φεύγει η άμμος"); bad = false; return b.turn == 1 ? L.T("The drill moves on", "Προχωράει το τρυπάνι") : L.T("Sucks from below", "Ρουφάει από κάτω");
                 case BKind.Pump: { var e = w.OutletOf(b); if (e == null) return L.T("No pipe end", "Χωρίς έξοδο σωλήνα"); if (e.Total >= World.Cap(e)) return L.T("Its pipe end is full", "Γέμισε η έξοδος του σωλήνα"); if (!b.on) return L.T("No sand left", "Τελείωσε η άμμος"); break; }
-                case BKind.Silo: case BKind.Hopper: case BKind.Outlet: case BKind.WormDock: case BKind.Station: case BKind.Cable: case BKind.Tunnel: if (b.Total >= cap) return L.T("Full", "Γεμάτο"); bad = false; return N(b.Total) + " / " + N(cap);
-                case BKind.Crane: if (!w.CraneReady(b, -1)) return L.T("Nothing to take from", "Δεν έχει από πού να πάρει"); if (!w.CraneReady(b, 1)) return L.T("Nothing to put into", "Δεν έχει πού να αφήσει"); break;
-                case BKind.Wall: if (!w.Shelter(b.CX + Rules.WindX * 3, b.CZ + Rules.WindZ * 3)) return L.T("Buried to the top", "Θάφτηκε ως πάνω"); bad = false; return L.T("Shelters", "Προστατεύει");
+                case BKind.Silo: case BKind.Outlet: case BKind.WormDock: case BKind.Station: case BKind.Cable: case BKind.Tunnel: if (b.Total >= cap) return L.T("Full", "Γεμάτο"); bad = false; return N(b.Total) + " / " + N(cap);
                 case BKind.Tree: bad = false; return b.fed < 100 ? L.T("Growing ", "Μεγαλώνει ") + b.fed + "%" : L.T("Shelters", "Προστατεύει"); case BKind.Solar: case BKind.Turbine: bad = false; return w.Sun <= 0 && b.kind == BKind.Solar ? L.T("Night", "Νύχτα") : L.T("Makes power", "Βγάζει ρεύμα");
             }
             bad = false; return b.on || b.rate > 0 ? L.T("Works", "Δουλεύει") : L.T("Waits", "Περιμένει");
@@ -28,7 +26,7 @@ namespace SandBarons
             foreach (var b in w.list)
             {
                 if (b.kind == BKind.Belt || World.Split(b.kind)) continue; if (!by.TryGetValue(b.kind, out var g)) { by[b.kind] = g = new Group { k = b.kind }; groups.Add(g); why[b.kind] = new Dictionary<string, int>(); } string t = State(b, out bool bad); g.n++; g.rate += b.rate; g.worth += b.worth; if (bad) { g.bad++; allBad++; why[b.kind].TryGetValue(t, out int c); why[b.kind][t] = c + 1; } else if (b.on || b.rate > 0 || b.Def.power < 0) g.run++;
-                if (b.kind == BKind.Digger || b.kind == BKind.Pump || b.kind == BKind.Funnel || b.kind == BKind.WormDock || b.kind == BKind.Intake) { allRate += b.kind == BKind.Pump ? 0 : b.rate; allWorth += b.kind == BKind.Pump ? 0 : b.worth; } if (b.kind == BKind.Outlet) { allRate += b.rate; allWorth += b.worth; } if (b.kind == panelK) row.Add((b, t, bad, new Vector2(b.CX - me.x, b.CZ - me.z).magnitude));
+                if (b.kind == BKind.Digger || b.kind == BKind.Pump || b.kind == BKind.Funnel || b.kind == BKind.WormDock) { allRate += b.kind == BKind.Pump ? 0 : b.rate; allWorth += b.kind == BKind.Pump ? 0 : b.worth; } if (b.kind == BKind.Outlet) { allRate += b.rate; allWorth += b.worth; } if (b.kind == panelK) row.Add((b, t, bad, new Vector2(b.CX - me.x, b.CZ - me.z).magnitude));
             }
             foreach (var g in groups) if (g.bad > 0) g.why = why[g.k].OrderByDescending(q => q.Value).First().Key; groups.Sort((a, b) => a.bad > 0 != b.bad > 0 ? (a.bad > 0 ? -1 : 1) : a.k.CompareTo(b.k)); row.Sort((a, b) => a.bad != b.bad ? (a.bad ? -1 : 1) : a.d.CompareTo(b.d)); if (panelK == BKind.Count && groups.Count > 0) { panelK = groups[0].k; panelT = 0; }
         }

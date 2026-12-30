@@ -17,7 +17,7 @@ namespace SandBarons
             { "Sell 30 loads of red or black sand", "Dig deeper: red pays 2.5 times, black near the floor 6 times", "Πούλα 30 φορτία κόκκινη ή μαύρη άμμο", "Σκάψε πιο βαθιά: η κόκκινη πληρώνει 2,5 φορές, η μαύρη κοντά στον πάτο 6 φορές" },
             { "Buy the spade", "Tab. One scoop fills half a small backpack", "Αγόρασε το φτυάρι", "Με Tab. Μια φτυαριά κάνει για τρεις με το μυστρί" },
             { "Earn $5,000 in all", "The Trader licence opens cars, silos and more trade pads", "Βγάλε συνολικά $5.000", "Η άδεια Εμπόρου ανοίγει οχήματα, σιλό και κι άλλες πίστες" },
-            { "Be ready for the storm", "It comes from the south-west: a wall, a tree or a blower before your machines", "Ετοιμάσου για τη θύελλα", "Έρχεται από νοτιοδυτικά: τοίχος, δέντρο ή φυσητήρας μπροστά στις μηχανές" },
+            { "Be ready for the storm", "It comes from the south-west: a tree or a blower before your machines", "Ετοιμάσου για τη θύελλα", "Έρχεται από νοτιοδυτικά: δέντρο ή φυσητήρας μπροστά στις μηχανές" },
             { "Take something out of a cave", "Dig its mouth free, step in and take what shines", "Πάρε κάτι από μια σπηλιά", "Ξέθαψε την είσοδο, μπες μέσα και πάρε ό,τι λάμπει" },
             { "Buy the sand vacuum", "Tab. With a hose on it (H) your backpack stays empty", "Αγόρασε τον ρουφηχτήρα άμμου", "Με Tab. Με λάστιχο (H) το σακίδιο δεν γεμίζει ποτέ" },
             { "Earn $40,000 in all", "More diggers, a second trade pad, red and black sand", "Βγάλε συνολικά $40.000", "Κι άλλοι εκσκαφείς, δεύτερη πίστα, κόκκινη και μαύρη άμμος" },

@@ -6,7 +6,7 @@ namespace SandBarons
     {
         // ---------------- the hose: what the vacuum takes goes straight on, the pack stays empty
         public static readonly float[] HoseLong = { 0, 16, 28, 45 }; public float HoseReach => HoseLong[up[(int)Up.Hose]]; public bool HasHose => up[(int)Up.Hose] > 0 && Tool >= 3;
-        public static bool Hooks(BKind k) => k == BKind.TradePad || k == BKind.Silo || k == BKind.Hopper || k == BKind.Outlet;
+        public static bool Hooks(BKind k) => k == BKind.TradePad || k == BKind.Silo || k == BKind.Outlet;
         /// <summary>Where the hose of a player ends: a machine, or a truck with a minus. False when it is gone or too far.</summary>
         public bool HoseEnd(Player p, out float x, out float y, out float z)
         {
@@ -80,7 +80,7 @@ namespace SandBarons
                 case 0: need = 15; foreach (var p in players.Values) have = Math.Max(have, p.sand); if (earned > 0) have = need; break;
                 case 1: need = 20; have = earned; break; case 2: have = up[(int)Up.Tool]; break; case 3: have = up[(int)Up.Pack]; break; case 4: need = Rules.Licence[1]; have = earned; break;
                 case 5: have = Many(BKind.Solar) + Many(BKind.Turbine); break; case 6: foreach (var b in list) if (b.kind == BKind.Digger && b.on && Joined(b)) have = 1; break; case 7: need = 3; have = Many(BKind.Digger); break;
-                case 8: need = 30; have = sold[2] + sold[3]; break; case 9: need = 2; have = Math.Min(2, up[(int)Up.Tool]); break; case 10: need = Rules.Licence[2]; have = earned; break; case 11: have = Many(BKind.Wall) + Many(BKind.Blower) + Many(BKind.Tree); break;
+                case 8: need = 30; have = sold[2] + sold[3]; break; case 9: need = 2; have = Math.Min(2, up[(int)Up.Tool]); break; case 10: need = Rules.Licence[2]; have = earned; break; case 11: have = Many(BKind.Blower) + Many(BKind.Tree); break;
                 case 12: foreach (var q in finds) if (q.taken && Below(q.y)) have = 1; break; case 13: need = 3; have = up[(int)Up.Tool]; break; case 14: need = Rules.Licence[3]; have = earned; break; case 15: have = cars.Count; break; case 16: need = 1; have = Folk; break; case 17: have = Workers; break;
             }
             have = Math.Min(have, need);

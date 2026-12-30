@@ -101,8 +101,8 @@ namespace SandBarons
 
         // ---------------- bandits: 0 on their way, 1 stealing, 2 off with the loot, 3 run away empty-handed
         public int nights; bool wasDark; float raidT = -1; public const int Sack = 80;
-        void Bandits(float dt) { bool dark = Sun <= 0; if (dark && !wasDark) { nights++; if (LicenceLevel >= 3 && nights % 2 == 0 && Boss == null) raidT = 40 + (float)rng9.NextDouble() * 60; } wasDark = dark; if (raidT < 0) return; raidT -= dt; if (raidT >= 0) return; raidT = -1; Rob(); }
-        static bool Purse(BKind k) => k == BKind.Silo || k == BKind.Hopper || k == BKind.WormDock || k == BKind.DronePort || k == BKind.Outlet || k == BKind.Station;
+        void Bandits(float dt) { bool dark = Sun <= 0; if (dark && !wasDark) { nights++; if (LicenceLevel >= 3 && nights % 2 == 0) raidT = 40 + (float)rng9.NextDouble() * 60; } wasDark = dark; if (raidT < 0) return; raidT -= dt; if (raidT >= 0) return; raidT = -1; Rob(); }
+        static bool Purse(BKind k) => k == BKind.Silo || k == BKind.WormDock || k == BKind.Outlet || k == BKind.Station;
         /// <summary>A band comes for the fullest store.</summary>
         public int Rob()
         {
@@ -134,7 +134,7 @@ namespace SandBarons
         public static Beast ReadBeast(BinaryReader r, int ver = Version) { var b = new Beast { id = r.ReadInt32(), kind = (BeastKind)r.ReadByte(), x = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle(), speed = r.ReadSingle(), st = r.ReadByte(), hp = r.ReadByte(), load = r.ReadUInt16(), owner = r.ReadByte(), rich = r.ReadSingle() }; b.tx = b.x; b.tz = b.z; if (b.kind == BeastKind.Pup) b.target = r.ReadInt32(); return b; }
         void Radio(float dt)
         {
-            if (misOn == 0) { if (LicenceLevel < 1 || storm > 0 || Boss != null) return; misIn -= dt; if (misIn <= 0) { misIn = 30; Call(1 + rng9.Next(3)); } return; }
+            if (misOn == 0) { if (LicenceLevel < 1 || storm > 0) return; misIn -= dt; if (misIn <= 0) { misIn = 30; Call(1 + rng9.Next(3)); } return; }
             misT -= dt; if (misT > 0) return; if (misOn == 2) E(EvKind.MisFail, misX, misY, misZ, mis); Silence();
         }
         void Silence() { misOn = 0; mis = 0; misIn = 240 + (float)rng9.NextDouble() * 240; beasts.RemoveAll(b => b.kind == BeastKind.Lost); }

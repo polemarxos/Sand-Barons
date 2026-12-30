@@ -110,7 +110,7 @@ namespace SandBarons
             }
             foreach (var t in tracks) { if (t.shown < 0) continue; Array.Clear(t.load, 0, 4); t.load[Math.Max(1, t.shownItem)] = t.shown; for (int e = 0; e < 2; e++) { Array.Clear(t.box[e], 0, 4); t.box[e][1] = e == 0 ? t.boxA : t.boxB; } }
             int top = nextId; void Id(int i) { if (i < 1 << 30) top = Math.Max(top, i + 1); } foreach (var b in list) Id(b.id); foreach (var q in worms) Id(q.id); foreach (var c in cars) Id(c.id); foreach (var b in beasts) Id(b.id); foreach (var t in tracks) Id(t.id); foreach (var t in ropes) Id(t.id); nextId = top + 100;
-            worms.RemoveAll(q => q.boss || q.wild); foreach (var q in worms) if (q.st != WormState.Waiting && q.st != WormState.Coming) { q.rider = 0; Home(q); } else if (q.st == WormState.Coming && byId.TryGetValue(q.dock, out var d)) { q.tx = d.CX; q.tz = d.CZ; }
+            worms.RemoveAll(q => q.wild); foreach (var q in worms) if (q.st != WormState.Waiting && q.st != WormState.Coming) { q.rider = 0; Home(q); } else if (q.st == WormState.Coming && byId.TryGetValue(q.dock, out var d)) { q.tx = d.CX; q.tz = d.CZ; }
             foreach (var b in beasts) { b.owner = b.kind == BeastKind.Worker ? b.owner : 0; if (b.kind == BeastKind.Fox && b.st > 2) b.st = 1; else if (b.kind == BeastKind.Camel && b.st > 2) b.st = 2; }
             var m = new MemoryStream(); using (var o = new BinaryWriter(m, System.Text.Encoding.UTF8, true)) Write(o); m.Position = 0; var w = new World(); using var r = new BinaryReader(m); return w.Read(r) ? w : null;
         }

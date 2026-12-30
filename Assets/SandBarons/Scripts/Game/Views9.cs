@@ -7,13 +7,13 @@ namespace SandBarons
         static readonly Color[] LevelCol = { Color.white, new Color(.08f, .42f, .46f), new Color(.13f, .13f, .16f) };
         BView Raise(Building o, float born)
         {
-            var v = new BView { b = o, m = Model.Make(ModelName(o.kind), transform), born = born, rot = o.rot, lv = o.lv }; if (o.kind == BKind.Belt) PoseBelt(v); else { Pose(w, o, v.m.transform); FixExit(v.m, o); } if (o.kind == BKind.DronePort) v.drone = Model.Make("drone", transform).transform;
+            var v = new BView { b = o, m = Model.Make(ModelName(o.kind), transform), born = born, rot = o.rot, lv = o.lv }; if (o.kind == BKind.Belt) PoseBelt(v); else { Pose(w, o, v.m.transform); FixExit(v.m, o); }
             if (o.lv > 0 && World.Better(o.kind) > 0) { Grow(v.m, o); v.m.Dye("paint", LevelCol[o.lv]); } b[o.id] = v; return v;
         }
         /// <summary>A new level brings new parts. Each hangs on the part of the machine that has the same name, so it turns and swings with it.</summary>
         static void Grow(Model m, Building o) { var u = Model.Make(ModelName(o.kind) + "_up" + o.lv, m.transform); foreach (var q in u.parts) { var on = m.P(q.Key); if (on) { q.Value.SetParent(on, true); q.Value.name = "grown"; } else Debug.LogError("no part " + q.Key + " on " + o.kind); } Object.Destroy(u.gameObject); }
         public int Grown(int id) { int n = 0; if (b.TryGetValue(id, out var v)) foreach (var t in v.m.GetComponentsInChildren<Transform>(true)) if (t.name == "grown") n++; return n; }
-        void Lower(int id) { var v = b[id]; Destroy(v.m.gameObject); if (v.drone) Destroy(v.drone.gameObject); if (v.extra) Destroy(v.extra.gameObject); b.Remove(id); }
+        void Lower(int id) { var v = b[id]; Destroy(v.m.gameObject); if (v.extra) Destroy(v.extra.gameObject); b.Remove(id); }
         readonly List<Building> again = new List<Building>();
         /// <summary>What was turned, moved or made better is set up anew.</summary>
         void Changed() { again.Clear(); foreach (var o in w.list) if (o.kind != BKind.Belt && b.TryGetValue(o.id, out var v) && (v.rot != o.rot || v.lv != o.lv)) again.Add(o); foreach (var o in again) { Lower(o.id); Raise(o, .35f); } }
@@ -30,7 +30,7 @@ namespace SandBarons
             var o = v.b; if (v.pow < .1f || v.born < 1 || o.broken) return; var t = v.m.transform; float d = (t.position - cam).sqrMagnitude; if (d > 4900) return;
             switch (o.kind)
             {
-                case BKind.Pump: case BKind.Intake: case BKind.Funnel: case BKind.RobotHub: case BKind.Blower: { float s = Mathf.Sin(v.spin * 71) * .0035f * v.pow; t.localScale = new Vector3(1 - s, 1 + s * 1.6f, 1 + s); break; }
+                case BKind.Pump: case BKind.Funnel: case BKind.RobotHub: case BKind.Blower: { float s = Mathf.Sin(v.spin * 71) * .0035f * v.pow; t.localScale = new Vector3(1 - s, 1 + s * 1.6f, 1 + s); break; }
                 case BKind.Digger: if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .16f; var tu = v.m.P("turret"); dust.Fume(tu.TransformPoint(new Vector3(.4f, 1.34f, -.6f)), .55f + .2f * o.lv); } break;
             }
             if (o.kind == BKind.Pump) { if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .22f; dust.Fume(t.TransformPoint(new Vector3(-.8f, 2.3f, -.8f)), .6f); } }

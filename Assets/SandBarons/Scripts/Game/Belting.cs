@@ -6,7 +6,7 @@ namespace SandBarons
     {
         static readonly int Bend = Shader.PropertyToID("_Bend"), Slope = Shader.PropertyToID("_Slope"); static MaterialPropertyBlock mpb; int beltTurn, seenLayout = -1;
         /// <summary>How far a machine's body stands back from the edge of its ground, by kind.</summary>
-        static float Reach(BKind k) => k == BKind.Hopper || k == BKind.Silo ? .8f : k == BKind.WormDock ? .95f : k == BKind.Station ? .3f : .6f;
+        static float Reach(BKind k) => k == BKind.Silo ? .8f : k == BKind.WormDock ? .95f : k == BKind.Station ? .3f : .6f;
         public static void Lay(Transform t, Building o, BeltShape q, bool run) { t.SetPositionAndRotation(new Vector3(o.x + .5f, q.y, o.z + .5f), Quaternion.Euler(0, o.rot * 90, 0)); if (mpb == null) mpb = new MaterialPropertyBlock(); mpb.SetVector(Bend, new Vector4(q.h0, q.h1, q.turn, run ? 1 : 0)); mpb.SetVector(Slope, new Vector4(q.m0, q.m1, q.lift, 1)); }
         public static void Dress(Model m, BeltShape q, MeshRenderer[] all) { foreach (var r in all) r.SetPropertyBlock(mpb); Set(m, "railL", !q.left); Set(m, "gapL", q.left); Set(m, "railR", !q.right); Set(m, "gapR", q.right); Set(m, "start", !q.fed); Set(m, "stop", q.ends); }
         static void Set(Model m, string p, bool on) { var g = m.P(p).gameObject; if (g.activeSelf != on) g.SetActive(on); }

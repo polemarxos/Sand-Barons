@@ -83,11 +83,11 @@ namespace SandBarons
         public const int ChestMax = 3000; public const float ChestMore = .25f; public bool Skipping; bool wasNight; public static bool InTent(float x, float z) => Dist(x, z, TentX, TentZ) < 4.6f;
         public int Stow(Player p) { if (!InTent(p.x, p.z) || p.sand <= 0) return 0; int n = Math.Min(p.sand, ChestMax - chest); if (n <= 0) return 0; chestRich = (chestRich * chest + p.rich * n) / (chest + n); chest += n; p.sand -= n; E(EvKind.Dumped, TentX, f.Height(TentX, TentZ), TentZ, p.id, n); return n; }
         /// <summary>Lies down or gets up. When everybody lies in the tent, the night goes by in a few seconds.</summary>
-        public bool Sleep(Player p, bool on) { if (on && (Sun > 0 || !InTent(p.x, p.z) || Boss != null || ending == 1)) return false; p.sleep = on; return true; }
+        public bool Sleep(Player p, bool on) { if (on && (Sun > 0 || !InTent(p.x, p.z) || ending == 1)) return false; p.sleep = on; return true; }
         void Night(float dt)
         {
             bool night = Sun <= 0; if (wasNight && !night) { if (chest > 0) { long v = (long)Math.Max(1, Math.Round(chest * Rules.Price(Item.Sand) * chestRich / Rules.UnitsPerLoad * Deal * (1 + ChestMore))); money += v; Earn(v); sold[1] += chest / 10; chest = 0; E(EvKind.ChestSold, TentX, f.Height(TentX, TentZ), TentZ, 0, (int)Math.Min(int.MaxValue, v)); } } wasNight = night;
-            bool all = players.Count > 0 && night && Boss == null; foreach (var p in players.Values) { if (p.sleep && (!night || p.veh != 0 || p.ride != 0 || !InTent(p.x, p.z))) p.sleep = false; if (!p.sleep) all = false; } if (all != Skipping) { Skipping = all; E(EvKind.Slept, 0, 0, 0, all ? 1 : 0); }
+            bool all = players.Count > 0 && night; foreach (var p in players.Values) { if (p.sleep && (!night || p.veh != 0 || p.ride != 0 || !InTent(p.x, p.z))) p.sleep = false; if (!p.sleep) all = false; } if (all != Skipping) { Skipping = all; E(EvKind.Slept, 0, 0, 0, all ? 1 : 0); }
         }
 
         // ---------------- the truck
@@ -95,7 +95,7 @@ namespace SandBarons
         /// <summary>Standing next to a machine with sand it fills up, next to a trade pad it empties.</summary>
         void RunTruck(Vehicle c, float dt)
         {
-            c.busy = 0; if (Math.Abs(c.speed) > .6f) { c.work = 0; return; } Building at = null; float best = 4.2f; foreach (var b in list) { if (b.broken || b.W * b.D < 4) continue; bool pad = b.kind == BKind.TradePad, gives = c.kind != VKind.Sweeper && (b.kind == BKind.Digger || b.kind == BKind.Silo || b.kind == BKind.Hopper || b.kind == BKind.Intake || b.kind == BKind.WormDock || b.kind == BKind.RobotHub || b.kind == BKind.Outlet); if (!pad && !gives || pad && Loaded(c) == 0 || gives && (Loaded(c) >= TruckRoom || b.Total == 0)) continue; float dx = Math.Max(0, Math.Abs(c.x - b.CX) - b.W * .5f), dz = Math.Max(0, Math.Abs(c.z - b.CZ) - b.D * .5f), d = (float)Math.Sqrt(dx * dx + dz * dz); if (pad) d -= .5f; if (d < best) { best = d; at = b; } }
+            c.busy = 0; if (Math.Abs(c.speed) > .6f) { c.work = 0; return; } Building at = null; float best = 4.2f; foreach (var b in list) { if (b.broken || b.W * b.D < 4) continue; bool pad = b.kind == BKind.TradePad, gives = c.kind != VKind.Sweeper && (b.kind == BKind.Digger || b.kind == BKind.Silo || b.kind == BKind.WormDock || b.kind == BKind.RobotHub || b.kind == BKind.Outlet); if (!pad && !gives || pad && Loaded(c) == 0 || gives && (Loaded(c) >= TruckRoom || b.Total == 0)) continue; float dx = Math.Max(0, Math.Abs(c.x - b.CX) - b.W * .5f), dz = Math.Max(0, Math.Abs(c.z - b.CZ) - b.D * .5f), d = (float)Math.Sqrt(dx * dx + dz * dz); if (pad) d -= .5f; if (d < best) { best = d; at = b; } }
             if (at == null) { c.work = 0; return; } c.work += dt * 40; int can = (int)c.work; if (can < 1) { c.busy = at.kind == BKind.TradePad ? 2 : 1; return; } c.work -= can; c.busy = at.kind == BKind.TradePad ? 2 : 1;
             for (int k = Rules.Items - 1; k > 0 && can > 0; k--) { if (c.busy == 2) { int n = Math.Min(can, c.box[k]); if (n < 1) continue; c.box[k] -= n; can -= n; Sell((Item)k, n, at); at.outN += n; } else { int n = Math.Min(can, Math.Min(at.stock[k], TruckRoom - Loaded(c))); if (n < 1) continue; at.stock[k] -= n; c.box[k] += n; can -= n; at.outN += n; at.outV += n * Rules.Price((Item)k); } }
         }

@@ -28,7 +28,7 @@ namespace SandBarons
             G("hatch", "It is a worm!", "Είναι σκουλήκι!", "Hatch an egg in a worm dock", "Εκκόλαψε ένα αυγό σε αποβάθρα σκουληκιού", 1, w => N("hatch"), 8);
             G("tame", "Worm whisperer", "Γητευτής σκουληκιών", "Have a tame sandworm", "Απόκτησε ήμερο σκουλήκι", 1, w => w.worms.Exists(q => !q.wild) ? 1 : 0);
             G("ride", "Hold on tight", "Κρατήσου γερά", "Ride a sandworm", "Καβάλησε ένα σκουλήκι", 1, w => N("ride"), -1, 8);
-            G("grown", "Big eater", "Φαγανό", "Raise a worm to level 5", "Μεγάλωσε ένα σκουλήκι ως το επίπεδο 5", 5, w => { int l = 0; foreach (var q in w.worms) if (!q.wild && q.Level > l) l = q.Level; return l; });
+            G("grown", "Big eater", "Φαγανό", "Raise a worm to level 5", "Μεγάλωσε ένα σκουλήκι ως το επίπεδο 5", 5, w => { int l = 0; foreach (var q in w.worms) if (!q.wild && q.Level > l) l = q.Level; return l; }, 10);
             G("wild", "Not today", "Όχι σήμερα", "Drive off a wild worm by hand", "Διώξε άγριο σκουλήκι με τα χέρια σου", 1, w => N("wild"));
             G("storm", "Weathered", "Θαλασσοδαρμένος", "Live through 3 sandstorms", "Άντεξε 3 αμμοθύελλες", 3, w => N("storm"));
             G("train", "All aboard", "Επιβιβαστείτε", "Join two stations with rails", "Ένωσε δύο σταθμούς με ράγες", 1, w => w.tracks.Count);
@@ -42,8 +42,7 @@ namespace SandBarons
             G("green", "Gardener", "Κηπουρός", "Let an oasis grow to its full size", "Άφησε μια όαση να μεγαλώσει τελείως", 100, w => { int m = 0; foreach (var b in w.list) if (b.kind == BKind.Well) m = Mathf.Max(m, Mathf.Min(b.cargo, b.fed + 15)); return m; });
             G("dates", "Swept clean", "Παστρικά", "Empty one whole land", "Άδειασε μια ολόκληρη περιοχή", 1, w => w.LandsDone);
             G("robots", "Many small hands", "Πολλά μικρά χέρια", "Have 9 robots", "Απόκτησε 9 ρομπότ", 9, w => w.bots.Count);
-            G("mother", "Mother's day", "Γιορτή της μητέρας", "Beat the mother of the worms", "Νίκησε τη μάνα των σκουληκιών", 1, w => N("mother"), 10);
-            G("rocket", "Let it blow", "Ας φυσάει", "Have 10 sand walls and 20 desert trees", "Απόκτησε 10 τοίχους άμμου και 20 δέντρα", 30, w => Mathf.Min(10, Count(w, BKind.Wall)) + Mathf.Min(20, Count(w, BKind.Tree)), 7);
+            G("rocket", "Let it blow", "Ας φυσάει", "Have 30 desert trees", "Απόκτησε 30 δέντρα της ερήμου", 30, w => Count(w, BKind.Tree), 7);
             G("camel", "Ship of the desert", "Το καράβι της ερήμου", "Tame a camel", "Ημέρωσε μια καμήλα", 1, w => N("camel"));
             G("fox", "Good nose", "Καλή μύτη", "Make friends with a desert fox", "Κάνε φίλη μια αλεπού της ερήμου", 1, w => N("fox"));
             G("pup", "Nanny", "Νταντά", "Raise a small worm of your own", "Μεγάλωσε ένα δικό σου σκουληκάκι", 1, w => N("pup"));
@@ -59,7 +58,7 @@ namespace SandBarons
             G("crew", "Company", "Παρέα", "Play with a friend", "Παίξε με έναν φίλο", 2, w => w.players.Count);
             G("half", "Half a desert", "Μισή έρημος", "Remove half of all the sand", "Βγάλε τη μισή άμμο της ερήμου", 50, w => 100 * (1 - Mathf.Clamp01(w.LeftShown)));
             G("end", "Every last grain", "Ως τον τελευταίο κόκκο", "Take the last grain of sand", "Πάρε τον τελευταίο κόκκο άμμου", 3, w => w.ending, 9);
-            foreach (var g in All) g.done = PlayerPrefs.GetInt("goal_" + g.key, 0) == 1;
+            foreach (var g in All) g.done = PlayerPrefs.GetInt("goal_" + g.key, 0) == 1 || g.hat == 10 && PlayerPrefs.GetInt("goal_mother", 0) == 1;   // the hat once came from another goal
         }
         static double N(string k) { if (!n.TryGetValue(k, out int v)) n[k] = v = PlayerPrefs.GetInt("n_" + k, 0); return v; }
         /// <summary>Counts something the player did.</summary>

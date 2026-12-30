@@ -5,7 +5,7 @@ namespace SandBarons
     public partial class AutoTest
     {
         IEnumerator New17()
-        {
+        { Ok(Views.Solid.Length == (int)BKind.Count, "every machine has its height"); 
             IEnumerator Wait(int n) { for (int i = 0; i < n; i++) { W.charge = W.Store; W.Tick(.05f); foreach (var q in W.ev) G.OnEvent(q); W.ev.Clear(); if (i % 2 == 0) yield return null; } }
             void Hour(float d) { W.time = Rules.DayLength * (15 + d - .34f); G.env.Now(W, 0); } hold = null; W.stormIn = W.wildIn = W.misIn = 1e9f; W.money = 90000000; W.earned = Math.Max(W.earned, 5000000); Hour(.40f); W.ev.Clear(); World.Wilds = false; var me = G.Me; var c = W.Lake; Ok(c != null && W.Boat != null, "a lake"); L.El = true;
             void Free3(Vector3 e, Vector3 to) { G.ctl.enabled = false; G.hud.cinematic = true; if (G.ctl.ToolView) G.ctl.ToolView.SetActive(false); hold = (e, Quaternion.LookRotation(to - e)); }

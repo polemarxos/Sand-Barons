@@ -1,7 +1,7 @@
 using System.Collections.Generic; using UnityEngine; using UnityEngine.Rendering;
 namespace SandBarons
 {
-    /// <summary>What came with 0.9: hoses and pipes, the crane, dynamite, camels, scorpions, bandits, the lost one, the wrecks, quicksand, hawks, ropes.</summary>
+    /// <summary>What came with 0.9: hoses and pipes, dynamite, camels, scorpions, bandits, the lost one, the wrecks, quicksand, hawks, ropes.</summary>
     public partial class Views
     {
         /// <summary>A round tube along points. The mesh is used again when there is one.</summary>
@@ -47,16 +47,6 @@ namespace SandBarons
             bool same = l.to == end.id && l.y != null && l.y.Length == y.Length && (l.a - a).sqrMagnitude < .01f && (l.b - e).sqrMagnitude < .01f; if (same) for (int i = 0; i <= n && same; i++) if (Mathf.Abs(l.y[i] - y[i]) > .14f) same = false; if (same) return; l.to = end.id; l.y = y; l.a = a; l.b = e;
             var p = new List<Vector3> { a }; for (int i = 0; i <= n; i++) p.Add(new Vector3(Mathf.Lerp(a.x, e.x, i / (float)n), y[i], Mathf.Lerp(a.z, e.z, i / (float)n))); p.Add(e); for (int k = 0; k < 2; k++) { var q = new List<Vector3> { p[0] }; for (int i = 0; i < p.Count - 1; i++) { q.Add(Vector3.Lerp(p[i], p[i + 1], .25f)); q.Add(Vector3.Lerp(p[i], p[i + 1], .75f)); } q.Add(p[p.Count - 1]); p = q; }
             var mf = l.pipe.GetComponent<MeshFilter>(); mf.sharedMesh = Tube(p, .155f, mf.sharedMesh); foreach (var g in l.feet) Destroy(g); l.feet.Clear(); var rot = Quaternion.LookRotation(new Vector3(e.x - a.x, 0, e.z - a.z)); for (int i = 2; i < n - 1; i += 3) { float x = Mathf.Lerp(a.x, e.x, i / (float)n), z = Mathf.Lerp(a.z, e.z, i / (float)n); if (y[i] - w.f.Height(x, z) > 1.5f) continue; var f = Model.Make("pipefoot", transform); f.transform.SetPositionAndRotation(new Vector3(x, y[i] - .17f, z), rot); l.feet.Add(f.gameObject); }
-        }
-
-        // ---------------- cranes
-        void Cranes(BView v, float dt)
-        {
-            var o = v.b; var m = v.m; var tu = m.P("turret"); var cab = m.P("cable"); var gr = m.P("grab"); if (gr.parent != tu) { cab.SetParent(tu, true); gr.SetParent(tu, true); m.P("jawL").SetParent(gr, true); m.P("jawR").SetParent(gr, true); v.rest = gr.localPosition; v.yawV = o.turn == 0 || o.turn == 3 ? 180 : 0; v.fly = -.4f; }
-            float to = o.turn == 0 || o.turn == 3 ? 180 : 0; bool swings = o.turn == 1 || o.turn == 3; v.shot = Mathf.MoveTowards(v.shot, swings ? 1 : 0, dt * 2.2f); if (v.shot > .5f || !swings) v.yawV = Mathf.MoveTowards(v.yawV, to, dt * 110 * Mathf.Max(.25f, v.pow)); tu.localRotation = Quaternion.Euler(0, Mathf.SmoothStep(0, 180, v.yawV / 180) , 0);
-            World.Under(o, v.yawV > 90 ? -1 : 1, out float x, out float z); float g = w.f.Height(x, z); var h = w.At(Mathf.FloorToInt(x), Mathf.FloorToInt(z)); if (h != null) g = Mathf.Max(g, h.y + Mathf.Min(4, Solid[(int)h.kind])); foreach (var c in w.cars) if (c.kind == VKind.Truck && new Vector2(c.x - x, c.z - z).magnitude < 4) g = Mathf.Max(g, c.y + 2.1f); float low = Mathf.Clamp(tu.position.y + v.rest.y - (g + 1.15f), .3f, 4.6f), down = Mathf.Lerp(low, .35f, v.shot); v.fly = Mathf.Lerp(v.fly, down, 1 - Mathf.Exp(-dt * 3.5f)); float sway = Mathf.Sin(Time.time * 1.9f + o.id) * (.6f + 3 * v.shot);
-            gr.localPosition = v.rest - Vector3.up * v.fly; gr.localRotation = Quaternion.Euler(sway, 0, sway * .6f); cab.localScale = new Vector3(1, 1 + v.fly, 1); float open = o.Total > 0 ? 0 : 26; v.spin = 0; v.baseY = Mathf.MoveTowards(v.baseY, open, dt * 60); m.P("jawL").localRotation = Quaternion.Euler(0, 0, -v.baseY); m.P("jawR").localRotation = Quaternion.Euler(0, 0, v.baseY);
-            if (o.Total > 0) { int k = 1; for (int i = 1; i < Rules.Items; i++) if (o.stock[i] > o.stock[k]) k = i; for (int i = 0; i < 3; i++) inst[k].Add(Matrix4x4.TRS(gr.TransformPoint(new Vector3(0, -.42f + .02f * i, -.24f + i * .24f)), Quaternion.Euler(0, i * 70, 0), Vector3.one * 1.5f)); }
         }
 
         // ---------------- dynamite
