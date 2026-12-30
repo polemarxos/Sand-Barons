@@ -108,7 +108,8 @@ namespace SandBarons
             if (e.k == EvKind.Hung) { var t = world.ropes.Find(q => q.id == e.a); if (t != null) { Begin(Msg.Rope); World.WriteR(wr, t); SendAllAlways(); } }
             Begin(Msg.Event).Write((byte)e.k); wr.Write(e.a); wr.Write(e.b); wr.Write(e.x); wr.Write(e.y); wr.Write(e.z); SendAllAlways();
         }
-        static int Hash(Building b) { unchecked { int h = b.cargo * 13 + b.outCount * 31 + b.fed * 7 + (b.on ? 1 : 0) + b.lv * 60013 + b.turn * 131 + (b.fly > 0 ? 77777 : 0) + (b.broken ? 991 : 0) + (int)(b.silt * 40) * 7919; foreach (int s in b.stock) h = h * 33 + s; return h; } }
+        /// <summary>Has anything changed that the others see? Two states that differ must not give the same number, or a machine shows old contents at the guests.</summary>
+        static int Hash(Building b) { unchecked { uint h = 2166136261; void A(int v) { h = (h ^ (uint)v) * 16777619; h ^= h >> 15; } A(b.cargo); A(b.outCount); A(b.fed); A((b.on ? 1 : 0) | (b.fly > 0 ? 2 : 0) | (b.broken ? 4 : 0) | b.lv << 3); A(b.turn); A((int)(b.silt * 40)); foreach (int s in b.stock) A(s); return h == uint.MaxValue ? 0 : (int)h; } }
 
         void HostSend(float dt)
         {
