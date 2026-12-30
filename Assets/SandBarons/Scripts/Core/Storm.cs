@@ -19,7 +19,7 @@ namespace SandBarons
         public static float Clear(Building b) => 1 - .8f * b.silt;
         public static bool Fills(BKind k) => k != BKind.Belt && !Split(k) && k != BKind.Wall && k != BKind.Tree && k != BKind.Blower && k != BKind.TradePad && k != BKind.Outpost && k != BKind.Lamp && k != BKind.Battery && k != BKind.Turbine && k != BKind.Silo && k != BKind.Hopper && k != BKind.Station && k != BKind.Outlet && k != BKind.Charge;
         bool Dusty(Building b) { foreach (var o in list) if (o.silt > .02f && Dist(o.CX, o.CZ, b.CX, b.CZ) < Rules.BlowReach + 1) return true; return false; }
-        public bool Clean(int id) { if (!byId.TryGetValue(id, out var b) || b.silt < .02f && Dirt(b) < .4f) return false; b.silt = 0; b.wash = time; b.sent = -1; E(EvKind.Cleaned, b.CX, b.y, b.CZ, id); return true; }
+        public bool Clean(int id) { if (!byId.TryGetValue(id, out var b) || b.silt < .02f && Dirt(b) < .4f) return false; b.silt = 0; b.wash = time; b.sent = -1; E(EvKind.Cleaned, b.CX, b.y, b.CZ, id); if (By != null && By.role == Mechanic) foreach (var o in list) if (o != b && o.kind != BKind.Belt && Dist(o.CX, o.CZ, b.CX, b.CZ) < 7 && (o.silt >= .02f || Dirt(o) >= .4f)) { o.silt = 0; o.wash = time; o.sent = -1; E(EvKind.Cleaned, o.CX, o.y, o.CZ, o.id); } return true; }
         float dustT; void SettleDust(float dt)
         {
             dustT += dt; if (dustT < 1) return; dustT = 0; Blowers(); bool blow = storm > 0 && Gale > 0; Bury(); float add = .0095f * Force / (1 + .45f * up[(int)Up.Seal]);

@@ -34,7 +34,7 @@ namespace SandBarons
         }
         void Suck(Vehicle c, float dt)
         {
-            c.busy = 1; c.work += dt; if (c.work < .1f) return; float t = c.work; c.work = 0; double a = time * 1.3 + c.id; float r = 2.6f * (float)Math.Abs(Math.Sin(time * .37)), v = f.Dig(c.x + (float)Math.Cos(a) * r, c.z + (float)Math.Sin(a) * r, AirR - 1.5f, Math.Min(AirRate * t, AirCap - Loaded(c) - c.dig) * Rules.UnitsPerLoad * Rules.UnitVolume, Locked); if (v <= 0) return; float g = f.Got; c.dig += v / Rules.UnitVolume / Rules.UnitsPerLoad; int n = (int)(c.dig + .001f); c.dig -= n; for (int i = 0; i < n; i++) c.box[(int)Kind(g)]++;
+            c.busy = 1; c.work += dt; if (c.work < .1f) return; float t = c.work; c.work = 0; double a = time * 1.3 + c.id; float r = 2.6f * (float)Math.Abs(Math.Sin(time * .37)), v = f.Dig(c.x + (float)Math.Cos(a) * r, c.z + (float)Math.Sin(a) * r, AirR - 1.5f, Math.Min(AirRate * Skill(c) * t, AirCap - Loaded(c) - c.dig) * Rules.UnitsPerLoad * Rules.UnitVolume, Locked); if (v <= 0) return; float g = f.Got; c.dig += v / Rules.UnitVolume / Rules.UnitsPerLoad; int n = (int)(c.dig + .001f); c.dig -= n; for (int i = 0; i < n; i++) c.box[(int)Kind(g)]++;
         }
         void Drop(Vehicle c, float dt)
         {

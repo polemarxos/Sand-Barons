@@ -65,6 +65,6 @@ namespace SandBarons
             if (o.st == 5 && (v.yap -= dt) < 0) { v.yap = Random.Range(3.2f, 6.5f); Bark(o.id); }
         }
         public void Bark(int id) { if (!beasts.TryGetValue(id, out var v)) return; v.bark = .28f; Game.I.sfx.At("fox", v.pos + Vector3.up * .5f, .6f); }
-        void Tick11(Vector3 cam, float dt) => Funnels(cam, dt); void End11() { foreach (var h in heads.Values) if (h.m) Destroy(h.m.gameObject); heads.Clear(); }
+        void Tick11(Vector3 cam, float dt) { Funnels(cam, dt); Tick12(cam, dt); } void End11() { FinStop(); End12(); foreach (var h in heads.Values) if (h.m) Destroy(h.m.gameObject); heads.Clear(); }
     }
 }

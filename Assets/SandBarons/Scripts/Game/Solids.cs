@@ -45,7 +45,7 @@ namespace SandBarons
         static System.Numerics.Vector3 N(Vector3 v) => new System.Numerics.Vector3(v.x, v.y, v.z); public static Vector3 U(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
         public void Clear() => all.Clear();
         public Rig Of(int id) => all.TryGetValue(id, out var c) && c.mine ? c.r : null;
-        static readonly Vector3[] Half = { new Vector3(1.05f, .95f, 1.75f), new Vector3(1.38f, 1.25f, 1.85f), new Vector3(1.28f, .95f, 3.1f), new Vector3(4.2f, 3, 5.7f) }, Mid = { new Vector3(0, 1.0f, 0), new Vector3(0, 1.3f, 0), new Vector3(0, 1.45f, 0), new Vector3(0, 2.8f, 0) };
+        static readonly Vector3[] Half = { new Vector3(1.05f, .95f, 1.75f), new Vector3(1.38f, 1.25f, 1.85f), new Vector3(1.28f, .95f, 3.1f), new Vector3(4.2f, 3, 5.7f), new Vector3(1, 1, 1), new Vector3(1.28f, .95f, 3.1f) }, Mid = { new Vector3(0, 1.0f, 0), new Vector3(0, 1.3f, 0), new Vector3(0, 1.45f, 0), new Vector3(0, 2.8f, 0), Vector3.zero, new Vector3(0, 1.45f, 0) };
         Car Get(Vehicle v)
         {
             if (all.TryGetValue(v.id, out var c)) return c; c = new Car { r = new Rig(v.kind), id = v.id }; var k = c; c.r.ground = (x, z, y) => k.near.Ground(x, z, y);
@@ -57,12 +57,12 @@ namespace SandBarons
         public void Tick(float dt)
         {
             if (W == null) return; gone.Clear(); foreach (int k in all.Keys) if (!W.cars.Exists(o => o.id == k)) gone.Add(k); foreach (int k in gone) all.Remove(k); int me = Game.I.playing ? Game.I.myId : 0; bool host = Game.I.IsHost;
-            foreach (var v in W.cars) { if (v.kind == VKind.Titan || v.kind == VKind.Airship) continue; if (v.driver == me && me != 0 && Game.I.ctl.enabled) continue; var c = Get(v); bool mine = host && (v.driver == 0 || v.driver == me); if (!mine) { c.mine = false; c.near.At(W, v.x, v.z); Set(c, v); continue; } if (!c.mine) { c.mine = true; Set(c, v); } c.r.gas = c.r.turn = 0; c.r.idle = true; v.blade = false;
+            foreach (var v in W.cars) { if (v.kind == VKind.Titan || v.kind == VKind.Airship) continue; if (v.kind == VKind.Sweeper && v.auto) { all.Remove(v.id); continue; } if (v.driver == me && me != 0 && Game.I.ctl.enabled) continue; var c = Get(v); bool mine = host && (v.driver == 0 || v.driver == me); if (!mine) { c.mine = false; c.near.At(W, v.x, v.z); Set(c, v); continue; } if (!c.mine) { c.mine = true; Set(c, v); } c.r.gas = c.r.turn = 0; c.r.idle = true; v.blade = false;
                 c.look -= dt; if (c.r.asleep && Stirred(v)) c.r.asleep = false; if (c.r.asleep) { if (c.look > 0) continue; c.look = .4f; c.near.At(W, v.x, v.z); foreach (var f in c.r.feet) if (Mathf.Abs(c.near.Ground(f.point.X, f.point.Z, f.point.Y + .5f) - f.point.Y) > .035f) c.r.asleep = false; if (c.r.asleep) { v.speed = 0; continue; } } Move(c, v, dt); }
         }
         void Move(Car c, Vehicle v, float dt)
         {
-            var r = c.r; c.near.At(W, v.x, v.z); float yw = v.yaw * Mathf.Deg2Rad, s = Mathf.Sin(yw), q = Mathf.Cos(yw); r.drag = 0; r.power = W.Engine; r.hold = W.Tyres; r.mud = W.Quick(v.x, v.z); if (v.blade && r.Speed > -.2f) { float edge = v.y - Mathf.Sin(v.pitch * Mathf.Deg2Rad) * 2.2f - .07f; r.drag = Mathf.Min(48000, W.f.Heap(v.x + s * 2.4f, v.z + q * 2.4f, s, q, edge, W.BladeHalf, 1.8f) * 8900); }
+            var r = c.r; c.near.At(W, v.x, v.z); float yw = v.yaw * Mathf.Deg2Rad, s = Mathf.Sin(yw), q = Mathf.Cos(yw); r.drag = 0; r.power = W.Engine * (W.players.TryGetValue(v.driver, out var dr) && dr.role == World.Driver ? 1.25f : 1); r.hold = W.Tyres; r.mud = W.Quick(v.x, v.z); if (v.blade && r.Speed > -.2f) { float edge = v.y - Mathf.Sin(v.pitch * Mathf.Deg2Rad) * 2.2f - .07f; r.drag = Mathf.Min(48000, W.f.Heap(v.x + s * 2.4f, v.z + q * 2.4f, s, q, edge, W.BladeHalf, 1.8f) * 8900); }
             Whirled(v, r, dt); r.Run(Mathf.Min(dt, .1f)); foreach (var o in W.cars) if (o.id != v.id && o.kind != VKind.Titan && o.kind != VKind.Airship) Touch(c, v, o); var p = r.Origin; v.x = p.X; v.y = p.Y; v.z = p.Z; v.yaw = r.Yaw; v.pitch = r.Pitch; v.roll = r.Roll; v.speed = r.Speed; v.steer = r.steer * Mathf.Rad2Deg; v.phys = true;
             c.clang -= dt; if (r.hit > 1.2f && c.clang <= 0) { c.clang = .25f; var a = U(r.hitAt); Game.I.sfx.At(r.hit > 4 ? "clang" : "thump", a, Mathf.Clamp01(r.hit / 9) * .9f + .1f); Game.I.views.Puff(a, .6f, 2, .4f); } r.hit = 0;
         }

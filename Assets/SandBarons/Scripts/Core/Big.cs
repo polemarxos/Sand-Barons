@@ -10,7 +10,7 @@ namespace SandBarons
         public void ReadBig(BinaryReader r) { giant = r.ReadBoolean(); stormNo = r.ReadInt32(); pieces = r.ReadByte(); golds = r.ReadByte(); chest = r.ReadInt32(); chestRich = r.ReadSingle(); jobs = r.ReadInt32(); job = r.ReadByte(); jobBy = r.ReadSByte(); jobTo = r.ReadSByte(); jobN = r.ReadByte(); jobIn = r.ReadSingle(); jobPay = r.ReadInt64(); folk = r.ReadUInt64(); tier = r.ReadByte(); for (int i = 0; i < 3; i++) gift[i] = r.ReadByte(); }
         /// <summary>What these things add to every price.</summary>
         public float Fame => (1 + .15f * gift[0]) * (1 + .05f * golds) * (1 + .01f * Math.Min(20, jobs));
-        void RunBig(float dt) { Night(dt); RunFolk(dt); foreach (var c in cars) { if (c.kind == VKind.Truck) RunTruck(c, dt); else if (c.kind == VKind.Titan) RunTitan(c, dt); } }
+        void RunBig(float dt) { Night(dt); RunFolk(dt); foreach (var c in cars) { if (c.kind == VKind.Truck) RunTruck(c, dt); else if (c.kind == VKind.Titan) RunTitan(c, dt); else if (c.kind == VKind.Sweeper) RunSweeper(c, dt); } }
 
         // ---------------- the giant storm
         public bool GiantNext => LicenceLevel >= 3 && (stormNo + 1) % 4 == 0; public float WarnTime => GiantNext ? 120 : 25;
@@ -95,7 +95,7 @@ namespace SandBarons
         /// <summary>Standing next to a machine with sand it fills up, next to a trade pad it empties.</summary>
         void RunTruck(Vehicle c, float dt)
         {
-            c.busy = 0; if (Math.Abs(c.speed) > .6f) { c.work = 0; return; } Building at = null; float best = 4.2f; foreach (var b in list) { if (b.broken || b.W * b.D < 4) continue; bool pad = b.kind == BKind.TradePad, gives = b.kind == BKind.Digger || b.kind == BKind.Silo || b.kind == BKind.Hopper || b.kind == BKind.Intake || b.kind == BKind.WormDock || b.kind == BKind.RobotHub || b.kind == BKind.Outlet; if (!pad && !gives || pad && Loaded(c) == 0 || gives && (Loaded(c) >= TruckRoom || b.Total == 0)) continue; float dx = Math.Max(0, Math.Abs(c.x - b.CX) - b.W * .5f), dz = Math.Max(0, Math.Abs(c.z - b.CZ) - b.D * .5f), d = (float)Math.Sqrt(dx * dx + dz * dz); if (pad) d -= .5f; if (d < best) { best = d; at = b; } }
+            c.busy = 0; if (Math.Abs(c.speed) > .6f) { c.work = 0; return; } Building at = null; float best = 4.2f; foreach (var b in list) { if (b.broken || b.W * b.D < 4) continue; bool pad = b.kind == BKind.TradePad, gives = c.kind != VKind.Sweeper && (b.kind == BKind.Digger || b.kind == BKind.Silo || b.kind == BKind.Hopper || b.kind == BKind.Intake || b.kind == BKind.WormDock || b.kind == BKind.RobotHub || b.kind == BKind.Outlet); if (!pad && !gives || pad && Loaded(c) == 0 || gives && (Loaded(c) >= TruckRoom || b.Total == 0)) continue; float dx = Math.Max(0, Math.Abs(c.x - b.CX) - b.W * .5f), dz = Math.Max(0, Math.Abs(c.z - b.CZ) - b.D * .5f), d = (float)Math.Sqrt(dx * dx + dz * dz); if (pad) d -= .5f; if (d < best) { best = d; at = b; } }
             if (at == null) { c.work = 0; return; } c.work += dt * 40; int can = (int)c.work; if (can < 1) { c.busy = at.kind == BKind.TradePad ? 2 : 1; return; } c.work -= can; c.busy = at.kind == BKind.TradePad ? 2 : 1;
             for (int k = Rules.Items - 1; k > 0 && can > 0; k--) { if (c.busy == 2) { int n = Math.Min(can, c.box[k]); if (n < 1) continue; c.box[k] -= n; can -= n; Sell((Item)k, n, at); at.outN += n; } else { int n = Math.Min(can, Math.Min(at.stock[k], TruckRoom - Loaded(c))); if (n < 1) continue; at.stock[k] -= n; c.box[k] += n; can -= n; at.outN += n; at.outV += n * Rules.Price((Item)k); } }
         }

@@ -1,9 +1,9 @@
 using System; using System.Collections.Generic; using System.IO;
 namespace SandBarons
 {
-    public enum BeastKind : byte { Camel, Scorpion, Bandit, Lost, Worker, Fox }
+    public enum BeastKind : byte { Camel, Scorpion, Bandit, Lost, Worker, Fox, Pup }
     /// <summary>Whoever walks the desert besides the crew. What "st" means depends on the kind, see World below.</summary>
-    public class Beast { public int id; public BeastKind kind; public float x, z, yaw, t, speed, tx, tz, hurt, scare, dig, rich = 1; public int st, hp, load, owner; public int[] box = new int[Rules.Items]; public int target; }
+    public class Beast { public int id; public BeastKind kind; public float x, z, yaw, t, speed, tx, tz, hurt, hurt2, scare, dig, rich = 1; public int st, hp, load, owner; public int[] box = new int[Rules.Items]; public int target; }
     /// <summary>A pool of quicksand.</summary>
     public struct Pool { public float x, z, r; }
 
@@ -43,7 +43,7 @@ namespace SandBarons
         }
         Beast Come(BeastKind k, float x, float z, int hp) { var b = new Beast { id = nextId++, kind = k, x = Math.Max(-153, Math.Min(153, x)), z = Math.Max(-153, Math.Min(153, z)), hp = hp, yaw = (float)rng9.NextDouble() * 6 }; b.tx = b.x; b.tz = b.z; beasts.Add(b); return b; }
         public bool Lit(float x, float z) { foreach (var b in list) if (b.kind == BKind.Lamp && b.on && !b.broken && (powerMade > 0 || charge > 1) && Dist(b.CX, b.CZ, x, z) < Rules.LampReach) return true; return false; }
-        void RunLife(float dt) { Blasts(); Pace(dt); if (Wilds && ending == 0) { Herd(); Den(); Scorpions(dt); Bandits(dt); Radio(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else if (b.kind == BeastKind.Fox) RunFox(b, dt); else RunLost(b, dt); } }
+        void RunLife(float dt) { Blasts(); Pace(dt); if (Wilds && ending == 0) { Herd(); Den(); Scorpions(dt); Bandits(dt); Radio(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else if (b.kind == BeastKind.Fox) RunFox(b, dt); else if (b.kind == BeastKind.Pup) RunPup(b, dt); else RunLost(b, dt); } }
         /// <summary>A blow with a tool, a harpoon or a blast.</summary>
         void Beat(Beast b, int d, int by)
         {
@@ -130,8 +130,8 @@ namespace SandBarons
         public int mis, misOn, misGot, misDone, misOf; public float misT, misX, misZ, misY, misIn = 260; public long misPay; public readonly float[] misAx = new float[3], misAz = new float[3], misAy = new float[3]; public int MisGoal => mis == MPlane ? 3 : 1; public int MisN { get { int n = 0; for (int i = 0; i < 3; i++) n += misGot >> i & 1; return n; } }
         public void WriteLife(BinaryWriter o) { o.Write((byte)nights); o.Write((byte)mis); o.Write((byte)misOn); o.Write((byte)misGot); o.Write((ushort)misDone); o.Write(misT); o.Write(misIn); o.Write(misPay); if (misOn == 0) return; o.Write(misX); o.Write(misY); o.Write(misZ); for (int i = 0; i < 3; i++) { o.Write(misAx[i]); o.Write(misAy[i]); o.Write(misAz[i]); } }
         public void ReadLife(BinaryReader r) { nights = r.ReadByte(); mis = r.ReadByte(); misOn = r.ReadByte(); misGot = r.ReadByte(); misDone = r.ReadUInt16(); misT = r.ReadSingle(); misIn = r.ReadSingle(); misPay = r.ReadInt64(); if (misOn == 0) return; misX = r.ReadSingle(); misY = r.ReadSingle(); misZ = r.ReadSingle(); for (int i = 0; i < 3; i++) { misAx[i] = r.ReadSingle(); misAy[i] = r.ReadSingle(); misAz[i] = r.ReadSingle(); } }
-        public static void WriteBeast(BinaryWriter o, Beast b) { o.Write(b.id); o.Write((byte)b.kind); o.Write(b.x); o.Write(b.z); o.Write(b.yaw); o.Write(b.speed); o.Write((byte)b.st); o.Write((byte)Math.Max(0, b.hp)); o.Write((ushort)Math.Min(65535, b.load)); o.Write((byte)b.owner); o.Write(b.rich); }
-        public static Beast ReadBeast(BinaryReader r) { var b = new Beast { id = r.ReadInt32(), kind = (BeastKind)r.ReadByte(), x = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle(), speed = r.ReadSingle(), st = r.ReadByte(), hp = r.ReadByte(), load = r.ReadUInt16(), owner = r.ReadByte(), rich = r.ReadSingle() }; b.tx = b.x; b.tz = b.z; return b; }
+        public static void WriteBeast(BinaryWriter o, Beast b) { o.Write(b.id); o.Write((byte)b.kind); o.Write(b.x); o.Write(b.z); o.Write(b.yaw); o.Write(b.speed); o.Write((byte)b.st); o.Write((byte)Math.Max(0, b.hp)); o.Write((ushort)Math.Min(65535, b.load)); o.Write((byte)b.owner); o.Write(b.rich); if (b.kind == BeastKind.Pup) o.Write(b.target); }
+        public static Beast ReadBeast(BinaryReader r, int ver = Version) { var b = new Beast { id = r.ReadInt32(), kind = (BeastKind)r.ReadByte(), x = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle(), speed = r.ReadSingle(), st = r.ReadByte(), hp = r.ReadByte(), load = r.ReadUInt16(), owner = r.ReadByte(), rich = r.ReadSingle() }; b.tx = b.x; b.tz = b.z; if (b.kind == BeastKind.Pup) b.target = r.ReadInt32(); return b; }
         void Radio(float dt)
         {
             if (misOn == 0) { if (LicenceLevel < 1 || storm > 0 || Boss != null) return; misIn -= dt; if (misIn <= 0) { misIn = 30; Call(1 + rng9.Next(3)); } return; }

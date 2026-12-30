@@ -17,7 +17,7 @@ namespace SandBarons
 
     public partial class Views
     {
-        class CarView { public bool clear; public Model m; public float roll, steer, lastYaw; public Vector3 pos; public Light lamp; public Quaternion rot; public readonly GameObject[] seat = new GameObject[2]; public readonly int[] look = { -1, -1 }; public readonly float[] spin = new float[6]; }
+        class CarView { public bool clear; public Model m; public float roll, steer, lastYaw; public Vector3 pos; public Light lamp; public Quaternion rot; public readonly GameObject[] seat = new GameObject[2]; public readonly int[] look = { -1, -1 }; public readonly float[] spin = new float[6]; public float broom; public Transform[] turn; }
         readonly Dictionary<int, CarView> cars = new Dictionary<int, CarView>(); readonly List<Light> lights = new List<Light>(); readonly List<BView> lampAt = new List<BView>(); float lampT;
         public static Quaternion Lie(Field f, float x, float z, float yaw, float len, float wid)
         {
@@ -29,9 +29,9 @@ namespace SandBarons
             gone.Clear(); foreach (var k in cars.Keys) if (!w.cars.Exists(c => c.id == k)) gone.Add(k); foreach (int k in gone) { Destroy(cars[k].m.gameObject); cars.Remove(k); }
             foreach (var c in w.cars)
             {
-                if (c.kind == VKind.Titan || c.kind == VKind.Airship) continue; bool truck = c.kind == VKind.Truck; if (!cars.TryGetValue(c.id, out var v)) { v = new CarView { m = Model.Make(CarModel(c.kind), transform), pos = new Vector3(c.x, w.f.Height(c.x, c.z), c.z), lastYaw = c.yaw, rot = Quaternion.Euler(0, c.yaw, 0) }; v.lamp = Spot(v.m.transform, truck ? new Vector3(0, 1.3f, 3.1f) : new Vector3(0, c.kind == VKind.Buggy ? 1.2f : 2.4f, c.kind == VKind.Buggy ? 1.9f : .4f), 8, 38, 72, 2.6f); cars[c.id] = v; }
+                if (c.kind == VKind.Titan || c.kind == VKind.Airship) continue; bool truck = c.kind == VKind.Truck || c.kind == VKind.Sweeper; if (!cars.TryGetValue(c.id, out var v)) { v = new CarView { m = Model.Make(CarModel(c.kind), transform), pos = new Vector3(c.x, w.f.Height(c.x, c.z), c.z), lastYaw = c.yaw, rot = Quaternion.Euler(0, c.yaw, 0) }; v.lamp = Spot(v.m.transform, truck ? new Vector3(0, 1.3f, 3.1f) : new Vector3(0, c.kind == VKind.Buggy ? 1.2f : 2.4f, c.kind == VKind.Buggy ? 1.9f : .4f), 8, 38, 72, 2.6f); cars[c.id] = v; }
                 bool buggy = c.kind != VKind.Dozer; float rad = truck ? .56f : .46f; var rig = Game.I.garage.Of(c.id); var old = v.pos; if (rig != null) { v.pos = Garage.U(rig.Ahead); v.rot = Quaternion.Euler(rig.Pitch, rig.Yaw, rig.Roll); }
-                else { var to = new Vector3(c.x, c.phys ? c.y : w.f.Height(c.x, c.z), c.z); bool far = (to - v.pos).sqrMagnitude > 60; v.pos = far ? to : Vector3.Lerp(v.pos + v.rot * Vector3.forward * c.speed * dt, to, dt * 9); v.rot = Quaternion.Slerp(v.rot, Quaternion.Euler(c.pitch, c.yaw, c.roll), far ? 1 : dt * 11); }
+                else { var to = new Vector3(c.x, c.phys || c.auto ? c.y : w.f.Height(c.x, c.z), c.z); bool far = (to - v.pos).sqrMagnitude > 60; v.pos = far ? to : Vector3.Lerp(v.pos + v.rot * Vector3.forward * c.speed * dt, to, dt * 9); v.rot = Quaternion.Slerp(v.rot, c.auto ? Lie(w.f, c.x, c.z, c.yaw, 1.9f, 1) : Quaternion.Euler(c.pitch, c.yaw, c.roll), far ? 1 : dt * 11); }
                 v.m.transform.SetPositionAndRotation(v.pos, v.rot); float yaw = v.rot.eulerAngles.y, turn = Mathf.DeltaAngle(v.lastYaw, yaw) / Mathf.Max(dt, 1e-3f); v.lastYaw = yaw; float sp = Vector3.Dot(v.pos - old, v.rot * Vector3.forward) / Mathf.Max(dt, 1e-3f); if (Mathf.Abs(sp) > 40) sp = 0; v.lamp.enabled = c.driver != 0 && Env.Dark; bool near = (v.pos - Game.I.cam.transform.position).sqrMagnitude < 3600; var side = v.rot * Vector3.right; var mt = v.m.transform;
                 if (buggy)
                 {
@@ -42,7 +42,7 @@ namespace SandBarons
                         wl.localPosition = lp; wl.localRotation = Quaternion.Euler(0, i < 2 ? v.steer : 0, 0) * Quaternion.Euler(v.spin[i] % 360, 0, 0); if (!near) continue; var foot = mt.TransformPoint(new Vector3(lp.x, lp.y - rad + .02f, lp.z)); Mark(c.id * 8 + i, foot, side, .34f, on && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, false);
                         if (!on) continue; if (slip > 1.5f && Random.value < dt * 24) dust.Grains(foot + Vector3.up * .05f, 9, 1.2f + slip * .45f, (v.rot * Vector3.back * Mathf.Sign(sp + .1f) + Vector3.up * .8f).normalized, .12f); float du = i > 1 ? Mathf.Abs(sp) * 1.1f + slip * 2 : side2 * 2; if (du > 4 && Random.value < dt * du * .8f) dust.Puff(foot + Vector3.up * .15f, .8f + slip * .05f, 1, .7f);
                     }
-                    if (truck) { int load = World.Loaded(c); float k = load / (float)World.TruckCap; var fl = v.m.P("fill"); fl.gameObject.SetActive(load > 0); fl.localPosition = new Vector3(0, Mathf.Lerp(.28f, 1.02f, k), -1.45f); if (near && c.busy > 0 && Random.value < dt * 16) dust.Puff(mt.TransformPoint(new Vector3(Random.Range(-.8f, .8f), 2, Random.Range(-2.6f, -.4f))), .7f, 1, .3f); if (c.driver != 0 && Random.value < dt * 5) dust.Smoke(mt.TransformPoint(new Vector3(1.05f, 2.8f, .25f))); }
+                    if (c.kind == VKind.Sweeper) Brooms(c, v, sp, dt, near); else if (truck) { int load = World.Loaded(c); float k = load / (float)World.TruckCap; var fl = v.m.P("fill"); fl.gameObject.SetActive(load > 0); fl.localPosition = new Vector3(0, Mathf.Lerp(.28f, 1.02f, k), -1.45f); if (near && c.busy > 0 && Random.value < dt * 16) dust.Puff(mt.TransformPoint(new Vector3(Random.Range(-.8f, .8f), 2, Random.Range(-2.6f, -.4f))), .7f, 1, .3f); if (c.driver != 0 && Random.value < dt * 5) dust.Smoke(mt.TransformPoint(new Vector3(1.05f, 2.8f, .25f))); }
                 }
                 else
                 {
@@ -59,7 +59,7 @@ namespace SandBarons
                 }
             }
         }
-        public static string CarModel(VKind k) => k == VKind.Buggy ? "buggy" : k == VKind.Dozer ? "dozer" : k == VKind.Truck ? "truck" : k == VKind.Airship ? "airship" : "titan";
+        public static string CarModel(VKind k) => k == VKind.Buggy ? "buggy" : k == VKind.Dozer ? "dozer" : k == VKind.Truck ? "truck" : k == VKind.Airship ? "airship" : k == VKind.Sweeper ? "sweeper" : "titan";
         public Transform CarAt(int id) => cars.TryGetValue(id, out var v) ? v.m.transform : null;
         public static Light Spot(Transform p, Vector3 at, float down, float range, float angle, float power) { var l = new GameObject("lamp").AddComponent<Light>(); l.transform.SetParent(p, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(down, 0, 0); l.type = LightType.Spot; l.range = range; l.spotAngle = angle; l.innerSpotAngle = angle * .4f; l.intensity = power; l.color = new Color(1, .93f, .80f); l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; Haze.On(l, 1); return l; }
 

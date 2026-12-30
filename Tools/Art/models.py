@@ -979,9 +979,8 @@ def hat10():  # crown of worm teeth
     part('body'); lathe([(.150, -.01), (.172, 0), (.172, .045), (.150, .055)], 'gold', n=36)
     for k in range(11): a = k * 2 * pi / 11; h = .17 if k % 2 == 0 else .12; P = [Vector((.16 * cos(a) * (1 + .22 * t * (1 - t) * 4 * .5), .16 * sin(a) * (1 + .22 * t * (1 - t) * 4 * .5), .03 + h * t)) for t in [q / 5 for q in range(6)]]; [tube(P[q], P[q + 1], .024 * (1 - q / 5.4), 'bone', 8) for q in range(5)]
     lathe([(0, .02), (.03, .01), (.035, -.01)], 'gem', (0, .175, .025), (-pi / 2, 0, 0), 8)
-@model
-def truck():
-    """Six wheels, a cab for two, an open box that holds 300 loads."""
+def frame():
+    """Frame, axles and cab of everything on six wheels."""
     part('body'); [box((s * .42, -.05, .72), (.16, 6.0, .24), 'dark', .03) for s in (-1, 1)]; [box((0, y, .72), (.9, .14, .18), 'dark', .02) for y in (-2.8, -1.75, -.4, 1.0, 2.6)]
     for y in (2.15, -1.15, -2.40): cyl((0, y, .56), .075, 1.9, 'steel', (0, pi / 2, 0), n=16); box((0, y, .56), (.34, .34, .3), 'dark', .06)
     # nose and cab
@@ -992,6 +991,10 @@ def truck():
     for s in (-1, 1): tube((s * .94, 1.74, 1.62), (s * .93, 1.62, 2.42), .035, 'paint'); tube((s * .96, 1.0, 1.66), (s * .95, 1.0, 2.42), .03, 'paint'); tube((s * .97, 1.7, 1.75), (s * 1.24, 1.82, 1.8), .014, 'steel', 6); box((s * 1.26, 1.82, 1.78), (.05, .16, .26), 'dark', .02)
     box((0, 1.70, 2.02), (1.78, .02, .72), 'glass', .004, (-.15, 0, 0)); box((0, 1.72, 1.55), (1.8, .22, .16), 'dark', .03); [box((s * .42, .72, 1.2), (.62, .55, .16), 'leather', .05) for s in (-1, 1)]; [box((s * .42, .46, 1.58), (.62, .14, .66), 'leather', .05, (-.1, 0, 0)) for s in (-1, 1)]
     SW = Euler((.75, 0, 0)).to_matrix(); SP = [Vector((-.42, 1.36, 1.58)) + SW @ Vector((.19 * cos(k * pi / 12), .19 * sin(k * pi / 12), 0)) for k in range(25)]; pipe(SP, .017, 'dark'); tube((-.42, 1.58, 1.42), (-.42, 1.36, 1.58), .022, 'steel'); tube((-.23, 1.36, 1.58), (-.61, 1.36, 1.58), .011, 'steel')
+@model
+def truck():
+    """Six wheels, a cab for two, an open box that holds 300 loads."""
+    frame()
     # the box
     box((0, -1.45, .95), (2.3, 3.3, .14), 'wood', .015); [box((s * 1.18, -1.45, 1.42), (.07, 3.3, .9), 'wood', .015) for s in (-1, 1)]; [box((0, y, 1.42), (2.36, .07, .9), 'wood', .015) for y in (-3.08, .18)]
     for s in (-1, 1): [box((s * 1.235, y, 1.40), (.05, .09, 1.0), 'steel', .01) for y in (-3.0, -2.2, -1.45, -.7, .1)]; box((s * 1.235, -1.45, 1.86), (.07, 3.36, .06), 'steel', .01)
@@ -1120,6 +1123,49 @@ def camel():
             part('shin' + b + a, (s * .16, y + k, .62)); fur([((s * .16, y + k, .655), (s * .16, y + k * .9, .575), .066, .062), ((s * .16, y + k * .9, .56), (s * .16, y + k * .3, .30), .048, .037), ((s * .16, y + k * .3, .30), (s * .16, y, .16), .037, .042), ((s * .16, y, .15), (s * .16, y + .015, .060), .048, .064)], 'camel', .015, .004, .08, .5); flesh([((s * .16, y + k + .045, .650), (s * .16, y + k + .045, .600), .030, .028)], 'leather', .007) if not back else None; [flesh([((s * .16 + t * .034, y - .015, .034), (s * .16 + t * .040, y + .100, .032), .046, .036)], 'hide', .008) for t in (-1, 1)]; [flesh([((s * .16 + t * .040, y + .135, .036), (s * .16 + t * .041, y + .150, .026), .014, .008)], 'dark', .004) for t in (-1, 1)]
     part('bags', (0, 0, 1.35)); M_ = [((s * .355, y, 1.42), (s * .40, y, .98), .20, .22) for s in (-1, 1) for y in (-.28, .16)]; [drape([b], 'hide', .024, .012, .10) for b in M_]; drape([((0, -.36, 1.40), (0, .24, 1.35), .325, .340), ((0, -.24, 1.58), (0, .0, 1.62), .235, .255)], 'rug', .014, .010, .08); [tube((s * .40, y, 1.62), (s * .42, y, 1.20), .018, 'leather', 8) for s in (-1, 1) for y in (-.28, .16)]; [wrap((s * .39, y, 1.55), .155, .165, 0, .022, 'leather', 0, 28, 0) for s in (-1, 1) for y in (-.28, .16)]; [tube((s * (.12 + .05 * k), .40, 1.15 - .0 * k), (s * (.12 + .05 * k), .40, 1.02), .010, 'red', 6) for s in () for k in range(3)]
     part('load', (0, 0, 1.52)); [lathe([(.150, 0), (.12, .06), (.06, .10), (0, .12)], 'sand', (s * .39, y, 1.52), n=20) for s in (-1, 1) for y in (-.28, .16)]
+@model
+def sweeper():
+    """The truck with a closed hopper, two round brooms in front and a roller underneath. 800 loads."""
+    frame(); [cyl((x, 1.82, 2.52), .075, .08, 'lamp', (pi / 2, 0, 0), n=16) for x in (-.5, 0, .5)]; tube((1.05, .25, .9), (1.05, .25, 2.75), .055, 'rust', 14)
+    # the hopper: ribs outside, a slit of glass on each side
+    hull([(-1.12, -3.15, .92), (1.12, -3.15, .92), (1.12, .10, .92), (-1.12, .10, .92), (-1.22, -3.32, 2.35), (1.22, -3.32, 2.35), (1.22, .18, 2.35), (-1.22, .18, 2.35)], [(0, 1, 2, 3), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 'paint', .05); [box((0, y, 2.36), (2.5, .10, .10), 'dark', .02) for y in (-3.30, .16)]; [box((s * 1.21, -1.57, 2.36), (.10, 3.5, .10), 'dark', .02) for s in (-1, 1)]
+    [box((s * 1.20, y, 1.62), (.07, .10, 1.36), 'dark', .02, (0, s * .05, 0)) for s in (-1, 1) for y in (-2.9, -1.95, -1.15, -.25)]; [box((s * 1.185, -1.55, 1.66), (.03, .62, .92), 'glass', .01, (0, s * .05, 0)) for s in (-1, 1)]; box((0, -3.30, 1.40), (1.9, .08, .74), 'white', .03, (-.10, 0, 0)); [cyl((s * .7, -3.36, 1.03), .07, .04, 'red', (pi / 2, 0, 0), n=14) for s in (-1, 1)]; [box((x, -3.345, 1.42), (.10, .04, .70), 'dark', .01, (-.10, 0, 0)) for x in (-.62, 0, .62)]
+    pipe(bend([(-.62, 2.55, .52), (-.62, 1.2, .40), (-.62, .25, .62), (-.62, .05, 1.35), (-.62, -.25, 2.30)], .28), .15, 'dark', 18); pipe(bend([(.62, 2.55, .52), (.62, 1.2, .40), (.62, .25, .62), (.62, .05, 1.35), (.62, -.25, 2.30)], .28), .15, 'dark', 18); box((0, .55, .80), (2.0, .85, .12), 'dark', .03); [box((s * 1.12, .55, .60), (.06, .80, .42), 'steel', .015) for s in (-1, 1)]; motor((0, .02, 2.62), (0, 0, pi / 2), 1.5); box((0, .05, 2.45), (.9, .5, .10), 'dark', .02)
+    part('beacon', (.72, 1.35, 2.50)); cyl((.72, 1.35, 2.56), .085, .13, 'glow', n=18, bevel=.03)
+    part('fill', (0, -1.55, .98)); box((0, -1.55, 1.62), (2.20, 3.30, 1.28), 'sand', .02); bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=12, y_segments=18, size=1)
+    for v in bm.verts: x, y = v.co.x, v.co.y; v.co = Vector((x * 1.12, y * 1.62 - 1.55, 2.24 + .16 * (1 - x * x) * (1 - y ** 4) + .02 * sin(x * 9 + y * 4)))
+    add(bm, 'sand', 0, True)
+    part('front', (0, 2.9, .85)); [tube((s * .55, 2.95, .85), (s * 1.10, 3.62, .62), .06, 'steel', 14) for s in (-1, 1)]; tube((-1.15, 3.62, .62), (1.15, 3.62, .62), .055, 'steel', 14); [cyl((s * 1.16, 3.62, .55), .17, .34, 'paint', n=24, bevel=.03) for s in (-1, 1)]; [pipe([(s * 1.16 + 1.10 * cos(a), 3.62 + 1.10 * sin(a), .30) for a in [pi * k / 14 for k in range(15)]], .025, 'dark') for s in (-1, 1)]; [box((s * .62, 2.62, .46), (.62, .24, .34), 'dark', .05) for s in (-1, 1)]
+    for s, n in ((-1, 'brushL'), (1, 'brushR')):
+        c = Vector((s * 1.16, 3.62, 0)); part(n, (c.x, c.y, .2)); lathe([(0, .36), (.40, .34), (.56, .28), (.56, .22), (0, .22)], 'dark', tuple(c), n=32); lathe([(0, .375), (.10, .375), (.10, .34)], 'steel', tuple(c), n=16)
+        for ring, (r0, r1, num) in enumerate(((.50, 1.06, 60), (.44, .92, 48))):
+            for k in range(num): a = k * 2 * pi / num + ring * .05; b = a + .16; tube((c.x + r0 * cos(a), c.y + r0 * sin(a), .24), (c.x + r1 * cos(b), c.y + r1 * sin(b), .015), .017, 'wrap' if (k // 4) % 2 else 'rug2', 5)
+    part('roller', (0, .55, .36)); cyl((0, .55, .36), .15, 2.15, 'dark', (0, pi / 2, 0), n=20)
+    for k in range(9):
+        for j in range(26): x = -1.02 + j * .0816; a = k * 2 * pi / 9 + j * .11; box((x, .55 + .25 * cos(a), .36 + .25 * sin(a)), (.06, .22, .035), 'rug2' if j % 6 < 3 else 'wrap', 0, (a, 0, 0))
+    for n, x, y in (('w0', -1.02, 2.15), ('w1', 1.02, 2.15), ('w2', -1.02, -1.15), ('w3', 1.02, -1.15), ('w4', -1.02, -2.40), ('w5', 1.02, -2.40)): wheel(n, (x, y, .56), .56, .38)
+@model
+def gametable():
+    """A low round table with a backgammon board, a tea pot and two glasses. Unity looks at the board from the back of the tent."""
+    part('body'); lathe([(0, .50), (.50, .50), (.53, .515), (.53, .545), (.50, .56), (0, .56)], 'wood', n=56); lathe([(.44, .5605), (.475, .5605), (.475, .5635), (.44, .5635)], 'copper', n=56); [tube((.34 * cos(a), .34 * sin(a), .50), (.42 * cos(a), .42 * sin(a), .06), .024, 'wood') for a in [k * pi / 3 for k in range(6)]]; pipe([(.375 * cos(a), .375 * sin(a), .26) for a in [k * pi / 12 for k in range(25)]], .014, 'wood')
+    box((0, 0, .572), (.62, .50, .022), 'wood', .004); [box((0, s * .243, .592), (.62, .016, .036), 'wood', .004) for s in (-1, 1)]; [box((s * .303, 0, .592), (.016, .50, .036), 'wood', .004) for s in (-1, 1)]; box((0, 0, .590), (.022, .47, .030), 'wood', .003); [box((s * .152, 0, .5838), (.274, .466, .003), 'canvas', 0) for s in (-1, 1)]
+    for i in range(24):
+        col = 11 - i if i < 12 else i - 12; x = (col - 5.5) * .044 + (.014 if col > 5 else -.014); t = -1 if i < 12 else 1; y0 = t * .232; hull([(x - .019, y0, .5855), (x + .019, y0, .5855), (x, y0 - t * .19, .5855), (x - .019, y0, .5868), (x + .019, y0, .5868), (x, y0 - t * .19, .5868)], [(0, 1, 2), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)], 'rust' if i % 2 else 'red', 0)
+    lathe([(0, 0), (.045, .003), (.062, .035), (.058, .07), (.030, .095), (.032, .10), (0, .115)], 'copper', (-.39, .16, .56), n=28); pipe([(-.335, .165, .60), (-.30, .17, .625), (-.285, .172, .655)], .008, 'copper'); pipe([(-.445, .155, .645), (-.485, .15, .635), (-.49, .15, .60), (-.45, .155, .585)], .006, 'copper'); [lathe([(0, .002), (.018, .004), (.022, .05), (.020, .05), (.016, .008), (0, .007)], 'glassitem', p, n=20) for p in ((-.40, -.08, .56), (.40, .12, .56))]
+    part('man', (0, 0, 0)); lathe([(0, .010), (.010, .010), (.012, .0085), (.0155, .0105), (.0172, .008), (.0172, .002), (.0155, 0), (0, 0)], 'white', n=24)
+    for n in ('die1', 'die2'):
+        part(n, (0, 0, 0)); h = .0125; box((0, 0, 0), (2 * h, 2 * h, 2 * h), 'white', .003)
+        # unity: up = 1, front (z) = 2, right (x) = 3; blender z up, y front, x right
+        for v, ax, sg in ((1, 'z', 1), (6, 'z', -1), (2, 'y', 1), (5, 'y', -1), (3, 'x', 1), (4, 'x', -1)):
+            P = {1: [(0, 0)], 2: [(-1, -1), (1, 1)], 3: [(-1, -1), (0, 0), (1, 1)], 4: [(-1, -1), (1, 1), (-1, 1), (1, -1)], 5: [(-1, -1), (1, 1), (-1, 1), (1, -1), (0, 0)], 6: [(-1, -1), (1, 1), (-1, 1), (1, -1), (-1, 0), (1, 0)]}[v]
+            for a, b in P: a, b = a * .0062, b * .0062; c = (a, b, sg * h) if ax == 'z' else (a, sg * h, b) if ax == 'y' else (sg * h, a, b); cyl(c, .0021, .0008, 'dark', {'z': (0, 0, 0), 'y': (pi / 2, 0, 0), 'x': (0, pi / 2, 0)}[ax], n=10, bevel=0)
+@model
+def nest():
+    """A bowl of straw and cloth on a warm stone, big enough for the egg of a worm."""
+    random.seed(8); part('body'); lathe([(0, .02), (.34, .02), (.40, .06), (.42, .12), (.38, .15), (.30, .10), (0, .07)], 'copper', n=40); [tube((.36 * cos(a), .36 * sin(a), .05), (.40 * cos(a), .40 * sin(a), 0), .03, 'dark') for a in (0, pi / 2, pi, 3 * pi / 2)]
+    for k in range(150): a = random.random() * 2 * pi; r = .24 + random.random() * .14; z = .11 + random.random() * .09; d = a + pi / 2 + random.uniform(-.5, .5); l = random.uniform(.10, .20); tube((r * cos(a) - l * cos(d) / 2, r * sin(a) - l * sin(d) / 2, z + random.uniform(-.02, .02)), (r * cos(a) + l * cos(d) / 2, r * sin(a) + l * sin(d) / 2, z + random.uniform(-.02, .03)), .006, 'rug2' if k % 3 else 'canvas', 5)
+    [lathe([(0, .045), (.06, .042), (.09, .02), (.09, 0)], 'heat' if k % 2 else 'glow', (.12 * cos(k * 2.1), .12 * sin(k * 2.1), .06), n=12) for k in range(3)]
+    part('egg', (0, 0, .12)); lathe([(.19 * sin(t) * (1 - .12 * cos(t)), .28 - .24 * cos(t) - .03) for t in [k * pi / 18 for k in range(19)]], 'egg', (0, 0, .06), n=36); random.seed(3)
 @model
 def funnel():
     """Underground funnel, 4 x 4 m: a derrick with a drill string that goes down into the sand, a round bin that the sand comes up into, three chutes."""

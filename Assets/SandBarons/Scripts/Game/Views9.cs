@@ -54,7 +54,7 @@ namespace SandBarons
         // ---------------- in and out of cars
         class Climb { public float t; public int car; public bool into; public Vector3 from; } readonly Dictionary<int, Climb> climbs = new Dictionary<int, Climb>(); readonly Dictionary<int, int> sits = new Dictionary<int, int>();
         public float ClimbHold; public float ClimbNow(int id) => climbs.TryGetValue(id, out var c) ? c.t : 0; public GameObject Nearest(string n) { var cam = Game.I.cam.transform.position; GameObject g = null; float bd = 1e9f; foreach (var q in scenery) if (q && q.name == n) { float d = (q.transform.position - cam).sqrMagnitude; if (d < bd) { bd = d; g = q; } } return g; }
-        static Vector3 SeatAt(VKind k, bool mate) => k == VKind.Truck ? new Vector3(mate ? .42f : -.42f, .46f, .66f) : k == VKind.Buggy ? new Vector3(mate ? .3f : -.3f, -.06f, -.32f) : new Vector3(0, .62f, -.55f);
+        static Vector3 SeatAt(VKind k, bool mate) => k == VKind.Truck || k == VKind.Sweeper ? new Vector3(mate ? .42f : -.42f, .46f, .66f) : k == VKind.Buggy ? new Vector3(mate ? .3f : -.3f, -.06f, -.32f) : new Vector3(0, .62f, -.55f);
         bool Climbs(int player) => climbs.TryGetValue(player, out var c) && c.into;
         /// <summary>Shows somebody on his way to the seat or down from it. True while it lasts.</summary>
         bool ClimbTick(Avatar a, float dt)

@@ -42,6 +42,9 @@ namespace SandBarons
             G("rocket", "Let it blow", "Ας φυσάει", "Have 10 sand walls and 20 desert trees", "Απόκτησε 10 τοίχους άμμου και 20 δέντρα", 30, w => Mathf.Min(10, Count(w, BKind.Wall)) + Mathf.Min(20, Count(w, BKind.Tree)), 7);
             G("camel", "Ship of the desert", "Το καράβι της ερήμου", "Tame a camel", "Ημέρωσε μια καμήλα", 1, w => N("camel"));
             G("fox", "Good nose", "Καλή μύτη", "Make friends with a desert fox", "Κάνε φίλη μια αλεπού της ερήμου", 1, w => N("fox"));
+            G("pup", "Nanny", "Νταντά", "Raise a small worm of your own", "Μεγάλωσε ένα δικό σου σκουληκάκι", 1, w => N("pup"));
+            G("table", "Six and six", "Εξάρες", "Win a game at the table in the tent", "Κέρδισε ένα παιχνίδι στο τραπέζι της σκηνής", 1, w => N("table"));
+            G("broom", "New broom", "Νέα σκούπα", "Have a sweeper that works alone", "Βάλε μια σκούπα να δουλεύει μόνη της", 1, w => { foreach (var c in w.cars) if (c.auto) return 1; return 0; });
             G("funnel", "Down the drain", "Από κάτω", "Have 3 funnels under the dunes", "Απόκτησε 3 υπόγειες χοάνες", 3, w => Count(w, BKind.Funnel));
             G("radio", "Somebody out there", "Σε ακούμε", "Answer 5 calls for help", "Βοήθησε 5 φορές όποιον καλεί στον ασύρματο", 5, w => N("radio"));
             G("bandit", "Night watch", "Νυχτοφύλακας", "Make 10 bandits drop their sack", "Κάνε 10 ληστές να παρατήσουν το σακί τους", 10, w => N("bandit"));

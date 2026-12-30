@@ -19,7 +19,7 @@ namespace SandBarons
         public bool Improve(int id)
         {
             if (!byId.TryGetValue(id, out var b)) return false; int c = LevelCost(b); if (c < 0) return false; int e = LicenceLevel < LevelLicence(b) ? 1 : money < c ? 2 : 0; if (e != 0) { E(EvKind.Denied, b.CX, b.y, b.CZ, e); return false; }
-            money -= c; b.lv++; b.made = b.wash = time; b.sent = -1; E(EvKind.Improved, b.CX, b.y, b.CZ, b.id, b.lv); return true;
+            money -= c; Thrift(c); b.lv++; b.made = b.wash = time; b.sent = -1; E(EvKind.Improved, b.CX, b.y, b.CZ, b.id, b.lv); return true;
         }
 
         // ---------------- belts

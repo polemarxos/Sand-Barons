@@ -65,6 +65,10 @@ namespace SandBarons
         public static IEnumerable<(string, Vector3, List<(string mat, Mesh mesh)>)> Parts(string n) { foreach (var p in Load(n)) yield return (p.name, p.pivot, p.m); }
         public static Mesh MeshOf(string model, string mat) { foreach (var p in Load(model)) foreach (var m in p.m) if (m.mat == mat) return m.mesh; return null; }
 
+        /// <summary>Bolts, pipes and handles are not drawn where nobody can see them. What shines is always drawn.</summary>
+        public const int Small = 28, Middle = 27; static readonly HashSet<string> shines = new HashSet<string> { "glow", "lamp", "floodlamp", "heat", "sign", "green2", "relicglow", "cleanglow", "eye", "red" };
+        static int Far(string mat, Mesh m) { if (shines.Contains(mat)) return 0; float s = m.bounds.size.magnitude; return s < .55f ? Small : s < 1.5f ? Middle : 0; }
+        public static void Reach(Camera cam, Light sun, int quality) { var d = new float[32]; d[Small] = new[] { 38f, 55, 75, 130 }[quality]; d[Middle] = new[] { 95f, 130, 180, 300 }[quality]; cam.layerCullDistances = d; cam.layerCullSpherical = true; if (!sun) return; var s = new float[32]; s[Small] = new[] { 14f, 20, 26, 45 }[quality]; s[Middle] = new[] { 30f, 45, 60, 100 }[quality]; sun.layerShadowCullDistances = s; }
         public static Model Make(string n, Transform parent = null, Material over = null, bool shadows = true, int layer = 0)
         {
             var go = new GameObject(n); go.transform.SetParent(parent, false); go.layer = layer; var mo = go.AddComponent<Model>(); mo.kind = n;
@@ -73,7 +77,7 @@ namespace SandBarons
                 var t = new GameObject(p.name).transform; t.SetParent(go.transform, false); t.localPosition = p.pivot; mo.parts[p.name] = t; t.gameObject.layer = layer;
                 foreach (var m in p.m)
                 {
-                    var g = new GameObject(m.mat); g.layer = layer; g.transform.SetParent(t, false); g.AddComponent<MeshFilter>().sharedMesh = m.mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = over ? over : Mats.Get(m.mat);
+                    var g = new GameObject(m.mat); g.layer = layer != 0 ? layer : Far(m.mat, m.mesh); g.transform.SetParent(t, false); g.AddComponent<MeshFilter>().sharedMesh = m.mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = over ? over : Mats.Get(m.mat);
                     r.shadowCastingMode = shadows && !over && m.mat != "tubeglass" ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off;
                 }
             }
