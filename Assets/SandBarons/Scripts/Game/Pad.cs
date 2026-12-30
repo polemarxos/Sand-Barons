@@ -24,7 +24,7 @@ namespace SandBarons
                 case KeyCode.B: return Car ? -1 : Y; case KeyCode.Tab: return Car ? -1 : Up; case KeyCode.X: return Car ? -1 : LB; case KeyCode.R: return Car ? -1 : RB; case KeyCode.O: return -1; case KeyCode.Q: return Car ? -1 : B; case KeyCode.T: return LT; default: return -1;
             }
         }
-        public static bool Get(KeyCode k) { Poll(); if (k == KeyCode.T && Car) return Input.GetKey(k) || Btn(Down, false); return Input.GetKey(k) || Btn(Of(k), false); } public static bool Hit(KeyCode k) { Poll(); return Input.GetKeyDown(k) || Btn(Of(k), true); }
+        public static bool Get(KeyCode k) { Poll(); if (k == KeyCode.T && Car) return Input.GetKey(Keys.To(k)) || Btn(Down, false); return Input.GetKey(Keys.To(k)) || Btn(Of(k), false); } public static bool Hit(KeyCode k) { Poll(); return Input.GetKeyDown(Keys.To(k)) || Btn(Of(k), true); }
         public static bool M(int b) { Poll(); return Input.GetMouseButton(b) || !Menu && b == 0 && Btn(Car ? RB : RT, false); } public static bool MHit(int b) { Poll(); return Input.GetMouseButtonDown(b) || !Menu && (b == 0 && Btn(Car ? RB : RT, true) || b == 2 && Btn(Back, true) && !Calling || b == 1 && Placing && Btn(B, true)); }
         /// <summary>Left stick, and what the triggers do in a car.</summary>
         public static Vector2 Move { get { Poll(); return Menu ? Vector2.zero : Vector2.ClampMagnitude(move, 1); } } public static float Gas { get { Poll(); return Menu ? 0 : Mathf.Max(rt, Fake[RT] ? 1 : 0) - lt; } }

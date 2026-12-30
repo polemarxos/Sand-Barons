@@ -19,6 +19,9 @@ dig_2.ogg | "Freesound - Shovel - Sand/Gravel/Snow by Bricklover" | https://free
 find_1.ogg | "Small Bell #2" by steffcaffrey | https://freesound.org/s/452379/ | CC0
 flap_1.ogg | "Freesound - Birds_flapping 1.wav by deleted_user_2104797" | https://freesound.org/s/164477/ | CC0
 flap_2.ogg | "Freesound - short pigeon wing flap by zouzmusic" | https://freesound.org/s/414671/ | CC0
+fox_1.ogg | "foxBark2.wav" (cut) | https://freesound.org/s/173208/ | CC0
+fox_2.ogg | "foxBark2.wav" (cut) | https://freesound.org/s/173208/ | CC0
+fox_3.ogg | "foxBark2.wav" (cut) | https://freesound.org/s/173208/ | CC0
 gust_1.ogg | "Freesound - Wind Gust by crashoverride6" | https://freesound.org/s/146932/ | CC0
 horn_1.ogg | "Car Honking" by MicktheMicGuy | https://freesound.org/s/434878/ | CC0
 launch_1.ogg | "Rocket Launch.flac" by qubodup | https://freesound.org/s/182794/ | CC0

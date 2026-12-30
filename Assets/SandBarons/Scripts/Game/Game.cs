@@ -2,9 +2,9 @@ using System; using System.Collections.Generic; using System.IO; using System.IO
 namespace SandBarons
 {
     public static class L { public static bool El; public static string T(string en, string el) => El ? el : en; }
-    public static class Proto { public const int Version = 14; /// <summary>The self-test plays in a world of its own, so that nobody sees it in the list.</summary>
+    public static class Proto { public const int Version = 15; /// <summary>The self-test plays in a world of its own, so that nobody sees it in the list.</summary>
         public static int Net => AutoTest.Running ? 50000 + Version : Version; }
-    enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg, Bots, Job, Wake, Clean, Stow, Sleep, Talk, Hurt, Again, Beasts, Light, Reroute, Beast, Mis, Answer, Sign, Pull, Voice, Hook, Hire, Kicked, MoveB, Improve, Rope, Ropes }
+    enum Msg : byte { Hello, World, WorldEnd, Reject, Stat, Tiles, BAdd, BDel, BState, Belts, Worms, Players, Event, Move, Dig, Dump, Build, Remove, Buy, Take, Bye, Cars, Board, Ride, BuyCar, SellCar, Repair, Rename, Look, Track, Trains, Rates, Filter, Link, Hatch, LoseEgg, Bots, Job, Wake, Clean, Stow, Sleep, Talk, Hurt, Again, Beasts, Light, Reroute, Beast, Mis, Answer, Sign, Pull, Voice, Hook, Hire, Kicked, MoveB, Improve, Rope, Ropes, Chat, Deeds }
 
     /// <summary>Boot, menu state, single player and online play. The host runs the rules; the others show what it sends.</summary>
     public partial class Game : MonoBehaviour
@@ -16,7 +16,7 @@ namespace SandBarons
         static void Boot() { if (I) return; var g = new GameObject("Game"); DontDestroyOnLoad(g); g.AddComponent<Game>(); }
         void Awake()
         {
-            I = this; Application.runInBackground = true; myLook = PlayerPrefs.GetInt("look", 0); L.El = PlayerPrefs.GetInt("lang", Application.systemLanguage == SystemLanguage.Greek ? 1 : 0) == 1; PlayerCtl.Sens = PlayerPrefs.GetFloat("sens", 1.8f); Pad.Sens = PlayerPrefs.GetFloat("padsens", 1); AudioListener.volume = PlayerPrefs.GetFloat("vol", .8f); PostFx.quality = PlayerPrefs.GetInt("quality", 2); Speed.Load(); AutoTest.Check(gameObject); PostFx.Apply();
+            I = this; Application.runInBackground = true; myLook = PlayerPrefs.GetInt("look", 0); L.El = PlayerPrefs.GetInt("lang", Application.systemLanguage == SystemLanguage.Greek ? 1 : 0) == 1; PlayerCtl.Sens = PlayerPrefs.GetFloat("sens", 1.8f); Pad.Sens = PlayerPrefs.GetFloat("padsens", 1); AudioListener.volume = PlayerPrefs.GetFloat("vol", .8f); PostFx.quality = PlayerPrefs.GetInt("quality", 2); Speed.Load(); Keys.Load(); AutoTest.Check(gameObject); PostFx.Apply();
             var c = new GameObject("Camera"); c.tag = "MainCamera"; cam = c.AddComponent<Camera>(); cam.fieldOfView = PlayerPrefs.GetFloat("fov", 72); cam.nearClipPlane = .05f; cam.farClipPlane = 3500; cam.allowHDR = true; cam.allowMSAA = true; c.AddComponent<AudioListener>(); c.AddComponent<PostFx>();
             env = gameObject.AddComponent<Env>(); ground = new GameObject("Ground").AddComponent<Ground>(); views = new GameObject("Views").AddComponent<Views>(); ctl = gameObject.AddComponent<PlayerCtl>(); ctl.cam = cam; sfx = gameObject.AddComponent<Sfx>(); voice = gameObject.AddComponent<Voice>(); hud = gameObject.AddComponent<Hud>();
             myName = PlayerPrefs.GetString("name", Environment.UserName); if (myName.Trim() == "") myName = "Baron"; OpenGames.Door = PlayerPrefs.GetInt("door", 0); Updater.Begin(this); Backdrop();
@@ -49,9 +49,10 @@ namespace SandBarons
         public void Lesson() { net = null; myId = 1; slot = -1; Open(Tutorial.Desert()); tutor = new Tutorial(); ctl.pos = new Vector3(-9, world.f.Height(-9, 6), 6); ctl.yaw = 315; ctl.pitch = 8; }
         void Open(World w) { tutor?.End(); tutor = null; w.players.Clear(); w.players[myId] = new Player { id = myId, name = myName, look = myLook }; Show(w); playing = true; paused = false; ctl.Spawn(myId); saveT = 0; Income.Reset(); hud.Begin(); }
         /// <summary>Opens a server of one's own: it stands in the list for everybody, has a code for friends, and answers on the network at home too.</summary>
-        public void HostOnline(int s, bool fresh)
+        public void HostOnline(int s, bool fresh) { Play(s, fresh, Server(null)); hud.Pop(L.T("Your server is open. Its code: ", "Ο server σου άνοιξε. Κωδικός: ") + OpenGames.Code, 1); }
+        ITransport Server(string code)
         {
-            var o = OnlineTransport.Host(Proto.Net); OpenGames.Code = o.Code; byte[] Card() => OpenGames.Door == 0 && world != null && playing ? OpenGames.Pack(world, myName) : null; o.Info = Card; o.Open = () => OpenGames.Door < 2; UdpTransport u = null; try { u = UdpTransport.Host(UdpTransport.DefaultPort); u.Info = Card; } catch (Exception e) { Debug.LogWarning("home network: " + e.Message); } Play(s, fresh, new BothTransport(o, u)); hud.Pop(L.T("Your server is open. Its code: ", "Ο server σου άνοιξε. Κωδικός: ") + o.Code, 1);
+            var o = OnlineTransport.Host(Proto.Net, code); float until = code == null ? 0 : Time.realtimeSinceStartup + 120; OpenGames.Code = o.Code; byte[] Card() => OpenGames.Door == 0 && world != null && playing ? OpenGames.Pack(world, myName) : null; o.Info = Card; o.Open = () => OpenGames.Door < 2 || Time.realtimeSinceStartup < until; UdpTransport u = null; try { u = UdpTransport.Host(UdpTransport.DefaultPort); u.Info = Card; } catch (Exception e) { Debug.LogWarning("home network: " + e.Message); } return new BothTransport(o, u);
         }
         public OnlineTransport Web => (net as BothTransport)?.web; public void SetDoor(int m) { OpenGames.Door = m; PlayerPrefs.SetInt("door", m); Web?.Retell(); }
         public void JoinCode(string code) { code = OnlineTransport.Clean(code); if (code.Length != 5) { status = L.T("A code has five letters", "Ο κωδικός έχει πέντε γράμματα"); return; } Join(OnlineTransport.Connect(code, Proto.Net)); }
@@ -67,13 +68,13 @@ namespace SandBarons
             }
             catch (Exception e) { Debug.LogWarning("save: " + e.Message); }
         }
-        public void Leave(string why = "") { Env.Under = false; voice.Forget(); tutor?.End(); tutor = null; if (playing) Save(true); CloseNet(); joining = false; playing = false; paused = false; status = why; ctl.Cancel(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; Backdrop(); }
+        public void Leave(string why = "") { Env.Under = false; voice.Forget(); tutor?.End(); tutor = null; if (playing) Save(true); if (why == "" && playing && net != null && IsHost && conn.Count > 0) { int next = int.MaxValue; foreach (int i in conn.Values) next = Mathf.Min(next, i); why = L.T("Your friends go on without you. Their code: ", "Οι φίλοι σου συνεχίζουν χωρίς εσένα. Ο κωδικός τους: ") + NextCode(OpenGames.Code, next); } CloseNet(); following = false; tries.Clear(); kept.Clear(); hostCode = ""; joining = false; playing = false; paused = false; status = why; ctl.Cancel(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; Backdrop(); }
         void OnApplicationQuit() { OpenGames.Stop(); if (playing) Save(true); CloseNet(); }
 
         void Update()
         {
-            float dt = Mathf.Min(Time.deltaTime, .1f); Pad.Menu = !playing || hud.MenuOpen; Pad.Car = playing && Me != null && (Me.veh != 0 || Me.ride != 0); Pad.Calling = playing && world != null && world.misOn == 1; Speed.Tick(); sw.Restart(); NetPoll(); if (world == null) return; Cost(0);
-            if (IsHost) { bool stop = paused && net == null || AutoTest.Still; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / world.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
+            float dt = Mathf.Min(Time.deltaTime, .1f); Pad.Menu = !playing || hud.MenuOpen; Pad.Car = playing && Me != null && (Me.veh != 0 || Me.ride != 0); Pad.Calling = playing && world != null && world.misOn == 1; Speed.Tick(); sw.Restart(); NetPoll(); FollowTick(Time.unscaledDeltaTime); if (world == null) return; Cost(0);
+            if (IsHost) { bool stop = paused && net == null || AutoTest.Still || following; if (world.By == null || !world.players.ContainsKey(world.By.id)) world.By = Me; if (!stop) { acc += dt; while (acc >= .05f) { acc -= .05f; world.Tick(.05f); } } views.beltFrac = Mathf.Clamp01((float)(world.BeltPhase + acc) / world.BeltStep); if (playing) { saveT += dt; if (saveT > 60) { saveT = 0; Save(); } } }
             else views.beltFrac = Mathf.Clamp01((Time.time - beltAt) / world.BeltStep);
             Cost(1); if (!(paused && net == null)) garage.Tick(dt); Cost(2); if (playing) { bool lok = !hud.MenuOpen && !AutoTest.Running; if (!IsHost) { world.time += dt; world.film.Run(world); world.ShowSlides(dt); } Cursor.lockState = lok ? CursorLockMode.Locked : CursorLockMode.None; Cursor.visible = !lok; ctl.Tick(dt, lok); } else if (!AutoTest.Running) { menuT += dt; MenuCam(menuT); }
             Cost(3); env.Tick(world, dt); ground.Tick(cam.transform.position); Cost(4); tutor?.Tick(dt); views.Tick(dt, cam.transform.position, playing ? myId : 0); Cost(5); sfx.Tick(world, cam.transform.position); if (playing) { Income.Tick(world, dt); Goals.Tick(world, dt); } views.FilmTick(dt); if (IsHost) { foreach (var e in world.ev) { if (playing) OnEvent(e); if (net != null) SendEvent(e); } world.ev.Clear(); if (net != null) HostSend(dt); } Cost(6);
@@ -137,6 +138,7 @@ namespace SandBarons
                 case EvKind.TwistComes: sfx.At("rumble", p, 1); hud.Pop(L.T("A whirlwind! It lifts sand and cars. A blower keeps it away, dynamite in the middle ends it", "Ανεμοστρόβιλος! Σηκώνει άμμο και οχήματα. Τον διώχνει φυσητήρας, τον διαλύει δυναμίτης στη μέση"), 2); break;
                 case EvKind.TwistGone: if (e.b > 0) { Goals.Add("twist"); hud.Pop(L.T("You blew the whirlwind apart! ", "Διέλυσες τον ανεμοστρόβιλο! ") + "+$" + Hud.N(e.b), 1); } for (int i = 0; i < 6; i++) views.Puff(p + Vector3.up * i * 2, 5, 4, 1); break;
                 case EvKind.ShipSeen: sfx.Play("rank", .8f); sfx.Play("horn", .8f); hud.Pop(L.T("A mast sticks out of the sand. There is a ship below! Dig its hatch free", "Ένα κατάρτι βγαίνει από την άμμο. Από κάτω έχει πλοίο! Ξέθαψε το καπάκι του"), 1); break;
+                case EvKind.Fox: { bool mine = e.a == myId; if (e.b != 3) sfx.At("fox", p, .9f); if (!mine) break; if (e.b == 0) { Goals.Add("fox"); hud.Pop(L.T("The fox is your friend now. It runs ahead to where treasure lies under the sand", "Η αλεπού έγινε φίλη σου. Τρέχει μπροστά, εκεί που έχει θησαυρό κάτω από την άμμο"), 1); } else if (e.b == 1) hud.Pop(L.T("Your fox has smelled something: it digs", "Η αλεπού σου μύρισε κάτι: σκάβει"), 0); else if (e.b == 2) hud.Pop(L.T("Your fox has smelled something deep down: dig where it sits", "Η αλεπού σου μύρισε κάτι βαθιά: σκάψε εκεί που κάθεται"), 1); else if (e.b == 5) hud.Pop(L.T("Your fox has dug something out!", "Η αλεπού σου ξέθαψε κάτι!"), 1); break; }
                 case EvKind.End: world.ending = 3; sfx.Play("rank", 1); hud.Ending(); break;
                 case EvKind.Denied: if (e.a > 0) hud.Deny(e.a); break;
             }

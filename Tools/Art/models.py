@@ -1121,6 +1121,56 @@ def camel():
     part('bags', (0, 0, 1.35)); M_ = [((s * .355, y, 1.42), (s * .40, y, .98), .20, .22) for s in (-1, 1) for y in (-.28, .16)]; [drape([b], 'hide', .024, .012, .10) for b in M_]; drape([((0, -.36, 1.40), (0, .24, 1.35), .325, .340), ((0, -.24, 1.58), (0, .0, 1.62), .235, .255)], 'rug', .014, .010, .08); [tube((s * .40, y, 1.62), (s * .42, y, 1.20), .018, 'leather', 8) for s in (-1, 1) for y in (-.28, .16)]; [wrap((s * .39, y, 1.55), .155, .165, 0, .022, 'leather', 0, 28, 0) for s in (-1, 1) for y in (-.28, .16)]; [tube((s * (.12 + .05 * k), .40, 1.15 - .0 * k), (s * (.12 + .05 * k), .40, 1.02), .010, 'red', 6) for s in () for k in range(3)]
     part('load', (0, 0, 1.52)); [lathe([(.150, 0), (.12, .06), (.06, .10), (0, .12)], 'sand', (s * .39, y, 1.52), n=20) for s in (-1, 1) for y in (-.28, .16)]
 @model
+def funnel():
+    """Underground funnel, 4 x 4 m: a derrick with a drill string that goes down into the sand, a round bin that the sand comes up into, three chutes."""
+    part('body'); box((0, 0, .14), (3.86, 3.86, .28), 'concrete', .05); [box((x, y, .30), (.62, .62, .08), 'steel', .015) for x in (-1.45, 1.45) for y in (-1.45, 1.45)]; bolts([(x + dx, y + dy, .345) for x in (-1.45, 1.45) for y in (-1.45, 1.45) for dx in (-.22, .22) for dy in (-.22, .22)])
+    lathe([(.95, .28), (1.22, .34), (1.26, .42), (1.26, 1.22), (1.18, 1.30), (.62, 1.62), (.50, 1.66), (.50, 1.78), (.40, 1.78), (.40, 1.60)], 'paint', n=48); [lathe([(1.26, z - .045), (1.315, z - .035), (1.315, z + .035), (1.26, z + .045)], 'dark', n=48) for z in (.52, 1.14)]; [box((1.285 * cos(a), 1.285 * sin(a), .83), (.06, .09, .60), 'dark', .01, (0, 0, a)) for a in [k * pi / 6 + pi / 12 for k in range(12)]]
+    # the derrick
+    T = 3.02; [tube((sx * 1.45, sy * 1.45, .30), (sx * .46, sy * .46, T), .062, 'paint', 12) for sx in (-1, 1) for sy in (-1, 1)]
+    for z in (1.02, 1.72, 2.40): k = 1.45 - (z - .30) / (T - .30) * .99; [tube((sx * k, -k, z), (sx * k, k, z), .030, 'steel', 8) for sx in (-1, 1)]; [tube((-k, sy * k, z), (k, sy * k, z), .030, 'steel', 8) for sy in (-1, 1)]
+    def K(z): return 1.45 - (z - .30) / (T - .30) * .99
+    for a, b in ((1.72, 2.40), (2.40, 3.0)): [tube((sx * K(a), -K(a), a), (sx * K(b), K(b), b), .020, 'steel', 6) for sx in (-1, 1)]; [tube((-K(a), sy * K(a), a), (K(b), sy * K(b), b), .020, 'steel', 6) for sy in (-1, 1)]
+    box((0, 0, T + .06), (1.12, 1.12, .12), 'dark', .02); [box((x, 0, T + .22), (.12, .50, .24), 'paint', .02) for x in (-.30, .30)]; cyl((0, 0, T + .28), .17, .44, 'steel', (0, pi / 2, 0), n=28); lamp((.45, .45, T + .12), 'glow', .05); lamp((-.45, -.45, T + .12), 'glow', .05)
+    motor((-1.0, -1.62, .56), (0, 0, 0), 1.5); motor((1.0, -1.62, .56), (0, 0, 0), 1.5); panel((-1.62, .95, .80), rot=(0, 0, -pi / 2)); pipe(bend([(.80, -1.05, 1.05), (.80, -1.52, 1.05), (.80, -1.52, .40)], .16), .085, 'copper', 14); pipe(bend([(-.80, -1.05, 1.05), (-.80, -1.52, 1.05), (-.80, -1.52, .40)], .16), .085, 'copper', 14); ladder(-.0, -1.40, .28, 1.30, .36)
+    part('drill', (0, 0, 1.7)); cyl((0, 0, 2.30), .135, 1.55, 'steel', n=28); [lathe([(.135, z), (.185, z + .02), (.185, z + .11), (.135, z + .13)], 'dark', n=28) for z in (1.80, 2.25, 2.70)]; [box((.165 * cos(a), .165 * sin(a), 2.0), (.05, .05, .16), 'glow', .008) for a in (0, pi)]
+    for k in range(26): a = k * .55; z = 1.72 + k * .046; box((.20 * cos(a), .20 * sin(a), z), (.17, .125, .022), 'steel', .004, (.32 * sin(a), -.32 * cos(a), a))
+    part('fill', (0, 0, 1.60)); lathe([(.40, 0), (.30, .05), (.12, .11), (0, .13)], 'sand', (0, 0, 1.60), n=28)
+    part('out', (0, 0, 0)); chute(2.0)
+    for a, r in (('outR', -pi / 2), ('outL', pi / 2)):
+        part(a, (0, 0, 0)); chute(2.0); turn(parts[-1], r)
+def turn(p, a):
+    """Turns what has just been put into a part round the middle of the machine."""
+    R_ = Matrix.Rotation(a, 4, 'Z')
+    for o, _ in p['objs']: o.data.transform(R_) if hasattr(o, 'data') and o.data else None
+@model
+def funnelhead():
+    """The mouth at the bottom of the dune: an iron ring with teeth, and the screw that turns in it."""
+    part('body'); lathe([(1.55, -.40), (1.72, -.06), (1.98, .10), (2.06, .10), (2.06, .02), (1.80, -.12), (1.66, -.40)], 'steel', n=56); lathe([(1.98, .10), (2.02, .15), (2.10, .15), (2.12, .08), (2.06, .04)], 'paint', n=56)
+    [box((1.90 * cos(a), 1.90 * sin(a), .10), (.26, .10, .12), 'dark', .02, (0, .35, a)) for a in [k * pi / 8 for k in range(16)]]; lathe([(1.60, -.40), (0, -.40)], 'hole', n=40)
+    part('drill', (0, 0, 0)); lathe([(0, .52), (.10, .42), (.22, .10), (.30, -.38)], 'steel', n=28)
+    for w in range(3):
+        for k in range(12): a = w * 2 * pi / 3 + k * .15; r = .28 + k * .108; z = .10 - k * .030; box((r * cos(a), r * sin(a), z), (.17, .34 - k * .010, .035), 'steel' if k < 10 else 'dark', .006, (.45, 0, a))
+def ear(s, k, f, t, mat, n=18):
+    """One big ear: a leaf, hollow in front. `k` = how wide, `f` = how far in front, `t` = how thick."""
+    B = Vector((s * .040, .234, .484)); U = Vector((s * .066, -.010, .182)); W = Vector((.95, 0, -s * .30)); P = []
+    for i in range(n):
+        q = i / n * 2; up = q if q <= 1 else 2 - q; w = (sin(pi * min(1, up ** .72 * .97 + .03)) * .040 + .017 * (1 - up) ** 2) * k; h = (up - .06) * (.93 if k < 1 else 1) + .06 * (1 if k == 1 else 1.4)
+        x = w if q <= 1 else -w; P.append(B + U * h + W * x + Vector((0, f + abs(x) * .30, 0)))
+    hull([tuple(p - Vector((0, t, 0))) for p in P] + [tuple(p) for p in P], [tuple(range(n)), tuple(range(2 * n - 1, n - 1, -1))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat, .002, True)
+@model
+def fox():
+    """A desert fox with ears far too big for it, 36 cm at the shoulder. Faces +y."""
+    part('body', (0, 0, .30)); fur([((0, -.19, .305), (0, .02, .300), .078, .088), ((0, .02, .300), (0, .16, .315), .088, .080), ((0, .16, .315), (0, .215, .350), .072, .056)], 'fox', .009, .0018, .03, .6); fur([((0, -.10, .245), (0, .12, .240), .050, .062), ((0, .13, .255), (0, .215, .300), .058, .046)], 'foxw', .009, .0018, .03, .6)
+    part('head', (0, .215, .385)); fur([((0, .205, .345), (0, .235, .430), .048, .052), ((0, .232, .452), (0, .258, .455), .066, .060), ((-.028, .272, .436), (.028, .272, .436), .036, .036), ((0, .285, .440), (0, .350, .425), .036, .021)], 'fox', .0062, .002, .03, .6); fur([((-.034, .278, .420), (-.010, .315, .413), .026, .017), ((.034, .278, .420), (.010, .315, .413), .026, .017), ((0, .300, .413), (0, .352, .414), .020, .012), ((0, .222, .350), (0, .240, .392), .042, .036)], 'foxw', .0055, .002, .03, .6)
+    flesh([((0, .3715, .431), (0, .3725, .429), .0095, .0090)], 'dark', .0025); [lathe([(0, -.0115), (.0082, -.0082), (.0115, 0), (.0082, .0082), (0, .0115)], 'dark', (s * .0330, .3010, .4530), n=16) for s in (-1, 1)]; [lathe([(0, 0), (.0026, .0008), (0, .0022)], 'white', (s * .0370, .3105, .4575), (-pi / 2, 0, 0), 8) for s in (-1, 1)]
+    for s, a in ((-1, 'L'), (1, 'R')):
+        part('ear' + a, (s * .038, .235, .495)); ear(s, 1, 0, .012, 'fox'); ear(s, .76, .0075, .004, 'foxw')
+    part('tail', (0, -.245, .325)); fur([((0, -.235, .320), (0, -.330, .300), .030, .044), ((0, -.330, .300), (0, -.450, .270), .046, .056), ((0, -.450, .270), (0, -.500, .264), .056, .048)], 'fox', .009, .004, .02, .55); fur([((0, -.500, .264), (0, -.590, .268), .050, .018)], 'dark', .008, .004, .02, .55)
+    for s, a in ((-1, 'L'), (1, 'R')):
+        for y, b in ((.135, 'F'), (-.185, 'B')):
+            back = b == 'B'; part('leg' + b + a, (s * .048, y, .275)); fur([((s * .048, y, .280), (s * .052, y + (.020 if back else 0), .195), .054 if back else .035, .030 if back else .022), ((s * .052, y + (.020 if back else 0), .195), (s * .052, y - (.018 if back else 0), .140), .028 if back else .021, .016)], 'fox', .0070, .003, .03, .55)
+            q = y - (.018 if back else 0); part('shin' + b + a, (s * .052, q, .135)); fur([((s * .052, q, .145), (s * .052, y, .035), .016, .0125)], 'fox', .0055, .002, .03, .6); fur([((s * .052, y, .026), (s * .052, y + .028, .019), .0165, .0165)], 'foxw', .0055, .002, .03, .6)
+@model
 def scorpion():
     """80 cm of bad temper. Faces +y."""
     part('body', (0, 0, .16)); C = 'chitin'
@@ -1359,6 +1409,11 @@ def up_battery(l):
     part('body'); [(box((x, y, 1.98 + .62 * k), (.74 - .10 * k, .74 - .10 * k, .56), 'white', .05), box((x, y, 1.98 + .62 * k), (.76 - .10 * k, .76 - .10 * k, .05), 'paint', .01), box((x * 1.0 + (.375 - .05 * k) * (1 if x > 0 else -1), y, 1.98 + .62 * k), (.02, .10, .38), 'green2', .004)) for k in range(l) for x in (-.48, .48) for y in (-.48, .48)]; top = 2.28 + .62 * (l - 1); pipe(bend([(-.48, -.48, top), (-.48, -.48, top + .18), (.48, .48, top + .18), (.48, .48, top)], .08), .035, 'copper'); lamp((0, 0, top), 'green2', .06)
     if l > 1: [tube((s * .02, y, 1.6), (s * .02, y, top + .2), .05, 'dark') for s in (1,) for y in (-.92, .92)]
 @grows
+def up_funnel(l):
+    part('body'); ring(1.26, .83, 'glow', w=.02, h=.05); motor((-1.0, 1.30, .56), (0, 0, 0), 1.3); motor((1.0, 1.30, .56), (0, 0, 0), 1.3); [cyl((x, -1.62, .98), .06, .55, 'rust', n=14) for x in (-1.0, 1.0)]
+    if l > 1: [tank(x, y, .30, .20, 1.2, 'white') for x, y in ((-1.62, -.45), (1.62, -.45))]; lathe([(.50, 1.80), (.74, 1.88), (.74, 1.98), (.50, 2.0)], 'steel', n=40); [tube((s * .62, s * .62, 2.42), (s * .30, s * .30, 3.10), .05, 'copper', 10) for s in (-1, 1)]
+    part('drill', (0, 0, 1.7)); lathe([(.19, 2.42), (.27, 2.45), (.27, 2.58), (.19, 2.60)], 'copper', n=28); lathe([(.19, 2.08), (.25, 2.10), (.25, 2.16), (.19, 2.18)], 'glow', n=28) if l > 1 else None
+@grows
 def up_pump(l):
     part('body'); motor((-.95, -.80, .62), (0, 0, 0), 2.0); cyl((-.95, -.80, .34), .30, .20, 'steel', n=28); [cyl((x, .95, 1.42), .07, .9, 'rust', n=14) for x in (-.95, .95)]; ring(1.05, .80, 'glow', w=.02, h=.04)
     if l > 1: [tank(x, .30, 1.02 + .50, .20, 1.0, 'white') for x in (-1.12, 1.12)]; pipe(bend([(1.12, .30, 2.5), (1.12, .30, 2.8), (.40, .20, 2.8), (.40, .20, 1.7)], .18), .06, 'copper'); pipe(bend([(-1.12, .30, 2.5), (-1.12, .30, 2.8), (-.40, .20, 2.8), (-.40, .20, 1.7)], .18), .06, 'copper'); lathe([(.96, 1.52), (1.20, 1.60), (1.20, 1.66), (.96, 1.66)], 'steel', n=44)
@@ -1419,16 +1474,16 @@ def bake(name):
         data.append((p, mats))
     bvh = BVHTree.FromPolygons(allv, allf if name not in ('belt', 'camel') else [f for f in allf if not odd[f[0]]]); dirs = []  # ends and openings of a belt are not always there
     for k in range(20): z = (k + .5) / 20; r = math.sqrt(1 - z * z); a = k * 2.39996; dirs.append(Vector((r * cos(a), r * sin(a), z)))
-    grounded = not name.startswith(('tool', 'suit', 'drone', 'find', 'hat', 'buggy', 'dozer', 'rocket', 'camel', 'hawk', 'sack', 'lantern', 'nozzle', 'pipefoot', 'grouse', 'folk', 'face', 'skip', 'pylon', 'mast', 'airship', 'airladder')) or name in ('droneport', 'rocketworks'); cache = {}
+    grounded = not name.startswith(('tool', 'suit', 'drone', 'find', 'hat', 'buggy', 'dozer', 'rocket', 'camel', 'fox', 'funnelhead', 'hawk', 'sack', 'lantern', 'nozzle', 'pipefoot', 'grouse', 'folk', 'face', 'skip', 'pylon', 'mast', 'airship', 'airladder')) or name in ('droneport', 'rocketworks'); cache = {}
     def ao(p, n):
         k = (round(p.x, 3), round(p.y, 3), round(p.z, 3), round(n.x, 1), round(n.y, 1), round(n.z, 1))
         if k in cache: return cache[k]
-        q = n.to_track_quat('Z', 'Y'); s = 0; R = .25 if name.startswith(('tool', 'hat', 'suit', 'folk', 'face', 'scorpion', 'charge', 'hawk', 'grouse', 'radio')) else 1.3; w = 0
+        q = n.to_track_quat('Z', 'Y'); s = 0; R = .25 if name.startswith(('tool', 'hat', 'suit', 'folk', 'face', 'scorpion', 'charge', 'hawk', 'fox', 'grouse', 'radio')) else 1.3; w = 0
         for d in dirs:
             v = q @ d; w += d.z; h = bvh.ray_cast(p + n * .004, v, R)
             if h[0] is None and not (grounded and v.z < 0 and (p.z / -v.z) < R): s += d.z
             elif h[0] is not None: s += d.z * (h[3] / R) ** 1.5
-        cache[k] = s / w if name not in ('suit', 'folk', 'camel', 'scorpion') and not name.startswith('face') else .55 + .45 * s / w; return cache[k]   # the joints move, so nothing in them may be black
+        cache[k] = s / w if name not in ('suit', 'folk', 'camel', 'fox', 'scorpion') and not name.startswith('face') else .55 + .45 * s / w; return cache[k]   # the joints move, so nothing in them may be black
     buf = bytearray(struct.pack('<4sH', b'SBM1', len(data))); tv = tt = 0
     def st(s): b = s.encode(); return struct.pack('<B', len(b)) + b
     for p, mats in data:

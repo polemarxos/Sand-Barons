@@ -6,7 +6,7 @@ namespace SandBarons
     {
         public World w; public float beltFrac; readonly Dictionary<int, BView> b = new Dictionary<int, BView>(); readonly Dictionary<int, WormView> worms = new Dictionary<int, WormView>(); readonly Dictionary<int, Avatar> av = new Dictionary<int, Avatar>(); Model[] finds; GameObject grain; readonly List<GameObject> scenery = new List<GameObject>();
         class BView { public int aged = -1, rot, lv, was3, was0; public float exhaust; public Transform[] scoop; public float born = 1, yawV, baseY;  public Building b; public Model m; public float spin, pow, shot, fly; public Vector3 aim, rest; public bool set; public int lampOn = -1; public float silt; public Transform heap; public Transform drone; public Model extra; public BeltShape shape; public MeshRenderer[] all; }
-        public static readonly float[] Solid = { .4f, .8f, .36f, 1.7f, 2.1f, 1.25f, 2.6f, 3f, 1.5f, 1.9f, 3.9f, 4f, .34f, .38f, 2.2f, 1.6f, 4.4f, 1.2f, .36f, 1.2f, 1.05f, .37f, .52f, 1.7f, 2.1f, 1.1f, 1.5f, 2.6f, 1.7f, 4.8f, .42f, 1.35f };
+        public static readonly float[] Solid = { .4f, .8f, .36f, 1.7f, 2.1f, 1.25f, 2.6f, 3f, 1.5f, 1.9f, 3.9f, 4f, .34f, .38f, 2.2f, 1.6f, 4.4f, 1.2f, .36f, 1.2f, 1.05f, .37f, .52f, 1.7f, 2.1f, 1.1f, 1.5f, 2.6f, 1.7f, 4.8f, .42f, 1.35f, 3.4f };
         static string ModelName(BKind k) => k.ToString().ToLower();
         Dust dust; Mesh[] im; Material[] mm; readonly List<Matrix4x4>[] inst = { null, new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() }; readonly Matrix4x4[] buf = new Matrix4x4[1023];
 
@@ -40,7 +40,7 @@ namespace SandBarons
         {
             var q = w.finds[i]; bool deep = World.Below(q.y); var m = finds[i] = Model.Make(q.kind == FindKind.Crystal ? "find_crystal" : q.kind == FindKind.Crate ? "find_crate" : q.kind == FindKind.Gem ? "find_gem" : q.kind == FindKind.Egg ? "find_egg" : q.kind == FindKind.Piece ? "find_piece" : q.kind == FindKind.Key ? "find_key" : q.kind == FindKind.Page ? "find_page" : q.kind == FindKind.Gold ? w.CaveAt(q.x, q.z)?.hull == true && deep ? "find_chest" : "find_gold" : "find_relic", transform); m.transform.position = new Vector3(q.x, q.y - (q.kind == FindKind.Gold ? 0 : q.kind == FindKind.Piece ? .10f : deep ? q.kind == FindKind.Relic ? .16f : .12f : q.kind == FindKind.Crystal ? .42f : q.kind == FindKind.Crate ? .47f : .52f), q.z); m.transform.rotation = q.kind == FindKind.Gold ? Quaternion.Euler(0, (w.CaveAt(q.x, q.z)?.Dir ?? 0) + 180, 0) : Quaternion.Euler(deep ? 0 : q.kind == FindKind.Relic ? 14 : 5, i * 77, deep ? 0 : 6); m.gameObject.SetActive(false);
         }
-        public void End() { End10(); End9(); End4(); End5(); End6(); End7(); End8(); foreach (var v in trains.Values) KillTrack(v); trains.Clear(); if (caveGo) { Destroy(caveGo); Destroy(caveM); caveGo = null; } cave = null; foreach (var l in caveL) l.enabled = false; foreach (var v in b.Values) { Destroy(v.m.gameObject); if (v.drone) Destroy(v.drone.gameObject); if (v.extra) Destroy(v.extra.gameObject); } b.Clear(); sit.Clear(); foreach (var v in cars.Values) Destroy(v.m.gameObject); cars.Clear(); foreach (var v in worms.Values) v.Kill(); worms.Clear(); foreach (var a in av.Values) Destroy(a.gameObject); av.Clear(); if (finds != null) foreach (var m in finds) if (m) Destroy(m.gameObject); finds = null; if (grain) { Destroy(grain); grain = null; } foreach (var g in scenery) Destroy(g); scenery.Clear(); w = null; }
+        public void End() { End11(); End10(); End9(); End4(); End5(); End6(); End7(); End8(); foreach (var v in trains.Values) KillTrack(v); trains.Clear(); if (caveGo) { Destroy(caveGo); Destroy(caveM); caveGo = null; } cave = null; foreach (var l in caveL) l.enabled = false; foreach (var v in b.Values) { Destroy(v.m.gameObject); if (v.drone) Destroy(v.drone.gameObject); if (v.extra) Destroy(v.extra.gameObject); } b.Clear(); sit.Clear(); foreach (var v in cars.Values) Destroy(v.m.gameObject); cars.Clear(); foreach (var v in worms.Values) v.Kill(); worms.Clear(); foreach (var a in av.Values) Destroy(a.gameObject); av.Clear(); if (finds != null) foreach (var m in finds) if (m) Destroy(m.gameObject); finds = null; if (grain) { Destroy(grain); grain = null; } foreach (var g in scenery) Destroy(g); scenery.Clear(); w = null; }
 
         public static void Pose(World w, Building o, Transform t)
         {
@@ -66,7 +66,7 @@ namespace SandBarons
             if (s && finds != null) Sink(); for (int i = 1; i < 4; i++) mm[i].SetColor("_Emit", new Color(mm[i].color.r, mm[i].color.g, mm[i].color.b, .16f * (1 - Env.DayK))); if (s && finds != null) for (int i = 0; i < finds.Length; i++) { var q = w.finds[i]; if (!finds[i]) { if (q.kind == FindKind.Egg && !q.taken) MakeFind(i); continue; } if (q.taken) { Destroy(finds[i].gameObject); finds[i] = null; } else finds[i].gameObject.SetActive(World.Below(q.y) ? cave != null && cave.In(q.x, q.z) : w.f.Height(q.x, q.z) < q.y + .7f); }
             foreach (var o in w.worms) if (!worms.ContainsKey(o.id)) worms[o.id] = new WormView(transform, o, dust); gone.Clear(); foreach (var k in worms.Keys) if (!w.worms.Exists(o => o.id == k)) gone.Add(k); foreach (int k in gone) { worms[k].Kill(); worms.Remove(k); } foreach (var o in w.worms) worms[o.id].Tick(o, dt, w.f);
             foreach (var p in w.players.Values) if ((p.id != me || p.ride != 0 || p.veh < 0) && !av.ContainsKey(p.id)) { var a = new GameObject("player " + p.name).AddComponent<Avatar>(); a.transform.SetParent(transform, false); a.w = w; a.dust = dust; a.Init(p); av[p.id] = a; } gone.Clear(); foreach (var k in av.Keys) if (!w.players.ContainsKey(k) || k == me && w.players[k].ride == 0 && w.players[k].veh >= 0) gone.Add(k); foreach (int k in gone) { Destroy(av[k].gameObject); av.Remove(k); } foreach (var a in av.Values) { a.p = w.players[a.p.id]; a.seat = a.p.ride != 0 && worms.TryGetValue(a.p.ride, out var wv) ? wv.Seat : a.p.veh < 0 ? TrainSeat(a.p) : null; a.Tick(dt); }
-            dust.Wind(cam, w.f); DrawLinks(); TentTick(); Slides(cam, dt); Trails(dt); Tick6(cam, dt); Tick7(cam, dt); Tick8(cam, dt); Tick10(cam, dt); Humps(cam, dt); foreach (var a in av.Values) { bool cl = ClimbTick(a, dt); a.gameObject.SetActive(cl || a.p.veh <= 0); }
+            dust.Wind(cam, w.f); DrawLinks(); TentTick(); Slides(cam, dt); Trails(dt); Tick6(cam, dt); Tick7(cam, dt); Tick8(cam, dt); Tick10(cam, dt); Tick11(cam, dt); Humps(cam, dt); foreach (var a in av.Values) { bool cl = ClimbTick(a, dt); a.gameObject.SetActive(cl || a.p.veh <= 0); }
         }
         /// <summary>A new machine comes up out of the sand and settles.</summary>
         void Rise(BView v, float dt)
@@ -90,7 +90,7 @@ namespace SandBarons
             var o = v.b; var m = v.m;
             switch (o.kind)
             {
-                case BKind.Crane: Cranes(v, dt); break; case BKind.Charge: Fuses(v, dt); break;
+                case BKind.Funnel: Derrick(v, dt); break; case BKind.Crane: Cranes(v, dt); break; case BKind.Charge: Fuses(v, dt); break;
                 case BKind.Digger:
                     DigArm(v, dt); break;
                 case BKind.Turbine: m.P("rotor").Rotate(0, 0, dt * (95 + 190 * Env.Storm), Space.Self); break;

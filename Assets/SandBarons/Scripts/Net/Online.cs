@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>A game of one's own on the internet: the computer of whoever opens it runs everything, the list server shows it to others and hands the messages on. Nobody has to open a port.</summary>
     public class OnlineTransport : ITransport
     {
-        public static string Server = "boardgamesagk.duckdns.org"; public static int Port = 1884; public const string Root = "bg/sandbarons/v1/"; const string Letters = "ABCDEFGHJKLMNPRSTUVWXYZ";
+        public static string Server = "boardgamesagk.duckdns.org"; public static int Port = 1884; public const string Root = "bg/sandbarons/v1/"; public const string Letters = "ABCDEFGHJKLMNPRSTUVWXYZ";
         const byte KHello = 1, KWelcome = 2, KBye = 3, KBatch = 4, KLoose = 5, KPing = 6, KAgain = 7, KNo = 8; const int Window = 220000, Bite = 24000;
         class Peer { public int id; public string cid; public bool up; public double heard, pinged, asked, tried; public int next, got, sent; public readonly SortedDictionary<int, byte[]> keep = new SortedDictionary<int, byte[]>(); public int kept; public readonly Queue<byte[]> queue = new Queue<byte[]>(); public readonly MemoryStream loose = new MemoryStream(); public readonly SortedDictionary<int, byte[]> early = new SortedDictionary<int, byte[]>(); }
         readonly MqttLink link; readonly bool host; readonly int version; readonly string me; readonly List<Peer> peers = new List<Peer>(); readonly List<NetEvent> events = new List<NetEvent>(); readonly HashSet<string> away = new HashSet<string>(); readonly Stopwatch clock = Stopwatch.StartNew(); double toldAt = -99, flushAt; bool told, closed; int nextId = 1;
@@ -15,7 +15,8 @@ namespace SandBarons
         static string Name(int n) { var b = new StringBuilder(); var r = Guid.NewGuid().ToByteArray(); for (int i = 0; i < n; i++) b.Append(Letters[r[i] % Letters.Length]); return b.ToString(); }
         /// <summary>Small letters, blanks and dashes do not matter.</summary>
         public static string Clean(string s) { var b = new StringBuilder(); foreach (char c in (s ?? "").ToUpperInvariant()) if (Letters.IndexOf(c) >= 0) b.Append(c); return b.ToString(); }
-        public static OnlineTransport Host(int version) => new OnlineTransport(true, Name(5), version); public static OnlineTransport Connect(string code, int version) => new OnlineTransport(false, Clean(code), version);
+        public static OnlineTransport Host(int version, string code = null) => new OnlineTransport(true, code ?? Name(5), version); /// <summary>The host has answered.</summary>
+        public bool Reached => !host && peers.Count > 0 && peers[0].up; public static OnlineTransport Connect(string code, int version) => new OnlineTransport(false, Clean(code), version);
         OnlineTransport(bool h, string code, int v)
         {
             host = h; Code = code; version = v; me = Name(10); link = h ? new MqttLink(Server, Port, "sb-" + me, Root + "open/" + code, Root + "r/" + code + "/h") : new MqttLink(Server, Port, "sb-" + me, null, Root + "r/" + code + "/c/" + me); if (!h) peers.Add(new Peer { id = 0, cid = "", heard = 0 });
@@ -41,7 +42,7 @@ namespace SandBarons
             byte kind = d[at]; int n = d[at + 1] | d[at + 2] << 8 | d[at + 3] << 16; at += 4; p.heard = Now; switch (kind)
             {
                 case KHello: if (host) Raw(p, KWelcome, 0); break; case KWelcome: if (!host && !p.up) { p.up = true; Status = "Connected"; events.Add(new NetEvent { type = NetEv.Connected, conn = 0 }); } break;
-                case KNo: if (!host && !p.up) { Status = n == 1 ? "version" : "closed"; Drop(p, false); } break; case KBye: Drop(p, false); break; case KLoose: if (p.up) Unpack(p, d, at); break;
+                case KNo: if (!host && !p.up) { Status = n == 1 ? "version" : "closed"; Drop(p, false); } break; case KBye: if (!host) Status = "bye"; Drop(p, false); break; case KLoose: if (p.up) Unpack(p, d, at); break;
                 case KBatch:
                     if (!p.up || n < p.got) break; if (n > p.got) { if (p.early.Count < 200) { var c = new byte[d.Length - at]; Buffer.BlockCopy(d, at, c, 0, c.Length); p.early[n] = c; } Again(p); break; }
                     Unpack(p, d, at); p.got++; while (p.early.TryGetValue(p.got, out var e)) { p.early.Remove(p.got); Unpack(p, e, 0); p.got++; } break;

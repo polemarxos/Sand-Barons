@@ -50,7 +50,7 @@ namespace SandBarons
             switch (b.kind)
             {
                 case BKind.Lamp: case BKind.WormDock: case BKind.Solar: case BKind.Battery: case BKind.Silo: case BKind.Hopper: case BKind.Outlet: case BKind.TradePad: case BKind.Station: case BKind.Wall: case BKind.Tree: case BKind.Outpost: case BKind.Charge: return;
-                case BKind.Digger: case BKind.Intake: Want("digger", p, cam, 1, Tone(b)); break; case BKind.Blower: Want("turbine", p, cam, 1, 1.25f); break; case BKind.Pump: Want("pump", p, cam, 1, Tone(b)); break; case BKind.Crane: Want("crane", p + Vector3.up * 4, cam, 1, Tone(b)); break; case BKind.Cable: Want("cable", p + Vector3.up * 2.4f, cam, 1, Tone(b)); break;
+                case BKind.Digger: case BKind.Intake: Want("digger", p, cam, 1, Tone(b)); break; case BKind.Funnel: { Want("machine", p, cam, 1, .72f * Tone(b)); var h = Game.I.views.HeadAt(b.id); if (b.turn > 0 && h != Vector3.zero) { h.y = w.f.Height(h.x, h.z) + .3f; if (b.turn == 1) Want("digger", h, cam, .7f, .8f); else Want("crest", h, cam, 1, .8f); } break; } case BKind.Blower: Want("turbine", p, cam, 1, 1.25f); break; case BKind.Pump: Want("pump", p, cam, 1, Tone(b)); break; case BKind.Crane: Want("crane", p + Vector3.up * 4, cam, 1, Tone(b)); break; case BKind.Cable: Want("cable", p + Vector3.up * 2.4f, cam, 1, Tone(b)); break;
                 case BKind.MassDriver: Want("coil", p, cam, 1, Tone(b)); break; case BKind.Cannon: case BKind.Harpoon: case BKind.Sonic: Want("coil", p, cam, .5f, 1.3f); break; default: Want("machine", p, cam, 1, Tone(b)); break;
             }
         }

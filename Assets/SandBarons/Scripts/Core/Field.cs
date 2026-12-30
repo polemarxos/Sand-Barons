@@ -17,6 +17,8 @@ namespace SandBarons
         static float Worth(float d, float k) { float b = BlackTop * k, q = RedTop * k; return d <= 0 ? 0 : d < b ? d * Black : d < q ? b * Black + (d - b) * Red : b * Black + (q - b) * Red + d - q; }
         /// <summary>What lies on top right now: 1 light, 2.5 red, 6 black.</summary>
         public float Top(int i) { float l = h[i] - low[i]; if (l > .02f) return mix[i]; float d = h[i] - rock[i], k = rich[i]; return d < BlackTop * k ? Black : d < RedTop * k ? Red : 1; }
+        /// <summary>What the untouched layers show at a height d over the rock.</summary>
+        public float Natural(float d, int i) => d < BlackTop * rich[i] ? Black : d < RedTop * rich[i] ? Red : 1;
         /// <summary>Takes t metres off a spot. Gives worth times height.</summary>
         float Take(int i, float t)
         {

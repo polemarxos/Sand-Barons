@@ -30,7 +30,7 @@ namespace SandBarons
             var o = v.b; if (v.pow < .1f || v.born < 1 || o.broken) return; var t = v.m.transform; float d = (t.position - cam).sqrMagnitude; if (d > 4900) return;
             switch (o.kind)
             {
-                case BKind.Pump: case BKind.Intake: case BKind.RobotHub: case BKind.Blower: { float s = Mathf.Sin(v.spin * 71) * .0035f * v.pow; t.localScale = new Vector3(1 - s, 1 + s * 1.6f, 1 + s); break; }
+                case BKind.Pump: case BKind.Intake: case BKind.Funnel: case BKind.RobotHub: case BKind.Blower: { float s = Mathf.Sin(v.spin * 71) * .0035f * v.pow; t.localScale = new Vector3(1 - s, 1 + s * 1.6f, 1 + s); break; }
                 case BKind.Digger: if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .16f; var tu = v.m.P("turret"); dust.Fume(tu.TransformPoint(new Vector3(.4f, 1.34f, -.6f)), .55f + .2f * o.lv); } break;
             }
             if (o.kind == BKind.Pump) { if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .22f; dust.Fume(t.TransformPoint(new Vector3(-.8f, 2.3f, -.8f)), .6f); } }

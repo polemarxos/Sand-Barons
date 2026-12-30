@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic; using System.IO;
 namespace SandBarons
 {
-    public enum BeastKind : byte { Camel, Scorpion, Bandit, Lost, Worker }
+    public enum BeastKind : byte { Camel, Scorpion, Bandit, Lost, Worker, Fox }
     /// <summary>Whoever walks the desert besides the crew. What "st" means depends on the kind, see World below.</summary>
     public class Beast { public int id; public BeastKind kind; public float x, z, yaw, t, speed, tx, tz, hurt, scare, dig, rich = 1; public int st, hp, load, owner; public int[] box = new int[Rules.Items]; public int target; }
     /// <summary>A pool of quicksand.</summary>
@@ -43,7 +43,7 @@ namespace SandBarons
         }
         Beast Come(BeastKind k, float x, float z, int hp) { var b = new Beast { id = nextId++, kind = k, x = Math.Max(-153, Math.Min(153, x)), z = Math.Max(-153, Math.Min(153, z)), hp = hp, yaw = (float)rng9.NextDouble() * 6 }; b.tx = b.x; b.tz = b.z; beasts.Add(b); return b; }
         public bool Lit(float x, float z) { foreach (var b in list) if (b.kind == BKind.Lamp && b.on && !b.broken && (powerMade > 0 || charge > 1) && Dist(b.CX, b.CZ, x, z) < Rules.LampReach) return true; return false; }
-        void RunLife(float dt) { Blasts(); Pace(dt); if (Wilds && ending == 0) { Herd(); Scorpions(dt); Bandits(dt); Radio(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else RunLost(b, dt); } }
+        void RunLife(float dt) { Blasts(); Pace(dt); if (Wilds && ending == 0) { Herd(); Den(); Scorpions(dt); Bandits(dt); Radio(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else if (b.kind == BeastKind.Fox) RunFox(b, dt); else RunLost(b, dt); } }
         /// <summary>A blow with a tool, a harpoon or a blast.</summary>
         void Beat(Beast b, int d, int by)
         {
@@ -71,7 +71,7 @@ namespace SandBarons
             if (from != null) { float dx = b.x - from.x, dz = b.z - from.z, l = Math.Max(.5f, bd); foreach (var o in beasts) if (o.kind == BeastKind.Camel && o.st == 0 && Dist(o.x, o.z, b.x, b.z) < 22) { if (o.scare <= 0) o.t = 0; o.scare = 3.2f; float a = (o.id % 5 - 2) * .16f, c = (float)Math.Cos(a), s = (float)Math.Sin(a), X = (dx * c - dz * s) / l, Z = (dx * s + dz * c) / l; if (Math.Abs(o.x + X * 14) > 140) { X *= -.3f; Z = Z < 0 ? -1 : 1; } if (Math.Abs(o.z + Z * 14) > 140) { Z *= -.3f; X = X < 0 ? -1 : 1; } o.tx = o.x + X * 14; o.tz = o.z + Z * 14; } }
             if (b.scare <= 0) return false; b.scare -= dt; Walk(b, b.tx, b.tz, 8.2f, dt); if (b.scare <= 0) { b.tx = b.x; b.tz = b.z; b.t = 0; b.speed = 0; } return true;
         }
-        void Pace(float dt) { foreach (var p in players.Values) { float v = Math.Min(40, Dist(p.x, p.z, p.wasX, p.wasZ) / dt); p.wasX = p.x; p.wasZ = p.z; p.pace += (v - p.pace) * Math.Min(1, dt * 5); } }
+        void Pace(float dt) { foreach (var p in players.Values) { float v = Math.Min(40, Dist(p.x, p.z, p.wasX, p.wasZ) / dt); p.wasX = p.x; p.wasZ = p.z; p.pace += (v - p.pace) * Math.Min(1, dt * 5); } CountTime(dt); }
         void RunCamel(Beast b, float dt)
         {
             if (storm > 0 && b.st < 3) { b.speed = 0; return; }   // it lies down and waits

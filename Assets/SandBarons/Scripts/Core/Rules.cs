@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>What travels on belts. One belt item is a "load": 10 units of sand, or one piece of a product.</summary>
     public enum Item : byte { None, Sand, Red, Black }
 
-    public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Wall, Tree, Blower, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, MassDriver, Filter, Station, Well, RobotHub, Harpoon, Cannon, Drum, Pump, Outlet, Crane, Charge, Cable, Count }
+    public enum BKind : byte { Belt, Splitter, TradePad, Hopper, Digger, Solar, Turbine, Wall, Tree, Blower, Silo, Thumper, WormDock, DronePort, Outpost, Battery, Lamp, Sonic, Intake, MassDriver, Filter, Station, Well, RobotHub, Harpoon, Cannon, Drum, Pump, Outlet, Crane, Charge, Cable, Funnel, Count }
     public enum VKind : byte { Buggy, Dozer, Truck, Titan, Airship, Count }
 
     public enum Up : byte { Tool, Pack, Boots, Digger, Worm, Power, Deals, Seal, Engine, Tyres, Blade, Cargo, Hose, Belts, Count }
@@ -79,6 +79,7 @@ namespace SandBarons
             D(BKind.Crane, "Crane", "Γερανός", "Takes 40 loads at a time from what stands 6 m behind it and sets them down 6 m in front: trucks, trains, silos, trade pads.", "Παίρνει 40 φορτία τη φορά από ό,τι στέκεται 6 μ. πίσω του και τα αφήνει 6 μ. μπροστά: φορτηγά, τρένα, σιλό, πίστες.", 2,2, 5500, 3, 8, 0, false),
             D(BKind.Charge, "Dynamite", "Δυναμίτης", "E lights the fuse, then you have 5 seconds. Blows a dune apart. It also breaks machines within 5 m. Works far from the base too.", "Με E ανάβει το φιτίλι και έχεις 5 δευτερόλεπτα. Διαλύει έναν αμμόλοφο. Χαλάει και μηχανές ως 5 μ. Μπαίνει και μακριά από τη βάση.", 1,1, 250, 2, 0, 0, false),
             D(BKind.Cable, "Cableway", "Τελεφερίκ", "Build two, up to 150 m apart: buckets carry sand both ways over dunes, pits and machines ($14 a metre).", "Χτίσε δύο, ως 150 μ. μακριά: κουβάδες κουβαλάνε άμμο και προς τις δύο μεριές, πάνω από λόφους, λάκκους και μηχανές ($14 το μέτρο).", 3,3, 2800, 2, 5, 120, true),
+            D(BKind.Funnel, "Underground funnel", "Υπόγεια χοάνη", "Its drill crawls under the sand, up to 45 m away, and opens a hole in the floor: the dune sinks away like in an hourglass, sixty diggers' worth. When it is dry there, the drill moves on by itself. Belts can leave from its front and both sides.", "Το τρυπάνι της προχωράει κάτω από την άμμο, ως 45 μ. μακριά, και ανοίγει τρύπα στον πάτο: ο αμμόλοφος βουλιάζει σαν κλεψύδρα, πάνω από εξήντα εκσκαφείς μαζί. Όταν στεγνώσει εκεί, προχωράει μόνο του. Ιμάντες φεύγουν από μπροστά και από τα δύο πλάγια.", 4,4, 180000, 4, 60, 600, true),
         };
         static BDef D(BKind k, string en, string el, string ie, string il, int w, int d, int cost, int lic, int pow, int buf, bool o) =>
             new BDef { kind = k, en = en, el = el, infoEn = ie, infoEl = il, w = w, d = d, cost = cost, licence = lic, power = pow, buffer = buf, output = o };

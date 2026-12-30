@@ -155,7 +155,7 @@ namespace SandBarons
                 case KWelcome:
                     if (!host && !p.up) { p.up = true; status = "Connected"; queue.Add(new NetEvent { type = NetEv.Connected, conn = 0 }); }
                     break;
-                case KBye:
+                case KBye: if (!host) status = "bye";
                     queue.Add(new NetEvent { type = NetEv.Disconnected, conn = p.id });
                     peers.Remove(p);
                     break;

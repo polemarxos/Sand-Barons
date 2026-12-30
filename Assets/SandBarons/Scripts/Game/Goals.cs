@@ -41,6 +41,8 @@ namespace SandBarons
             G("mother", "Mother's day", "Γιορτή της μητέρας", "Beat the mother of the worms", "Νίκησε τη μάνα των σκουληκιών", 1, w => N("mother"), 10);
             G("rocket", "Let it blow", "Ας φυσάει", "Have 10 sand walls and 20 desert trees", "Απόκτησε 10 τοίχους άμμου και 20 δέντρα", 30, w => Mathf.Min(10, Count(w, BKind.Wall)) + Mathf.Min(20, Count(w, BKind.Tree)), 7);
             G("camel", "Ship of the desert", "Το καράβι της ερήμου", "Tame a camel", "Ημέρωσε μια καμήλα", 1, w => N("camel"));
+            G("fox", "Good nose", "Καλή μύτη", "Make friends with a desert fox", "Κάνε φίλη μια αλεπού της ερήμου", 1, w => N("fox"));
+            G("funnel", "Down the drain", "Από κάτω", "Have 3 funnels under the dunes", "Απόκτησε 3 υπόγειες χοάνες", 3, w => Count(w, BKind.Funnel));
             G("radio", "Somebody out there", "Σε ακούμε", "Answer 5 calls for help", "Βοήθησε 5 φορές όποιον καλεί στον ασύρματο", 5, w => N("radio"));
             G("bandit", "Night watch", "Νυχτοφύλακας", "Make 10 bandits drop their sack", "Κάνε 10 ληστές να παρατήσουν το σακί τους", 10, w => N("bandit"));
             G("boom", "Bigger spoon", "Μεγαλύτερο κουτάλι", "Set off 10 sticks of dynamite", "Ανατίναξε 10 δυναμίτες", 10, w => N("boom"));
