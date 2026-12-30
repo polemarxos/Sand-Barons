@@ -23,9 +23,9 @@ namespace SandBarons
 
         void Update()
         {
-            KeyWait(); rankT -= Time.deltaTime; pops.RemoveAll(p => Time.time - p.t > 4.5f); if (!G.playing || AutoTest.Running) return;
+            KeyWait(); rankT -= Time.deltaTime; pops.RemoveAll(p => Time.time - p.t > 4.5f); DemoTick(); if (!G.playing || AutoTest.Running) return;
             if (asking >= 0 || escaped == Time.frameCount) return; ChatKey(); if (Pad.Hit(KeyCode.Escape)) { if (page == Page.Keys) page = Page.Settings; else if (page == Page.Demo) page = Page.Build; else if (page == Page.Feast) { } else if (page == Page.Settings) page = Page.Pause; else if (page == Page.LessonEnd) page = Page.None; else if (page == Page.Look) { Portrait(false); page = Page.Pause; } else if (page != Page.None) { if (page == Page.Table && w.table.SeatOf(G.myId) >= 0) G.AskPlay(4); page = Page.None; } else if (G.ctl.ghost != null || G.ctl.car != null || G.ctl.removing) G.ctl.Cancel(); else page = Page.Pause; }
-            DemoTick(); if (page != Page.Film && G.views.FilmOn) { G.views.FilmStop(); page = filmBack; }
+            if (page != Page.Film && G.views.FilmOn) { G.views.FilmStop(); page = filmBack; }
             if (page != Page.Film && page != Page.Name && page != Page.Chat && page != Page.Keys && page != Page.Look && page != Page.End && page != Page.LessonEnd && page != Page.Table && page != Page.Demo && page != Page.Feast) { if (Pad.Hit(KeyCode.F1)) page = page == Page.Help ? Page.None : Page.Help; if (Pad.Hit(KeyCode.M)) { G.ctl.Cancel(); page = page == Page.Map ? Page.None : Page.Map; } if (Pad.Hit(KeyCode.K)) { G.ctl.Cancel(); panelT = 0; page = page == Page.Panel ? Page.None : Page.Panel; } if (Pad.Hit(KeyCode.O)) { G.ctl.Cancel(); page = page == Page.Goals ? Page.None : Page.Goals; } if (Pad.Hit(KeyCode.B) && G.Me != null && G.Me.veh == 0 && G.Me.ride == 0 && !World.Below(G.Me.y)) { G.ctl.Cancel(); page = page == Page.Build ? Page.None : Page.Build; } if (Pad.Hit(KeyCode.G) && !World.Below(G.Me.y - 0)) { G.ctl.Cancel(); page = page == Page.Signs ? Page.None : Page.Signs; } if (Pad.Hit(KeyCode.Tab)) { G.ctl.Cancel(); page = page == Page.Upgrades ? Page.None : Page.Upgrades; } } G.paused = page == Page.Pause || page == Page.Settings || page == Page.Keys || page == Page.Film;
         }
 
