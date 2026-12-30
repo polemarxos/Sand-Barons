@@ -33,7 +33,7 @@ namespace SandBarons
 
         // ---------------- things for the tent
         public int decoKind = -1; public bool decoTake; public int lookDeco = -1; float decoYaw; Model decoGhost; int decoGhostK = -1; bool decoGhostOk; public bool Furnishing => decoKind >= 0 || decoTake;
-        public void Furnish(int kind) { Cancel(); decoTake = kind < 0; decoKind = kind; var t = G.views.tentAt; if (t) decoYaw = Mathf.Round((yaw + 180 - t.eulerAngles.y) / 15) * 15; }
+        public void Furnish(int kind) { Cancel(); Unfurnish(); decoTake = kind < 0; decoKind = kind; var t = G.views.tentAt; if (t) decoYaw = Mathf.Round((yaw + 180 - t.eulerAngles.y) / 15) * 15; }
         public void Unfurnish() { decoKind = -1; decoTake = false; lookDeco = -1; G.views.DecoHot = -1; if (decoGhost) Destroy(decoGhost.gameObject); decoGhost = null; decoGhostK = -1; }
         /// <summary>True while he is busy with the furniture.</summary>
         bool Furniture(bool control)

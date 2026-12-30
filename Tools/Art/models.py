@@ -1611,7 +1611,7 @@ def lakeplant():
     """Pale lily pads with a glowing bud, for the water in the dark."""
     random.seed(2); part('body')
     for k in range(6):
-        a = k * 1.1; r = .30 * (k > 0) + .16 * (k % 2); c = (r * cos(a), r * sin(a), .012 + .004 * k); R = random.uniform(.13, .22); bm = bmesh.new(); m = bm.verts.new((c[0], c[1], c[2] - .004)); v = [bm.verts.new((c[0] + R * cos(q + a), c[1] + R * sin(q + a), c[2] + .012)) for q in [.25 + (2 * pi - .5) * i / 22 for i in range(23)]]; [bm.faces.new((m, v[i], v[i + 1])) for i in range(22)]; add(bm, 'leaf', 0, True)
+        a = k * 1.1; r = .30 * (k > 0) + .16 * (k % 2); c = (r * cos(a), r * sin(a), .012 + .004 * k); R = random.uniform(.13, .22); bm = bmesh.new(); m = bm.verts.new((c[0], c[1], c[2] - .004)); v = [bm.verts.new((c[0] + R * cos(q + a), c[1] + R * sin(q + a), c[2] + .012)) for q in [.25 + (2 * pi - .5) * i / 22 for i in range(23)]]; [bm.faces.new((m, v[i], v[i + 1])) for i in range(22)]; add(bm, 'green', 0, True)
     tube((0, 0, 0), (.02, 0, .16), .008, 'leafstem', 6); [lathe([(0, 0), (.022, .02), (.016, .06), (0, .09)], 'shroom', (.02, 0, .15), (.5 * cos(k * 1.257), .5 * sin(k * 1.257), 0), 8) for k in range(5)]; lathe([(0, 0), (.02, .02), (.012, .055), (0, .07)], 'lamp', (.02, 0, .16), n=8)
 
 # ---------------- things for the tent. All stand on the floor at the origin and look along +y
