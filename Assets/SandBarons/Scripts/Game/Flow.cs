@@ -29,7 +29,7 @@ namespace SandBarons
         }
         void Streams()
         {
-            Flowing = flowM.Count; if (stepped) flowStep++; if (Flowing == 0) return; if (!strip) strip = Strip(); if (!stream) { stream = new Material(Resources.Load<Shader>("Shaders/Stream")) { enableInstancing = true }; stream.SetTexture("_Sand", Mats.Tex("sand_diff")); stream.SetTexture("_SandN", Mats.Tex("sand_nor")); } if (flowB == null) flowB = new MaterialPropertyBlock();
+            Flowing = flowM.Count; if (stepped) flowStep++; if (Flowing == 0) return; if (!strip) strip = Strip(); if (!stream) { stream = new Material(Resources.Load<Material>("Mats/Stream")) { enableInstancing = true }; stream.SetTexture("_Sand", Mats.Tex("sand_diff")); stream.SetTexture("_SandN", Mats.Tex("sand_nor")); } if (flowB == null) flowB = new MaterialPropertyBlock();
             for (int k = 0; k < flowM.Count; k += Batch) { int n = Mathf.Min(Batch, flowM.Count - k); flowM.CopyTo(k, flowBuf, 0, n); for (int j = 0; j < 6; j++) { flowV[j].CopyTo(k, vecBuf, 0, n); flowB.SetVectorArray(FlowId[j], vecBuf); } Graphics.DrawMeshInstanced(strip, 0, stream, flowBuf, n, flowB, PostFx.quality > 0 ? ShadowCastingMode.On : ShadowCastingMode.Off, true); }
             flowM.Clear(); foreach (var l in flowV) l.Clear();
         }

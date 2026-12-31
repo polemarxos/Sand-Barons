@@ -121,7 +121,7 @@ Shader "Hidden/SB/Post"
         half4 c = SafeTex(_MainTex, huv);
         half ao = lerp(1, tex2D(_AO, i.uv).r, _AOOn);
 
-        half3 col = c.rgb * ao;
+        half3 col = c.rgb * pow(max(ao, 0.02), half3(0.80, 1.0, 1.18));   // where two walls of sand face each other, the light between them is warm
         // clouds pass over the desert
         if (_CloudSh > 0.01 && hd < 900) { float3 cv = ViewPos(i.uv, hd); float3 cw = mul(_CamToWorld, float4(cv.xy, -cv.z, 1)).xyz; float cs = sb_cloud(cw.xz + _SunAt.xz * 600, 4); col *= 1 - _CloudSh * cs * exp(-hd * 0.0024); }
         // height fog: thick near the ground, thinning with height; lit toward the sun
@@ -144,7 +144,8 @@ Shader "Hidden/SB/Post"
         }
         col = col * _Exposure + tex2D(_Bloom, i.uv).rgb * _Intensity;
         col += tex2D(_Shafts, i.uv).rgb * _ShaftColor.rgb * _ShaftsOn;
-        col = max(col, 0); col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);   // filmic curve: the sun on sand must not burn out
+        col = max(col, 0); { float pk = max(col.r, max(col.g, col.b)); if (pk > 0.8) { float q2 = 0.8 + 0.75 * log(1 + (pk - 0.8) / 0.75); col = lerp(col * (q2 / pk), q2.xxx, saturate((pk - 2) * 0.05)); } }   // lamps close by and bright cloth keep their shape
+        col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);   // filmic curve: the sun on sand must not burn out
         half l = dot(col, half3(0.2126, 0.7152, 0.0722));
         col = lerp(l.xxx, col, _Saturation);
         col = 0.18 * pow(max(col, 1e-5) / 0.18, _Contrast) * _Tint.rgb;   // a power, so that the dark of the night is not cut to black
@@ -196,6 +197,26 @@ Shader "Hidden/SB/Post"
         return acc / wsum;
     }
 
+    // the picture steadies over many frames: each is drawn a hair to the side of the last, and all are laid over each other
+    sampler2D _Hist; float4x4 _TaaVP; float4 _TaaJit; float _TaaKeep;
+    float3 TaaIn (float3 c) { return c / (1 + max(c.r, max(c.g, c.b))); }
+    float3 TaaOut (float3 c) { return c / max(1 - max(c.r, max(c.g, c.b)), 1e-3); }
+    float3 ToYc (float3 c) { return float3(dot(c, float3(.25, .5, .25)), dot(c, float3(.5, 0, -.5)), dot(c, float3(-.25, .5, -.25))); }
+    float3 FromYc (float3 c) { float t = c.x - c.z; return float3(t + c.y, c.x + c.z, t - c.y); }
+    half4 fragTaa (v2f i) : SV_Target
+    {
+        float2 t = _MainTex_TexelSize.xy, best = i.uv; float bd = 1e9; [unroll] for (int a = -1; a <= 1; a += 2) [unroll] for (int b = -1; b <= 1; b += 2) { float2 q = i.uv + float2(a, b) * t; float e = EyeDepth(q); if (e < bd) { bd = e; best = q; } } { float e = EyeDepth(i.uv); if (e <= bd) { bd = e; best = i.uv; } }
+        float3 vp = ViewPos(best, min(bd, 20000)), wp = mul(_CamToWorld, float4(vp.xy, -vp.z, 1)).xyz; float4 pc = mul(_TaaVP, float4(wp, 1)); float2 was = pc.xy / pc.w * 0.5 + 0.5 + (i.uv - best);
+        float3 c = ToYc(TaaIn(SafeTex(_MainTex, i.uv).rgb)), m1 = 0, m2 = 0; [unroll] for (int x = -1; x <= 1; x++) [unroll] for (int y = -1; y <= 1; y++) { float3 s = ToYc(TaaIn(SafeTex(_MainTex, i.uv + float2(x, y) * t).rgb)); m1 += s; m2 += s * s; }
+        m1 /= 9; float3 sg = sqrt(max(m2 / 9 - m1 * m1, 0)); float3 h = ToYc(TaaIn(SafeTex(_Hist, was).rgb)); float3 h2 = clamp(h, m1 - sg * 1.15, m1 + sg * 1.15); float2 mv = (was - i.uv) / t; float keep = _TaaKeep * (any(was < 0) || any(was > 1) || pc.w <= 0 ? 0 : 1) * lerp(0.92, 0.80, saturate(length(mv) / 24));
+        return half4(TaaOut(max(FromYc(lerp(c, h2, keep)), 0)), 1);
+    }
+    float _Sharp;
+    half4 fragSharp (v2f i) : SV_Target
+    {
+        float2 t = _MainTex_TexelSize.xy; half4 c = SafeTex(_MainTex, i.uv); half3 a = SafeTex(_MainTex, i.uv + float2(0, t.y)).rgb, b = SafeTex(_MainTex, i.uv - float2(0, t.y)).rgb, d = SafeTex(_MainTex, i.uv + float2(t.x, 0)).rgb, e = SafeTex(_MainTex, i.uv - float2(t.x, 0)).rgb;
+        half3 lo = min(c.rgb, min(min(a, b), min(d, e))), hi = max(c.rgb, max(max(a, b), max(d, e))); return half4(clamp(c.rgb + (c.rgb * 4 - a - b - d - e) * _Sharp, lo * 0.94, hi * 1.06), c.a);
+    }
     // FXAA (lite): blur only along detected edges
     half Luma (half3 c) { return dot(c, half3(0.299, 0.587, 0.114)); }
     half4 fragFXAA (v2f i) : SV_Target
@@ -273,6 +294,16 @@ Shader "Hidden/SB/Post"
         Pass { CGPROGRAM
                #pragma vertex vert
                #pragma fragment fragDof
+               #pragma target 3.0
+               ENDCG }
+        Pass { CGPROGRAM
+               #pragma vertex vert
+               #pragma fragment fragTaa
+               #pragma target 3.0
+               ENDCG }
+        Pass { CGPROGRAM
+               #pragma vertex vert
+               #pragma fragment fragSharp
                #pragma target 3.0
                ENDCG }
     }

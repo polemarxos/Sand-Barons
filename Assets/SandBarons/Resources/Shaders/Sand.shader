@@ -58,8 +58,8 @@ Shader "SB/Sand"
             a *= 0.75 + 0.5 * sb_hash(id + c); a = lerp(a, float3(0.12, 0.09, 0.06), (1 - smoothstep(0.04, 0.12, edge)) * fade); float worn = smoothstep(0.30, 0.45, sb_noise(p * 0.9 + 5)); col = lerp(col, a * 0.8 * (0.8 + 0.4 * sb_noise(p * 6)), worn); n = lerp(n, n * 0.35, worn);
         }
         // footprints and tyre marks: height in metres at a point, from the fine map near the camera or the coarse one
-        float sb_pressN (float2 q) { float2 v = UNITY_SAMPLE_TEX2D_LOD(_PrintT, q, 0).rg; return v.y * 0.016 * (1 - v.x) - v.x * 0.042; }
-        float sb_pressF (float2 q) { float2 v = UNITY_SAMPLE_TEX2D_SAMPLER(_PrintF, _PrintT, q).rg; return v.y * 0.016 * (1 - v.x) - v.x * 0.042; }
+        float sb_pressN (float2 q) { float2 v = UNITY_SAMPLE_TEX2D_LOD(_PrintT, q, 0).rg; return v.y * 0.020 * (1 - v.x) - v.x * 0.056; }
+        float sb_pressF (float2 q) { float2 v = UNITY_SAMPLE_TEX2D_SAMPLER(_PrintF, _PrintT, q).rg; return v.y * 0.020 * (1 - v.x) - v.x * 0.056; }
         void sb_prints (float2 p, float dist, float soft, inout float3 col, inout half2 n, inout half occ)
         {
             if (_PrintAt.z < 1) return; float2 q = (p - _PrintAt.xy) / _PrintAt.z + 0.5, c = abs(q - 0.5); float in_ = saturate((0.49 - max(c.x, c.y)) * 40) * saturate(2 - dist / 11), h = 0; float2 g = 0; float sh = 0; float2 L = _SbSun.xz / max(_SbSun.y, 0.18);
@@ -105,8 +105,8 @@ Shader "SB/Sand"
             float ph = wu * 24 + (sb_noise(float2(wv * 0.35 + 7, wu * 0.12)) - 0.5) * 9 + (sb_noise(float2(wv * 1.3 + 3, wu * 0.5)) - 0.5) * 2.6, amp = saturate(1.4 - fwidth(wu) * 13) * (0.35 + 0.65 * smoothstep(0.25, 0.6, sb_noise(p / 9 + 3))) * still;
             float p2 = wu * 1.9 + (sb_noise(float2(wv * 0.09, wu * 0.05)) - 0.5) * 8, amp2 = saturate((dist - 8) / 25) * saturate(1.6 - dist / 140) * (0.3 + 0.7 * smoothstep(0.3, 0.6, sb_noise(p / 40))) * still;
             n.xy += float2(0.8, 0.6) * (cos(ph + 0.55 * sin(ph)) * (1 + 0.55 * cos(ph)) * 0.20 * amp + cos(p2 + 0.5 * sin(p2)) * 0.10 * amp2); col *= 1 + 0.07 * sin(ph) * amp;
-            float gvm = sb_noise(p / 13 + 41) * 0.62 + sb_noise(p / 4.1 + 17) * 0.38, gv = smoothstep(0.60, 0.72, gvm) * still * (1 - rd) * (1 - farK * 0.35);
-            if (gv > 0.01) { fixed3 gt = TS(_Grav, p * 0.37).rgb; half gl = dot(gt, half3(.3, .6, .1)); float gh = saturate(gv * 1.5 + (gl - 0.17) * 3.2 * (1 - gv)); float3 gc2 = gt * land.rgb * 2 * float3(1.75, 2.0, 2.2) * lerp(0.9, 1.1, macro); col = lerp(col, gc2, gh * 0.80); n.xy = lerp(n.xy, UnpackNormal(TS(_GravN, p * 0.37)).xy * 1.5, gh * (1 - farK * 0.6)); }
+            float gvm = sb_noise(p / 17 + 41) * 0.50 + sb_noise(p / 5.1 + 17) * 0.27 + sb_noise(float2(ws * 0.35, wt2 * 0.9)) * 0.14 + sb_noise(p * 1.7) * 0.09, gv = smoothstep(0.60, 0.80, gvm) * still * (1 - rd) * (1 - farK * 0.35);
+            if (gv > 0.01) { fixed3 gt = TS(_Grav, p * 0.37).rgb; half gl = dot(gt, half3(.3, .6, .1)); float gh = saturate(gv * 1.5 + (gl - 0.17) * 3.2 * (1 - gv)); float cl = dot(col, float3(.3, .6, .1)); float3 gc2 = lerp(cl.xxx, col, 0.72) * lerp(1, gt / float3(0.300, 0.165, 0.078), 0.75) * 0.80; col = lerp(col, gc2, gh * 0.85); n.xy = lerp(n.xy, UnpackNormal(TS(_GravN, p * 0.37)).xy * 1.5, gh * (1 - farK * 0.6)); }
             fixed3 rk = TS(_Bed, p * 0.31).rgb; half3 rn = UnpackNormal(TS(_BedN, p * 0.31)); float hgt = dot(rk, 0.33), gloss = 0;
             float k = smoothstep(0.35, 0.62, bare + ((hgt - 0.35) * 0.5 + (sb_noise(p * 3.1) - 0.5) * 0.55) * step(0.02, bare) * (1 - bare * bare));
             float3 fl = rk * float3(0.62, 0.47, 0.37) * lerp(1, land.rgb * 2, 0.7); half3 fn = rn * float3(1.4, 1.4, 1);

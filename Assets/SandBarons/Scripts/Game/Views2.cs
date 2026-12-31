@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>What a player can choose for the suit. Packed in one number: suit colour, trim colour, hat.</summary>
     public static class Looks
     {
-        public static readonly Color[] Trim = { H(0xE08A1E), H(0xC22F27), H(0x2F7FD0), H(0x3E9E4B), H(0x8A4BC2), H(0xE7C93A), H(0x2B2E33), H(0xF06FA8), H(0x35D0B8), H(0xF4F2EC), H(0xD4AF37), H(0x6C3FE0) }, Suit = { H(0xD2C5AC), H(0xF1EFEA), H(0x4A4F57), H(0x6E7F5A), H(0x9C5B3C), H(0x3F5C7A), H(0x1E2024), H(0xB8912F), H(0x7A2E2A), H(0x2F6F62) };
+        public static readonly Color[] Trim = { H(0xE08A1E), H(0xC22F27), H(0x2F7FD0), H(0x3E9E4B), H(0x8A4BC2), H(0xE7C93A), H(0x2B2E33), H(0xF06FA8), H(0x35D0B8), H(0xF4F2EC), H(0xD4AF37), H(0x6C3FE0) }, Suit = { H(0xD2C5AC), H(0xDCD6CA), H(0x4A4F57), H(0x6E7F5A), H(0x9C5B3C), H(0x3F5C7A), H(0x1E2024), H(0xB8912F), H(0x7A2E2A), H(0x2F6F62) };
         public static readonly string[] HatEn = { "None", "Crown", "Cowboy", "Antenna", "Top hat", "Miner", "Pharaoh", "Propeller", "Little worm", "Halo", "Teeth crown" }, HatEl = { "Τίποτα", "Κορώνα", "Καουμπόικο", "Κεραία", "Ημίψηλο", "Κράνος ορυχείου", "Φαραώ", "Έλικας", "Σκουληκάκι", "Φωτοστέφανο", "Στέμμα δοντιών" };
         static Color H(int h) => new Color((h >> 16) / 255f, (h >> 8 & 255) / 255f, (h & 255) / 255f);
         public static int Pack(int trim, int suit, int hat) => trim | suit << 4 | hat << 8; public static int T(int l) => (l & 15) % Trim.Length; public static int S(int l) => (l >> 4 & 15) % Suit.Length; public static int Hat(int l) => (l >> 8 & 15) % HatEn.Length;
@@ -68,7 +68,7 @@ namespace SandBarons
         {
             lampT -= dt; if (lampT > 0) return; lampT = .5f; lampAt.Clear(); foreach (var v in b.Values) if (v.b.on && (v.b.kind == BKind.Lamp || v.b.kind == BKind.Fire)) lampAt.Add(v); lampAt.Sort((x, y) => (x.m.transform.position - cam).sqrMagnitude.CompareTo((y.m.transform.position - cam).sqrMagnitude));
             int max = PostFx.quality == 0 ? 3 : 7; while (lights.Count < max) { var l = new GameObject("flood").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; Haze.On(l, 1); lights.Add(l); }
-            for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count && (w.PowerRatio > .2f || lampAt[i].b.kind == BKind.Fire); lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, .85f, 0)); lights[i].range = la ? 19 : 12; lights[i].intensity = la ? 2.3f : 1.35f * (1 - .85f * Env.DayK) * (.93f + .07f * Mathf.Sin(i * 3)); lights[i].GetComponent<Haze>().Much = la ? 1 : .25f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .42f, .14f); }
+            for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count && (w.PowerRatio > .2f || lampAt[i].b.kind == BKind.Fire); lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, .85f, 0)); lights[i].range = la ? 19 : 12; lights[i].intensity = la ? 2.3f : 1.35f * (1 - .85f * Env.DayK) * (.93f + .07f * Mathf.Sin(i * 3)); lights[i].GetComponent<Haze>().Much = la ? 1 : .25f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .58f, .28f); }
         }
 
         void More(BView v, float dt)
