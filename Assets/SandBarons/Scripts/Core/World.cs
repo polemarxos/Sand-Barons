@@ -16,7 +16,7 @@ namespace SandBarons
         public float dig, val, silt;                                         // digger: sand not yet a full load and its worth; how much storm sand sits in a machine, 0 to 1
         public float fly;                                         // funnel, pump: see there
         public int lv; public float made, wash; public int cargo;                                         // funnel, pump, filter, well: see there
-        public int sent;                                          // last state sent over the network
+        public long sent;                                         // last state sent over the network
         public int outN, mix; public float outV, rate, worth;               // loads and money a minute
         public float wait, dry; /// <summary>Whose machine it is: his place in the list of deeds, 1 and up.</summary>
         public byte by; public bool broken; public int Total { get { int n = outCount; foreach (int s in stock) n += s; return n; } }

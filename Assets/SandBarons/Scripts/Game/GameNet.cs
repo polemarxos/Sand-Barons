@@ -119,7 +119,7 @@ namespace SandBarons
             Begin(Msg.Event).Write((byte)e.k); wr.Write(e.a); wr.Write(e.b); wr.Write(e.x); wr.Write(e.y); wr.Write(e.z); SendAllAlways();
         }
         /// <summary>Has anything changed that the others see? Two states that differ must not give the same number, or a machine shows old contents at the guests.</summary>
-        static int Hash(Building b) { unchecked { uint h = 2166136261; void A(int v) { h = (h ^ (uint)v) * 16777619; h ^= h >> 15; } A(b.cargo); A(b.outCount); A(b.fed); A((b.on ? 1 : 0) | (b.fly > 0 ? 2 : 0) | (b.broken ? 4 : 0) | b.lv << 3); A(b.turn); A((int)(b.silt * 40)); foreach (int s in b.stock) A(s); return h == uint.MaxValue ? 0 : (int)h; } }
+        static long Hash(Building b) { unchecked { ulong h = 14695981039346656037UL; void A(int v) { h = (h ^ (uint)v) * 0x9E3779B97F4A7C15UL; h ^= h >> 29; h *= 0xBF58476D1CE4E5B9UL; h ^= h >> 32; } A(b.cargo); A(b.outCount); A(b.fed); A((b.on ? 1 : 0) | (b.fly > 0 ? 2 : 0) | (b.broken ? 4 : 0) | b.lv << 3); A(b.turn); A((int)(b.silt * 40)); foreach (int s in b.stock) A(s); A((int)b.outItem); return h == ulong.MaxValue ? 0 : (long)h; } } int healAt;
 
         void HostSend(float dt)
         {
@@ -143,7 +143,7 @@ namespace SandBarons
             tBoat += dt; if (tBoat > .1f && world.Boat != null) { bool any = false; foreach (var p in world.players.Values) if (p.id != myId && World.Below(p.y)) any = true; if (any) { tBoat = 0; var o = world.Boat; Begin(Msg.Boat).Write(o.x); wr.Write(o.z); wr.Write(o.yaw); wr.Write(o.speed); wr.Write(o.steer); wr.Write(o.driver); wr.Write(o.mate); wr.Write(o.auto); SendAll(false); } else tBoat = 0; }
             if (world.decoVer != decoSent) { decoSent = world.decoVer; Begin(Msg.Decos); world.WriteDeco(wr); SendAll(true); }
             tTable += dt; if (world.table.ver != tableSent || tTable > 3) { if (world.table.ver != tableSent || world.table.game != 0) { Begin(Msg.Table); world.table.Write(wr); SendAll(true); } tableSent = world.table.ver; tTable = 0; }
-            SendDeeds(dt); tState += dt; if (tState > .25f) { tState = 0; foreach (var b in world.list) if (b.kind != BKind.Belt) { int h = Hash(b); if (h != b.sent) { b.sent = h; Begin(Msg.BState); World.WriteB(wr, b); SendAll(true); } } }
+            SendDeeds(dt); tState += dt; if (tState > .25f) { tState = 0; if (world.list.Count > 0) for (int k = world.list.Count / 80 + 1; k > 0; k--) { healAt = (healAt + 1) % world.list.Count; if (world.list[healAt].kind != BKind.Belt) world.list[healAt].sent = -1; } /* each machine again every 20 s, whatever happened */ foreach (var b in world.list) if (b.kind != BKind.Belt) { long h = Hash(b); if (h != b.sent) { b.sent = h; Begin(Msg.BState); World.WriteB(wr, b); SendAll(true); } } }
             if (world.beltTick != lastBelt)
             {
                 lastBelt = world.beltTick; int n = 0; Begin(Msg.Belts); int idx = 0, belts = 0; foreach (var b in world.list) if (b.kind == BKind.Belt) belts++; fullAt = belts > 0 ? (fullAt + 12) % belts : 0;   // a few unchanged ones each time, in case a packet got lost
