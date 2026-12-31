@@ -64,25 +64,6 @@ namespace SandBarons
         }
         public void Sparks(Vector3 p) { for (int i = 0; i < 9; i++) dust.Hit(p); }
 
-        // ---------------- tracks in the sand
-        class Trail { public readonly List<(Vector3 p, Vector3 s, float t, float d, bool gap)> l = new List<(Vector3, Vector3, float, float, bool)>(); public Mesh m; public GameObject g; public float len, wide; public bool dirty; } readonly Dictionary<int, Trail> trails = new Dictionary<int, Trail>(); static Material trailMat; float trailT; readonly List<Vector3> tv = new List<Vector3>(); readonly List<Vector3> tu = new List<Vector3>(); readonly List<Color> tc = new List<Color>(); readonly List<int> tt = new List<int>();
-        void Mark(int key, Vector3 p, Vector3 side, float wide, bool ground, bool bars)
-        {
-            if (!trails.TryGetValue(key, out var t)) { if (!trailMat) trailMat = new Material(Resources.Load<Shader>("Shaders/Track")); t = trails[key] = new Trail { m = new Mesh(), g = new GameObject("trail"), wide = wide }; t.m.MarkDynamic(); t.g.transform.SetParent(transform, false); t.g.AddComponent<MeshFilter>().sharedMesh = t.m; var r = t.g.AddComponent<MeshRenderer>(); r.sharedMaterial = trailMat; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
-            int n = t.l.Count; if (!ground) { if (n > 0 && !t.l[n - 1].gap) { var q = t.l[n - 1]; q.gap = true; t.l[n - 1] = q; } return; } p.y = w.f.Height(p.x, p.z); if (n > 0 && !t.l[n - 1].gap && (t.l[n - 1].p - p).sqrMagnitude < .07f) return; if (n > 0) { float d = Vector3.Distance(t.l[n - 1].p, p); if (d > 4) { var q = t.l[n - 1]; q.gap = true; t.l[n - 1] = q; } t.len += d; } t.l.Add((p, side, Time.time, bars ? -t.len - 1 : t.len, false)); if (t.l.Count > 260) t.l.RemoveAt(0); t.dirty = true;
-        }
-        void Trails(float dt)
-        {
-            trailT -= dt; if (trailT > 0) return; trailT = .08f; if (Time.frameCount % 50 == 0) { gone.Clear(); foreach (var q in trails) if (q.Value.l.Count == 0) gone.Add(q.Key); foreach (int k in gone) { Destroy(trails[k].m); Destroy(trails[k].g); trails.Remove(k); } } bool slowT = (Time.frameCount & 7) == 0; foreach (var t in trails.Values)
-            {
-                if (!t.dirty && !slowT) continue; t.dirty = false; while (t.l.Count > 0 && Time.time - t.l[0].t > 100) t.l.RemoveAt(0); tv.Clear(); tu.Clear(); tc.Clear(); tt.Clear(); int n = t.l.Count; for (int i = 0; i < n; i++)
-                {
-                    var q = t.l[i]; float h = w.f.Height(q.p.x, q.p.z), a = Mathf.Clamp01((100 - (Time.time - q.t)) / 40) * Mathf.Clamp01(1.25f - Mathf.Abs(h - q.p.y) * 9) * Mathf.Clamp01(i / 12f); if (q.gap || i > 0 && t.l[i - 1].gap || i == n - 1) a *= .6f; int o = tv.Count; for (int k = -1; k <= 1; k++) { var p = q.p + q.s * (k * t.wide * .5f); p.y = w.f.Height(p.x, p.z) + .018f; tv.Add(p); tu.Add(new Vector3(k * .5f + .5f, Mathf.Abs(q.d), q.d < 0 ? 1 : 0)); tc.Add(new Color(1, 1, 1, a)); }
-                    if (i < n - 1 && !q.gap) for (int k = 0; k < 2; k++) { tt.Add(o + k); tt.Add(o + 3 + k); tt.Add(o + 1 + k); tt.Add(o + 1 + k); tt.Add(o + 3 + k); tt.Add(o + 4 + k); }
-                }
-                t.m.Clear(); if (tt.Count == 0) continue; t.m.SetVertices(tv); t.m.SetUVs(0, tu); t.m.SetColors(tc); t.m.SetTriangles(tt, 0); t.m.RecalculateBounds();
-            }
-        }
         // the links of the bulldozer's tracks go round
         static Mesh link; static Material linkMat; readonly List<Matrix4x4> links = new List<Matrix4x4>(); const float LoopL = 2.60f, LoopR = .44f; public const float LoopLen = 2 * LoopL + 2 * Mathf.PI * LoopR;
         void Links(Transform t, float side, float at)
@@ -94,6 +75,6 @@ namespace SandBarons
             }
         }
         void DrawLinks() { if (links.Count == 0) return; if (!link) link = Model.MeshOf("tracklink", "dark"); if (!linkMat) { linkMat = new Material(Mats.Get("dark")) { enableInstancing = true }; } var m = linkMat; if (link && m) for (int k = 0; k < links.Count; k += 1023) { int n = Mathf.Min(1023, links.Count - k); links.CopyTo(k, buf, 0, n); Graphics.DrawMeshInstanced(link, 0, m, buf, n, null, ShadowCastingMode.On, true); } links.Clear(); }
-        void End5() { foreach (var t in trails.Values) { Destroy(t.m); Destroy(t.g); } trails.Clear(); run.Clear(); if (hAt != null) System.Array.Clear(hAt, 0, hAt.Length); scan = 2; Running = 0; if (runB != null) { System.Array.Clear(runB, 0, runB.Length); runT.SetPixelData(runB, 0); runT.Apply(false); } Solids.Forget(); Game.I.garage.Clear(); }
+        void End5() { EndPrints(); run.Clear(); if (hAt != null) System.Array.Clear(hAt, 0, hAt.Length); scan = 2; Running = 0; if (runB != null) { System.Array.Clear(runB, 0, runB.Length); runT.SetPixelData(runB, 0); runT.Apply(false); } Solids.Forget(); Game.I.garage.Clear(); }
     }
 }

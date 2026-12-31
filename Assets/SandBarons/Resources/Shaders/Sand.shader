@@ -1,7 +1,7 @@
 // The desert. Vertex colour: r = how thin the sand is over the rock, g = freshly dug, b = open sky, a = worth of the sand on top (1 light .. 6 black).
 Shader "SB/Sand"
 {
-    Properties { _Sand ("", 2D) = "white" {} _SandN ("", 2D) = "bump" {} _Dune ("", 2D) = "white" {} _DuneN ("", 2D) = "bump" {} _Bed ("", 2D) = "white" {} _BedN ("", 2D) = "bump" {} _Floors ("", 2DArray) = "" {} _FloorsN ("", 2DArray) = "" {} }
+    Properties { _Sand ("", 2D) = "white" {} _SandN ("", 2D) = "bump" {} _Dune ("", 2D) = "white" {} _DuneN ("", 2D) = "bump" {} _Bed ("", 2D) = "white" {} _BedN ("", 2D) = "bump" {} _Grav ("", 2D) = "gray" {} _GravN ("", 2D) = "bump" {} _Floors ("", 2DArray) = "" {} _FloorsN ("", 2DArray) = "" {} }
     SubShader
     {
         Tags { "RenderType"="Opaque" }
@@ -10,7 +10,11 @@ Shader "SB/Sand"
         #pragma target 3.5
         #include "SB.cginc"
         UNITY_DECLARE_TEX2DARRAY(_Floors); UNITY_DECLARE_TEX2DARRAY(_FloorsN); float _Lands;
-        float _Wind, _Ultra; float4 _Pools[9]; sampler2D _RunT, _Green, _Land, _Sand, _SandN, _Dune, _DuneN, _Bed, _BedN; float4 _Cam;
+        float _Wind, _Ultra; float4 _Pools[9]; sampler2D _RunT, _Green, _Land; float4 _Cam;
+        // one sampler for all that tiles, or there would be too many
+        UNITY_DECLARE_TEX2D(_Sand); UNITY_DECLARE_TEX2D_NOSAMPLER(_SandN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Dune); UNITY_DECLARE_TEX2D_NOSAMPLER(_DuneN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Bed); UNITY_DECLARE_TEX2D_NOSAMPLER(_BedN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Grav); UNITY_DECLARE_TEX2D_NOSAMPLER(_GravN);
+        #define TS(t, uv) UNITY_SAMPLE_TEX2D_SAMPLER(t, _Sand, uv)
+        UNITY_DECLARE_TEX2D(_PrintT); UNITY_DECLARE_TEX2D_NOSAMPLER(_PrintF); float4 _PrintAt, _PrintFar; float3 _SbSun;
         struct Input { float3 wp; float4 color : COLOR; float3 wn; };
         struct SO { fixed3 Albedo; fixed3 Normal; half3 Emission; half Rough; half Glint; fixed Alpha; half Occ; half Gloss; };
         void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz; o.wn = UnityObjectToWorldNormal(v.normal); v.tangent = float4(1, 0, 0, -1); }
@@ -53,19 +57,29 @@ Shader "SB/Sand"
             float3 a = k > 0.92 ? blue : k > 0.86 ? cream : k > 0.78 ? (frac(an * 24) < 0.5 ? red : cream) : k > 0.72 ? blue : k > 0.2 ? (ray > (k - 0.2) * 1.9 ? gold : ray > (k - 0.2) * 1.9 - 0.16 ? red : blue) : k > 0.12 ? cream : red;
             a *= 0.75 + 0.5 * sb_hash(id + c); a = lerp(a, float3(0.12, 0.09, 0.06), (1 - smoothstep(0.04, 0.12, edge)) * fade); float worn = smoothstep(0.30, 0.45, sb_noise(p * 0.9 + 5)); col = lerp(col, a * 0.8 * (0.8 + 0.4 * sb_noise(p * 6)), worn); n = lerp(n, n * 0.35, worn);
         }
+        // footprints and tyre marks: height in metres at a point, from the fine map near the camera or the coarse one
+        float sb_pressN (float2 q) { float2 v = UNITY_SAMPLE_TEX2D_LOD(_PrintT, q, 0).rg; return v.y * 0.016 * (1 - v.x) - v.x * 0.042; }
+        float sb_pressF (float2 q) { float2 v = UNITY_SAMPLE_TEX2D_SAMPLER(_PrintF, _PrintT, q).rg; return v.y * 0.016 * (1 - v.x) - v.x * 0.042; }
+        void sb_prints (float2 p, float dist, float soft, inout float3 col, inout half2 n, inout half occ)
+        {
+            if (_PrintAt.z < 1) return; float2 q = (p - _PrintAt.xy) / _PrintAt.z + 0.5, c = abs(q - 0.5); float in_ = saturate((0.49 - max(c.x, c.y)) * 40) * saturate(2 - dist / 11), h = 0; float2 g = 0; float sh = 0; float2 L = _SbSun.xz / max(_SbSun.y, 0.18);
+            if (in_ > 0.01) { float e = _PrintAt.w, m = e * _PrintAt.z; h = sb_pressN(q); float hx = sb_pressN(q + float2(e, 0)), hz = sb_pressN(q + float2(0, e)), hX = sb_pressN(q - float2(e, 0)), hZ = sb_pressN(q - float2(0, e)); g = float2(hx - hX, hz - hZ) / (2 * m); float2 s = L * 0.020; sh = saturate((sb_pressN(q + s / _PrintAt.z) - h - 0.020) * 60) * 0.6 + saturate((sb_pressN(q + s * 0.45 / _PrintAt.z) - h - 0.009) * 90) * 0.4; h *= in_; g *= in_; sh *= in_; }
+            if (in_ < 0.99 && _PrintFar.z > 1) { float2 f = (p - _PrintFar.xy) / _PrintFar.z + 0.5, d = abs(f - 0.5); float k = (1 - in_) * saturate((0.49 - max(d.x, d.y)) * 20); if (k > 0.01) { float e = _PrintFar.w, m = e * _PrintFar.z, a = sb_pressF(f), b = sb_pressF(f + float2(e, 0)), b2 = sb_pressF(f + float2(0, e)); h += a * k; g += float2(b - a, b2 - a) / m * k * 1.6; } }
+            h *= soft; g *= soft; n -= clamp(g * 1.15, -1.1, 1.1); float deep = saturate(-h * 24); col *= (1 - deep * 0.26) * (1 - sh * soft * 0.42 * saturate(_SbSun.y * 6)); col *= 1 + saturate(h * 40) * 0.10; occ *= 1 - deep * 0.30;
+        }
         void surf (Input IN, inout SO o)
         {
             float2 p = IN.wp.xz; float dist = distance(IN.wp, _WorldSpaceCameraPos); float farK = saturate((dist - 12) / 60);
             float macro = sb_noise(p / 23) * 0.6 + sb_noise(p / 7.3) * 0.4;
-            fixed3 a = tex2D(_Sand, p * 0.42).rgb, b = tex2D(_Dune, p * 0.043).rgb; float dug = IN.color.g, bare = IN.color.r;
+            fixed3 a = TS(_Sand, p * 0.42).rgb, b = TS(_Dune, p * 0.043).rgb; float dug = IN.color.g, bare = IN.color.r;
             half la = dot(a, half3(.3, .6, .1)), lb = dot(b, half3(.3, .6, .1));
             float shade = lerp(la * 2.05, 1, farK * 0.8) * lerp(0.86, 1.12, macro) * lerp(1, lb * 2.1, 0.35);
             float3 light = float3(0.74, 0.50, 0.305), deep = float3(0.56, 0.335, 0.185);
             float4 land = tex2D(_Land, p / 1024 + 0.5); float3 col = lerp(light, deep, saturate(dug * 0.55 + (1 - macro) * 0.4)) * shade * land.rgb * 2;
-            half3 n = UnpackNormal(tex2D(_SandN, p * 0.42)); n.xy *= 0.8 * (1 - farK * 0.7); if (_Ultra > 0.5) { n.xy += UnpackNormal(tex2D(_SandN, p.yx * 1.63 + 0.37)).xy * 0.55 * (1 - farK) + UnpackNormal(tex2D(_DuneN, p * 0.13 + 0.21)).xy * 0.35; }
+            half3 n = UnpackNormal(TS(_SandN, p * 0.42)); n.xy *= 0.8 * (1 - farK * 0.7); if (_Ultra > 0.5) { n.xy += UnpackNormal(TS(_SandN, p.yx * 1.63 + 0.37)).xy * 0.55 * (1 - farK) + UnpackNormal(TS(_DuneN, p * 0.13 + 0.21)).xy * 0.35; }
             // red sand lies under the light sand, black sand on the floor
-            float worth = 1 + IN.color.a * 5.1 + (sb_noise(p * 1.1 + 20) - 0.5) * 0.25 * step(0.01, IN.color.a), rd = smoothstep(1.02, 2.45, worth), bk = smoothstep(2.6, 5.2, worth); float grade = lerp(shade, 1, 0.35);
-            col = lerp(col, float3(0.50, 0.150, 0.058) * grade, rd * 0.92); col = lerp(col, float3(0.050, 0.044, 0.050) * grade, bk * 0.94); col *= 1 + 0.10 * sin(IN.wp.y * 21 + sb_noise(p * 0.8) * 4) * saturate(rd * 2) * saturate((1 - IN.wn.y) * 5);
+            float ws = p.x * 0.8 + p.y * 0.6, wt2 = p.y * 0.8 - p.x * 0.6, w0 = IN.color.a * 5.1; float tong = sb_noise(float2(ws * 0.32, wt2 * 1.5)) * 0.40 + sb_noise(p * 0.9 + 20) * 0.25 + sb_noise(float2(ws * 1.9, wt2 * 7)) * 0.20 + sb_noise(p * 11) * 0.15; float worth = 1 + w0 + (tong - 0.5) * 2.1 * smoothstep(0.02, 0.45, w0) * (1 - 0.55 * smoothstep(3.5, 5, w0)), rd = smoothstep(1.02, 2.45, worth), bk = smoothstep(2.6, 5.2, worth); float grade = lerp(shade, 1, 0.35);
+            col = lerp(col, float3(0.47, 0.168, 0.076) * grade * lerp(0.85, 1.12, tong), rd * 0.90); col = lerp(col, float3(0.050, 0.044, 0.050) * grade, bk * 0.94); col *= 1 + 0.10 * sin(IN.wp.y * 21 + sb_noise(p * 0.8) * 4) * saturate(rd * 2) * saturate((1 - IN.wn.y) * 5);
             // a side that was dug: the layers of a thousand years lie open, threads of grains hang down over them
             float wall = smoothstep(0.10, 0.20, 1 - IN.wn.y) * saturate(dug * 3) * saturate(1.5 - dist / 90) * (1 - bare);
             if (wall > 0.01)
@@ -75,7 +89,7 @@ Shader "SB/Sand"
                 float l1 = sb_noise(float2(y * 3.1, 2.5)), l2 = sb_noise(float2(y * 11, 9.5)), l3 = sb_noise(float2(y * 34, sb_noise(p * 0.8) * 2)); float band = (l1 - 0.5) * 0.85 + (l2 - 0.5) * 0.55 + (l3 - 0.5) * 0.30 * saturate(1.4 - dist / 16);
                 float hang = 0; for (int wi = -2; wi <= 2; wi++) { float2 wq = p + dn2 * wi * 0.30; hang += sb_noise(wq * 1.9 + 4) * 0.12 + sb_noise(wq * 5.7) * 0.08; } float open = wall * smoothstep(0.62, 0.40, hang);
                 col *= 1 + band * 0.80 * open; col = lerp(col, col * float3(0.80, 0.68, 0.60), smoothstep(0.60, 0.72, l1) * open * 0.7); n.xy = lerp(n.xy, n.xy * 0.5 + dn2 * band * 0.55, open); n.xy += float2(-dn2.y, dn2.x) * (hang - 0.5) * 0.45 * wall * (1 - open);
-                if (IN.wn.y < 0.72) { fixed3 s1 = lerp(tex2D(_Sand, float2(p.x, down) * 0.42).rgb, tex2D(_Sand, float2(p.y, down) * 0.42).rgb, step(abs(IN.wn.z), abs(IN.wn.x))); half l0 = dot(s1, half3(.3, .6, .1)); col *= lerp(1, l0 / max(la, 0.05), saturate((0.72 - IN.wn.y) * 5)); }
+                if (IN.wn.y < 0.72) { fixed3 s1 = lerp(TS(_Sand, float2(p.x, down) * 0.42).rgb, TS(_Sand, float2(p.y, down) * 0.42).rgb, step(abs(IN.wn.z), abs(IN.wn.x))); half l0 = dot(s1, half3(.3, .6, .1)); col *= lerp(1, l0 / max(la, 0.05), saturate((0.72 - IN.wn.y) * 5)); }
                 // where it stands almost upright: packed sand in beds, ledges, cracks and here and there a chute of loose grains
                 if (steep > 0.01)
                 {
@@ -91,7 +105,9 @@ Shader "SB/Sand"
             float ph = wu * 24 + (sb_noise(float2(wv * 0.35 + 7, wu * 0.12)) - 0.5) * 9 + (sb_noise(float2(wv * 1.3 + 3, wu * 0.5)) - 0.5) * 2.6, amp = saturate(1.4 - fwidth(wu) * 13) * (0.35 + 0.65 * smoothstep(0.25, 0.6, sb_noise(p / 9 + 3))) * still;
             float p2 = wu * 1.9 + (sb_noise(float2(wv * 0.09, wu * 0.05)) - 0.5) * 8, amp2 = saturate((dist - 8) / 25) * saturate(1.6 - dist / 140) * (0.3 + 0.7 * smoothstep(0.3, 0.6, sb_noise(p / 40))) * still;
             n.xy += float2(0.8, 0.6) * (cos(ph + 0.55 * sin(ph)) * (1 + 0.55 * cos(ph)) * 0.20 * amp + cos(p2 + 0.5 * sin(p2)) * 0.10 * amp2); col *= 1 + 0.07 * sin(ph) * amp;
-            fixed3 rk = tex2D(_Bed, p * 0.31).rgb; half3 rn = UnpackNormal(tex2D(_BedN, p * 0.31)); float hgt = dot(rk, 0.33), gloss = 0;
+            float gvm = sb_noise(p / 13 + 41) * 0.62 + sb_noise(p / 4.1 + 17) * 0.38, gv = smoothstep(0.60, 0.72, gvm) * still * (1 - rd) * (1 - farK * 0.35);
+            if (gv > 0.01) { fixed3 gt = TS(_Grav, p * 0.37).rgb; half gl = dot(gt, half3(.3, .6, .1)); float gh = saturate(gv * 1.5 + (gl - 0.17) * 3.2 * (1 - gv)); float3 gc2 = gt * land.rgb * 2 * float3(1.75, 2.0, 2.2) * lerp(0.9, 1.1, macro); col = lerp(col, gc2, gh * 0.80); n.xy = lerp(n.xy, UnpackNormal(TS(_GravN, p * 0.37)).xy * 1.5, gh * (1 - farK * 0.6)); }
+            fixed3 rk = TS(_Bed, p * 0.31).rgb; half3 rn = UnpackNormal(TS(_BedN, p * 0.31)); float hgt = dot(rk, 0.33), gloss = 0;
             float k = smoothstep(0.35, 0.62, bare + ((hgt - 0.35) * 0.5 + (sb_noise(p * 3.1) - 0.5) * 0.55) * step(0.02, bare) * (1 - bare * bare));
             float3 fl = rk * float3(0.62, 0.47, 0.37) * lerp(1, land.rgb * 2, 0.7); half3 fn = rn * float3(1.4, 1.4, 1);
             // every land has its own floor
@@ -114,7 +130,8 @@ Shader "SB/Sand"
             if (_Wind > 0.01) { float wt = _Time.y, sw1 = (0.50 * sb_noise(float2(wu * 0.30 - wt * 1.7, wv * 2.2 + 3 * sb_noise(float2(wu * 0.35, wv * 0.5)))) + 0.30 * sb_noise(float2(wu * 0.9 - wt * 3.1, wv * 6)) + 0.20 * sb_noise(float2(wu * 5 - wt * 9, wv * 11))) * (0.55 + 0.9 * sb_noise(float2(wu * 0.09 - wt * 0.8, wv * 0.35))), far2 = saturate(1.3 - dist / 90) * saturate(dist / 3); sw1 = smoothstep(0.40, 1.05, sw1) * _Wind * far2 * saturate((IN.wn.y - 0.6) * 4) * (1 - 0.6 * k); col = lerp(col, light * land.rgb * 2 * 1.04, sw1 * 0.24); n.xy *= 1 - 0.25 * sw1; }
             // quicksand: wet, darker, smooth, with slow rings
             float wet = 0; for (int pi = 0; pi < 9; pi++) { float4 pl = _Pools[pi]; if (pl.w < 0.5) continue; float2 pd = p - pl.xy; float pr = length(pd) + (sb_noise(p * 0.8 + pi * 7) - 0.5) * 1.3; float pw = smoothstep(pl.z + 0.25, pl.z - 0.7, pr) * (1 - k); if (pw <= wet) continue; wet = pw; float t = _Time.y * 0.35, rg = sin(length(pd) * 5.2 - t * 5 + sb_noise(p * 1.4) * 3), sw = sb_noise(p * 0.7 + float2(t * 0.35, -t * 0.25)) * 0.6 + sb_noise(p * 2.1 - t * 0.3) * 0.4; col = lerp(col, col * float3(0.40, 0.36, 0.33) * (0.80 + 0.45 * sw), pw * 0.9); n.xy = lerp(n.xy, n.xy * 0.18 + normalize(pd + 1e-3) * rg * 0.045 + (sw - 0.5) * 0.10, pw); gloss = max(gloss, pw * 0.55 * smoothstep(0.30, 0.62, sw)); }
-            float spark = 0; sb_grains(p, 1 - k * 0.85, col, n.xy, spark); o.Albedo = col; o.Normal = normalize(n); o.Rough = lerp(0.35, 0.8, k) - (1 - land.a) * 1.6 * (1 - k); o.Occ = IN.color.b; o.Gloss = gloss * (1 - saturate(gr));
+            half pocc = 1; sb_prints(p, dist, (1 - k) * saturate((IN.wn.y - 0.6) * 5), col, n.xy, pocc);
+            float spark = 0; sb_grains(p, 1 - k * 0.85, col, n.xy, spark); o.Albedo = col; o.Normal = normalize(n); o.Rough = lerp(0.35, 0.8, k) - (1 - land.a) * 1.6 * (1 - k); o.Occ = IN.color.b * pocc; o.Gloss = gloss * (1 - saturate(gr));
             float2 gq = frac(p * 0.25) * 640, g = floor(gq), gc = gq - g - 0.5; o.Glint = step(0.993, frac(sin(dot(g, float2(12.9898, 78.233))) * 43758.5453)) * saturate(1 - dot(gc, gc) * 5) * saturate(1 - dist / 5) * (1 - k); o.Glint = max(o.Glint * (1 - _Grains * 0.6), spark); o.Alpha = 1;
         }
         ENDCG

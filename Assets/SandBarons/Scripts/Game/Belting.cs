@@ -16,17 +16,6 @@ namespace SandBarons
             bool mouth = q.into != null && !World.Split(q.into.kind); if (mouth != (v.extra != null)) { if (mouth) v.extra = Model.Make("inlet", transform); else { Destroy(v.extra.gameObject); v.extra = null; } }
             if (mouth) { v.extra.transform.SetPositionAndRotation(new Vector3(o.x + .5f + World.DX(o.rot) * .5f, q.into.y, o.z + .5f + World.DZ(o.rot) * .5f), Quaternion.Euler(0, o.rot * 90, 0)); v.extra.transform.localScale = new Vector3(1, 1, Reach(q.into.kind)); }
         }
-        void Belt(BView v, Vector3 cam)
-        {
-            var o = v.b; if ((v.m.transform.position - cam).sqrMagnitude > 8100) return; var L = v.m.transform.localToWorldMatrix; var q = v.shape;
-            for (int k = 0; k < 4; k++)
-            {
-                int it = (int)o.slot[k]; if (it == 0) continue; float s = (k + .5f) / 4; bool mv = (o.moved & 1 << k) != 0; int side = k == 1 && mv ? (o.moved & 16) != 0 ? -1 : (o.moved & 32) != 0 ? 1 : 0 : 0; float x, z, dx, dz, y;
-                if (side != 0) { float t = beltFrac; x = Mathf.Lerp(side * .62f, 0, t); z = Mathf.Lerp(0, s - .5f, t * t); dx = -side * (1 - t); dz = .15f + t; y = q.H(Mathf.Lerp(.5f, s, t)); }
-                else { if (mv) s -= .25f * (1 - beltFrac); q.At(s, out x, out z, out dx, out dz); y = q.H(s); }
-                float up = (q.H(s + .05f) - q.H(s - .05f)) * 10 / (q.turn != 0 ? .785f : 1); inst[it].Add(L * Matrix4x4.TRS(new Vector3(x, y + .357f, z), Quaternion.LookRotation(new Vector3(dx, up, dz)) * Quaternion.Euler(0, (o.id * 37 + k * 90) % 360, 0), it == 3 ? Vector3.one * .4f : Vector3.one * .95f));
-            }
-        }
         /// <summary>Machines with an even width have their exit half a metre off the middle: the chute goes where the loads really come out.</summary>
         public static Vector3 Exit(Building o) { if (!o.Def.output) return Vector3.zero; World.OutCell(o, out int x, out int z); return Quaternion.Euler(0, -o.rot * 90, 0) * new Vector3(x + .5f - o.CX, 0, z + .5f - o.CZ); }
         public static void FixExit(Model m, Building o) { var p = m.P("out"); if (p) p.localPosition = new Vector3(Exit(o).x, 0, 0); }

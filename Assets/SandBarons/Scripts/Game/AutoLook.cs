@@ -1,0 +1,24 @@
+using System; using System.Collections; using System.Collections.Generic; using System.Linq; using UnityEngine;
+namespace SandBarons
+{
+    /// <summary>"-autotest look": a short round of pictures, to judge how things look. "[look]" in the commit message.</summary>
+    public partial class AutoTest
+    {
+        IEnumerator Look()
+        {
+            L.El = true; G.Play(-1, true, null); for (int i = 0; i < 10; i++) yield return null; W.earned = 400000; W.money = 9000000; W.stormIn = W.wildIn = W.misIn = 1e9f; W.step = World.Steps; void Hour(float day) { W.time = Rules.DayLength * (day - .34f + 1); G.env.Now(W, 0); } Hour(.36f);
+            Game.Demo(W); for (int i = 0; i < 40 * 20; i++) { W.Tick(.05f); W.ev.Clear(); if (i % 100 == 0) yield return null; } foreach (var b in W.list) if (b.kind == BKind.Silo) { b.stock[1] = 150; b.stock[2] = 90; b.stock[3] = 60; } IEnumerator Run(int n) { for (int i = 0; i < n; i++) { W.Tick(.05f); W.ev.Clear(); yield return null; } }
+            yield return Run(90); Place(-7, 2, 330, 8); yield return Run(10); yield return Shot("a01_base"); Cam(-17.5f, 1.9f, 3.6f, -15.5f, 1.2f, 8); yield return Run(6); yield return Shot("a02_digger"); Cam(-19.6f, 1.5f, 10.9f, -17, 1.3f, 8.6f); yield return Run(4); yield return Shot("a03_digger_near"); Cam(-6.2f, 1.3f, 7.0f, -8.5f, .5f, 8.6f); yield return Run(4); yield return Shot("a04_stream"); Cam(-4.6f, 1.6f, 10.4f, -7.5f, 1.6f, 12.6f); yield return Run(4); yield return Shot("a05_silo"); Cam(-11.5f, 2.6f, 3.4f, -14.3f, .3f, 5.6f); yield return Run(4); yield return Shot("a06_corner");
+            W.BuyCar(VKind.Truck, -2, -6, 60); W.BuyCar(VKind.Buggy, 3, -9, 20); W.BuyCar(VKind.Dozer, -9, -10, 120); yield return Run(20); Cam(1.5f, 1.7f, -3.0f, -2, 1.0f, -6); yield return Run(5); yield return Shot("a07_truck"); Cam(-6.5f, 1.6f, -7.6f, -9, .8f, -10); yield return Run(5); yield return Shot("a08_dozer");
+            // people, their marks in the sand
+            var pals = new List<Player>(); for (int k = 0; k < 4; k++) { var p = new Player { id = 50 + k, name = "p" + k, x = -20 + k * 1.3f, z = -14, yaw = 0, look = Looks.Pack(k == 0 ? 0 : k * 2, k, k) }; p.y = W.f.Height(p.x, p.z); W.players[p.id] = p; pals.Add(p); }
+            for (int i = 0; i < 110; i++) { foreach (var p in pals) { p.z += .055f; p.y = W.f.Height(p.x, p.z); } yield return Run(1); } var q = pals[1]; Cam(q.x + .9f, 1.55f, q.z + 2.4f, q.x, 1.15f, q.z); foreach (var p in pals) p.yaw = 20; yield return Run(26); yield return Shot("b01_person"); Cam(q.x + 2.6f, 1.6f, q.z + 4.2f, q.x + .6f, .8f, q.z - .4f); yield return Run(6); yield return Shot("b02_people"); Cam(q.x + 1.1f, 1.5f, q.z - 1.2f, q.x + .1f, 0, q.z - 3.4f); yield return Run(4); yield return Shot("b03_footprints");
+            foreach (var p in pals) W.players.Remove(p.id); var c = new Beast { id = 900001, kind = BeastKind.Camel, x = -24, z = -20, yaw = .7f, hp = 9, st = 2 }; W.beasts.Add(c); yield return Run(30); Cam(-21.2f, 1.7f, -21.6f, -24, 1.4f, -20); yield return Run(4); yield return Shot("b04_camel"); W.beasts.Remove(c);
+            // the desert
+            Vector2 red = new Vector2(20, -30); for (int i = 0; i < 4000; i++) { float a = i * 2.4f, d = 18 + i % 60, x = Mathf.Cos(a) * d, z = Mathf.Sin(a) * d; float g = W.f.Height(x, z), top = W.f.Top(Field.CellX(z) * Field.N + Field.CellX(x)); if (top > 1.4f && top < 2.2f && G.views.Room(x, z, 5)) { red = new Vector2(x, z); break; } } Cam(red.x - 5, 2.4f, red.y - 6, red.x + 1, .2f, red.y + 2); yield return Run(4); yield return Shot("c01_red_sand");
+            Cam(-30, 1.7f, -34, -60, 3.5f, -60); yield return Run(4); yield return Shot("c02_dunes"); Cam(-30, 1.2f, -34, -32, 0, -36.5f); yield return Run(4); yield return Shot("c03_ground"); Cam(10, 9, -30, 90, 6, -110); yield return Run(4); yield return Shot("c04_far"); Cam(40, 14, 40, 0, 1, 0); yield return Run(4); yield return Shot("c05_over_the_base");
+            Hour(.80f); Cam(-24, 2.0f, -2, -12, 1.8f, 9); yield return Run(6); yield return Shot("d01_evening"); Hour(.02f); int e = -1; for (int i = 0; i < 400 && e != 0; i++) e = W.Build(BKind.Fire, (int)(-13 + Mathf.Cos(i * 2.4f) * (4 + i * .05f)), (int)(-3 + Mathf.Sin(i * 2.4f) * (4 + i * .05f)), 0); var fi = W.list.Last(); W.charge = 4000; Cam(fi.CX + 2.2f, 1.6f, fi.CZ - 2.9f, fi.CX, .5f, fi.CZ); yield return Run(30); yield return Shot("d02_fire"); Cam(-22, 2.4f, 0, -10, 1.6f, 11); yield return Run(6); yield return Shot("d03_night");
+            Hour(.40f); Place(-7, 2, 330, 8); G.hud.Open("build"); yield return Run(4); yield return Shot("e01_build"); G.hud.Open("up"); yield return Run(3); yield return Shot("e02_upgrades"); G.hud.Open(""); G.hud.Pop("Ένα μήνυμα", 0); G.hud.Pop("Άγριο σκουλήκι έρχεται στη βάση! Χτύπα το, ή χτίσε πύργους με καμάκι", 2); G.hud.Pop("+$1.500", 1); G.hud.Won(Goals.All[3]); G.hud.Won(Goals.All[8]); yield return Run(8); yield return Shot("e03_messages");
+        }
+    }
+}
