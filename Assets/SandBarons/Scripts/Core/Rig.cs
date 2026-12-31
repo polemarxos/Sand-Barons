@@ -1,3 +1,4 @@
+// How cars, the truck and the bulldozer move. Tests: Tools/CoreTest/New6.cs, New9.cs, Real.cs
 using System; using System.Numerics;
 namespace SandBarons
 {
