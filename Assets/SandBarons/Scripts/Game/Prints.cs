@@ -16,7 +16,7 @@ namespace SandBarons
         void Quad(in Stamp s, float a, int c)
         {
             float sw = c == 0 ? s.w : Mathf.Sign(s.w) * Mathf.Max(Mathf.Abs(s.w), .13f), sl = c == 0 ? s.l : Mathf.Max(s.l, .19f), W = Wide[c], u = (s.x - pressC[c].x) / W + .5f, v = (s.z - pressC[c].y) / W + .5f, m = Mathf.Max(Mathf.Abs(sw), sl) / W; if (u < -m || v < -m || u > 1 + m || v > 1 + m) return; float sn = Mathf.Sin(s.yaw) / W, cs = Mathf.Cos(s.yaw) / W; int o = pv.Count;
-            for (int i = 0; i < 4; i++) { float x = (i & 1) == 0 ? -1 : 1, y = i < 2 ? -1 : 1; pv.Add(new Vector3(u + cs * x * sw + sn * y * sl, v - sn * x * sw + cs * y * sl, 0)); pu.Add(new Vector4(x, y, s.kind, s.kind == Tyre || s.kind == Bars ? s.l * 2 : a)); pc.Add(new Color(s.phase / 64000f, 0, 0, 1)); } pt.Add(o); pt.Add(o + 1); pt.Add(o + 2); pt.Add(o + 2); pt.Add(o + 1); pt.Add(o + 3);
+            for (int i = 0; i < 4; i++) { float x = (i & 1) == 0 ? -1 : 1, y = i < 2 ? -1 : 1; pv.Add(new Vector3(u + cs * x * sw + sn * y * sl, v - sn * x * sw + cs * y * sl, 0)); pu.Add(new Vector4(x, y, s.kind, s.kind == Tyre || s.kind == Bars ? s.l * 2 : a)); pc.Add(new Color(s.phase / 64000f, a, 0, 1)); } pt.Add(o); pt.Add(o + 1); pt.Add(o + 2); pt.Add(o + 2); pt.Add(o + 1); pt.Add(o + 3);
         }
         float Fresh(in Stamp s) { float a = s.power * Mathf.Clamp01((s.life - (Time.time - s.t)) / (s.life * .5f)); return a <= 0 ? 0 : a * Mathf.Clamp01(1.4f - Mathf.Abs(w.f.Height(s.x, s.z) - s.y) * 12); }
         void PrintsTick(Vector3 cam, float dt)
@@ -40,7 +40,7 @@ namespace SandBarons
         void Mark(int key, Vector3 p, Vector3 side, float wide, bool ground, bool bars)
         {
             if (!rolls.TryGetValue(key, out var r)) rolls[key] = r = new Roll(); r.t = Time.time; if (!ground || !r.set) { r.set = ground; r.p = p; return; } var d = p - r.p; d.y = 0; float l = d.magnitude; if (l < .22f) return; if (l > 4) { r.p = p; return; }
-            int n = Mathf.CeilToInt(l / .45f); float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; for (int i = 0; i < n; i++) { var c = r.p + d * ((i + .5f) / n); Press(bars ? Bars : Tyre, c.x, c.z, yaw, wide * .62f, l / n * .5f + .012f, 1, r.len + l * (i + .5f) / n, 150); } r.len = (r.len + l) % 64; r.p = p;
+            int n = Mathf.CeilToInt(l / .45f); float yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; for (int i = 0; i < n; i++) { var c = r.p + d * ((i + .5f) / n); Press(bars ? Bars : Tyre, c.x, c.z, yaw, wide * .62f, l / n * .5f * 1.6f, bars ? 1 : .62f, r.len + l * (i + .5f) / n, 150); } r.len = (r.len + l) % 64; r.p = p;
         }
         /// <summary>Feet of whoever walks: left and right in turn, by the way that was gone.</summary>
         void Walk(int key, int kind, Vector3 p, float yaw, float gauge, float stride, float wide, float len, float power)

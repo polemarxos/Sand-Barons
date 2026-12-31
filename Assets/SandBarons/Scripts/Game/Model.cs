@@ -87,7 +87,7 @@ namespace SandBarons
                     r.shadowCastingMode = shadows && !over && m.mat != "tubeglass" ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off;
                 }
             }
-            return mo;
+            if (n == "buggy") Views.Legs(mo); return mo;
         }
     }
 }

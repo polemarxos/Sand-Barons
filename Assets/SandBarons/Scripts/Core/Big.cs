@@ -123,7 +123,7 @@ namespace SandBarons
 
         // ---------------- on to the next desert
         /// <summary>After the last grain: a new, rougher desert. One gift goes along for good: 0 better prices, 1 better tools at the start, 2 better machines at the start.</summary>
-        public World Next(int seed, int g) { var w = new World { tier = Math.Min(20, tier + 1) }; for (int i = 0; i < 3; i++) w.gift[i] = gift[i] + (i == g ? 1 : 0); w.New(seed); foreach (var u in new[] { Up.Tool, Up.Pack, Up.Boots }) w.up[(int)u] = Math.Min(Rules.UpMax(u), w.gift[1]); foreach (var u in new[] { Up.Digger, Up.Power, Up.Seal }) w.up[(int)u] = Math.Min(Rules.UpMax(u), w.gift[2]); w.money = 5000L * w.gift[2]; return w; }
+        public World Next(int seed, int g) { var w = new World { tier = Math.Min(20, tier + 1) }; for (int i = 0; i < 3; i++) w.gift[i] = gift[i] + (i == g ? 1 : 0); w.New(seed); foreach (var u in new[] { Up.Tool, Up.Pack, Up.Boots }) w.up[(int)u] = Math.Min(Rules.UpMax(u), w.gift[1]); foreach (var u in new[] { Up.Digger, Up.Power, Up.Seal }) w.up[(int)u] = Math.Min(Rules.UpMax(u), w.gift[2]); w.Together(); w.money = 5000L * w.gift[2]; return w; }
     }
 
     public partial class Cave

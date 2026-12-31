@@ -555,10 +555,15 @@ namespace SandBarons
             E(EvKind.Found, q.x, q.y, q.z, i, (int)q.kind); return true;
         }
 
+        /// <summary>What comes along with another upgrade. Nobody loses what he had bought.</summary>
+        public void Together()
+        {
+            int c = up[(int)Up.Engine]; up[(int)Up.Tyres] = Math.Max(c, up[(int)Up.Tyres]); up[(int)Up.Blade] = Math.Max(c, up[(int)Up.Blade]); up[(int)Up.Cargo] = Math.Max(c, up[(int)Up.Cargo]); up[(int)Up.Hose] = Math.Max(up[(int)Up.Hose], Math.Max(0, up[(int)Up.Tool] - 2));
+        }
         public bool Buy(Up u)
         {
             int c = Rules.UpCost(u, up[(int)u]); if (c < 0) return false; if (money < c) { E(EvKind.Denied, 0, 0, 0, 2); return false; }
-            money -= c; up[(int)u]++; E(EvKind.Upgraded, 0, 0, 0, (int)u, up[(int)u]); return true;
+            money -= c; up[(int)u]++; Together(); E(EvKind.Upgraded, 0, 0, 0, (int)u, up[(int)u]); return true;
         }
 
         // ---------------- save file and joining players: the same bytes
@@ -623,7 +628,7 @@ namespace SandBarons
             n = r.ReadInt32(); for (int i = 0; i < n; i++) { var b = ReadB(r, ver); if (b.kind != BKind.Count) Add(b); }
             n = r.ReadInt32(); for (int i = 0; i < n; i++) worms.Add(new Worm { name = ver > 1 ? r.ReadString() : Rules.WormNames[i % Rules.WormNames.Length], xp = ver > 1 ? r.ReadInt32() : 0, wild = ver > 1 && r.ReadBoolean(), hp = ver > 1 ? r.ReadInt32() : 5, id = r.ReadInt32(), dock = r.ReadInt32(), st = (WormState)r.ReadByte(), x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle(), t = r.ReadSingle(), tx = r.ReadSingle(), tz = r.ReadSingle(), load = r.ReadInt32(), rich = ver > 4 ? r.ReadSingle() : 1 });
             n = r.ReadInt32(); for (int k = 0; k < n; k++) { int t = r.ReadUInt16(); ForTile(t, i => { f.h[i] = Field.UQ(r.ReadUInt16()); if (ver > 4) { f.low[i] = Math.Min(f.h[i], Field.UQ(r.ReadUInt16())); f.mix[i] = Field.UG(r.ReadByte()); } else { f.low[i] = f.h[i]; f.mix[i] = 1; } }); } if (ver < 8) { FindShip(); Lay(); step = LicenceLevel >= 2 ? Steps : 0; }
-            foreach (var w in worms) if (w.st == WormState.Ridden) Home(w); if (ver < 13) MakeLake(true); f.Count(true); back = refund[0]; money += back; if (ver < 5) { worms.RemoveAll(w => w.wild && w.st == WormState.Raid && !byId.ContainsKey(w.dock)); } Rails(); nextId = Math.Max(nextId, nid); if (Boat == null) LayBoat(); return true;
+            foreach (var w in worms) if (w.st == WormState.Ridden) Home(w); if (ver < 13) MakeLake(true); f.Count(true); back = refund[0]; money += back; if (ver < 5) { worms.RemoveAll(w => w.wild && w.st == WormState.Raid && !byId.ContainsKey(w.dock)); } Rails(); nextId = Math.Max(nextId, nid); if (Boat == null) LayBoat(); up[(int)Up.Engine] = Math.Max(up[(int)Up.Engine], Math.Max(up[(int)Up.Tyres], Math.Max(up[(int)Up.Blade], up[(int)Up.Cargo]))); Together(); return true;
         }
     }
 }

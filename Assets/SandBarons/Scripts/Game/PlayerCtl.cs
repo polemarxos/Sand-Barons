@@ -142,21 +142,29 @@ namespace SandBarons
                 if (c.driver != G.myId)
                 {
                     // on the second seat: somebody else drives
-                    var tr = G.views.CarAt(c.id); if (!tr) return; float ty = tr.eulerAngles.y; yaw += Mathf.DeltaAngle(cYaw, ty); cYaw = ty; if (control && Pad.Hit(KeyCode.E)) { G.AskBoard(0); GetOut(c.x, c.z, cYaw + 180, Rules.VRadius[k]); return; } at = tr.position; if (Inside) { pos = at; me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; camSet = true; camAt = at; var s2 = SeatEye(k); cam.transform.SetPositionAndRotation(tr.TransformPoint(new Vector3(-s2.x, s2.y, s2.z)), tr.rotation * Quaternion.Euler(pitch, Mathf.DeltaAngle(ty, yaw), 0)); return; }
+                    var tr = G.views.CarAt(c.id); if (!tr) return; float ty = tr.eulerAngles.y; yaw += Mathf.DeltaAngle(cYaw, ty); cYaw = ty; if (control && Pad.Hit(KeyCode.E)) { G.AskBoard(0); GetOut(c.x, c.z, cYaw + 180, Rules.VRadius[k]); return; } at = tr.position; if (Inside) { pos = at; me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; camSet = true; camAt = at; var s2 = SeatEye(k); var te = tr.eulerAngles; Head(tr.TransformPoint(new Vector3(-s2.x, s2.y, s2.z)), Mathf.DeltaAngle(0, te.x), ty, Mathf.DeltaAngle(0, te.z), dt); return; }
                     back = k == 0 ? 5.6f : 8.4f; up = k == 0 ? 1.7f : 2.6f; pos = at; goto cam;
                 }
                 float gas = control ? Mathf.Clamp((Key(KeyCode.W) ? 1 : 0) - (Key(KeyCode.S) ? 1 : 0) + Pad.Gas, -1, 1) : TestGas, st = control ? Mathf.Clamp((Key(KeyCode.D) ? 1 : 0) - (Key(KeyCode.A) ? 1 : 0) + Pad.Move.x, -1, 1) : TestSteer; bool blade = control ? Pad.M(0) : TestBlade; c.blade = blade && (k == 1 || k == 5); var rig = G.garage.Drive(c, gas, st, control ? Key(KeyCode.Space) : TestBrake, dt); if (G.IsHost) W.MoveCar(me, c.x, c.y, c.z, c.yaw, c.pitch, c.roll, c.speed, c.steer, blade);
-                yaw += Mathf.DeltaAngle(cYaw, rig.Yaw); cYaw = rig.Yaw; if (control && Pad.Hit(KeyCode.H)) G.sfx.Play("horn", .7f); at = Garage.U(rig.Ahead); if (k == 5 && control && Pad.Hit(KeyCode.R)) { G.AskAlone(c.id); GetOut(c.x, c.z, cYaw, Rules.VRadius[k]); return; }
-                if (Inside) { var q = Quaternion.Euler(rig.Pitch, rig.Yaw, rig.Roll); pos = at; me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; camSet = true; camAt = at; cam.transform.SetPositionAndRotation(at + q * SeatEye(k), q * Quaternion.Euler(pitch, Mathf.DeltaAngle(rig.Yaw, yaw), 0)); if (control && Pad.Hit(KeyCode.E)) { G.AskBoard(0); GetOut(c.x, c.z, cYaw, Rules.VRadius[k]); } return; }
+                { float ny = Inside ? rig.Yaw : Mathf.LerpAngle(cYaw, rig.Yaw, 1 - Mathf.Exp(-dt * 8)); yaw += Mathf.DeltaAngle(cYaw, ny); cYaw = ny; } if (control && Pad.Hit(KeyCode.H)) G.sfx.Play("horn", .7f); at = Garage.U(rig.Ahead); if (k == 5 && control && Pad.Hit(KeyCode.R)) { G.AskAlone(c.id); GetOut(c.x, c.z, cYaw, Rules.VRadius[k]); return; }
+                if (Inside) { var q = Quaternion.Euler(rig.Pitch, rig.Yaw, rig.Roll); pos = at; me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; Head(at + q * SeatEye(k), rig.Pitch, rig.Yaw, rig.Roll, dt); camSet = true; camAt = at; if (control && Pad.Hit(KeyCode.E)) { G.AskBoard(0); GetOut(c.x, c.z, cYaw, Rules.VRadius[k]); } return; }
                 back = k == 0 ? 5.6f : k == 2 || k == 5 ? 8.4f : 7.8f; up = k == 0 ? 1.7f : 2.5f; pos = at; if (control && Pad.Hit(KeyCode.E)) { G.AskBoard(0); GetOut(c.x, c.z, cYaw, Rules.VRadius[k]); }
             }
             else
             {
                 var o = W.worms.Find(q => q.id == me.ride); if (o == null) { me.ride = 0; return; } if (!camSet) { pitch = 16; yaw = o.yaw * Mathf.Rad2Deg; } at = new Vector3(o.x, Mathf.Max(o.y, W.f.Height(o.x, o.z)) + 1.3f * o.Size, o.z); back = 11f * o.Size; up = 2.9f * o.Size; pos = at; me.anim = (byte)((control ? Pad.M(0) : TestBlade) ? 1 : 0); if (control && Pad.Hit(KeyCode.E)) { G.AskRide(0); GetOut(o.x, o.z, o.yaw * Mathf.Rad2Deg, 2.5f * o.Size); }
             }
-            cam: me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; camAt = camSet ? Vector3.Lerp(camAt, at, 1 - Mathf.Exp(-dt * 14)) : at; camSet = true; var d = Quaternion.Euler(pitch, yaw, 0) * Vector3.forward; var e = camAt + Vector3.up * up; float len = back; for (float t = 1; t <= back; t += .5f) { var p = e - d * t; if (p.y < W.f.Height(p.x, p.z) + .5f || CamHit(p)) { len = Mathf.Max(1, t - .5f); break; } } var cp = e - d * len; cp.y = Mathf.Max(cp.y, W.f.Height(cp.x, cp.z) + .45f); cam.transform.SetPositionAndRotation(cp, Quaternion.Euler(pitch, yaw, 0));
+            cam: me.x = pos.x; me.y = pos.y; me.z = pos.z; me.yaw = yaw; me.pitch = pitch; { float cy = camAt.y; camAt = camSet ? Vector3.Lerp(camAt, at, 1 - Mathf.Exp(-dt * 14)) : at; if (camSet && me.veh != 0) camAt.y = Mathf.Clamp(Mathf.Lerp(cy, at.y, 1 - Mathf.Exp(-dt * 6)), at.y - .7f, at.y + .7f); } camSet = true;   // bumps stay with the car, not with the eye
+            var d = Quaternion.Euler(pitch, yaw, 0) * Vector3.forward; var e = camAt + Vector3.up * up; float len = back; for (float t = 1; t <= back; t += .5f) { var p = e - d * t; if (p.y < W.f.Height(p.x, p.z) + .5f || CamHit(p)) { len = Mathf.Max(1, t - .5f); break; } } var cp = e - d * len; cp.y = Mathf.Max(cp.y, W.f.Height(cp.x, cp.z) + .45f); cam.transform.SetPositionAndRotation(cp, Quaternion.Euler(pitch, yaw, 0));
         }
         float airV, airY, airTurn; public float TestLift;
+        float headP, headR, headY, headT = -9;
+        /// <summary>The eye in a car: a head keeps itself level. It leans little, follows the nose slowly and swallows the small bumps.</summary>
+        void Head(Vector3 eye, float p, float y, float r, float dt)
+        {
+            if (Time.time - headT > .3f) { headP = p * .7f; headR = r * .3f; headY = eye.y; } headT = Time.time; headP = Mathf.Lerp(headP, Mathf.Clamp(p * .7f, -32, 32), 1 - Mathf.Exp(-dt * 4)); headR = Mathf.Lerp(headR, Mathf.Clamp(r * .3f, -9, 9), 1 - Mathf.Exp(-dt * 3.5f)); headY = Mathf.Clamp(Mathf.Lerp(headY, eye.y, 1 - Mathf.Exp(-dt * 14)), eye.y - .07f, eye.y + .07f); eye.y = headY;
+            cam.transform.SetPositionAndRotation(eye, Quaternion.Euler(headP, y, headR) * Quaternion.Euler(pitch, Mathf.DeltaAngle(y, yaw), 0));
+        }
         /// <summary>At the wheel of the airship, or beside the pilot.</summary>
         void Fly(Player me, Vehicle c, float dt, bool control)
         {

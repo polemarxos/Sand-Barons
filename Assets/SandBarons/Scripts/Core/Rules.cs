@@ -87,16 +87,18 @@ namespace SandBarons
         public static readonly float[] ToolRadius = { 0.45f, 0.6f, 0.8f, 1.1f, 1.6f, 2.5f };
         public static readonly int[] PackSize = { 20, 60, 200, 600, 2000 };
 
-        public static readonly string[] UpEn = { "Tool", "Backpack", "Boots", "Diggers", "Worm appetite", "Power plants", "Trade deals", "Storm seals", "Vehicles: engine", "Vehicles: tyres and tracks", "Bulldozer blade", "Truck box", "Vacuum hose", "Conveyor belts" };
-        public static readonly string[] UpEl = { "Εργαλείο", "Σακίδιο", "Μπότες", "Εκσκαφείς", "Όρεξη σκουληκιών", "Ρεύμα", "Συμφωνίες", "Στεγανά για θύελλα", "Οχήματα: μηχανή", "Οχήματα: λάστιχα", "Λεπίδα μπουλντόζας", "Καρότσα φορτηγού", "Λάστιχο ρουφηχτήρα", "Ιμάντες" };
+        public static readonly string[] UpEn = { "Tool", "Backpack", "Boots", "Diggers", "Worm appetite", "Power plants", "Trade deals", "Storm seals", "Vehicles", "Vehicles: tyres and tracks", "Bulldozer blade", "Truck box", "Vacuum hose", "Conveyor belts" };
+        public static readonly string[] UpEl = { "Εργαλείο", "Σακίδιο", "Μπότες", "Εκσκαφείς", "Όρεξη σκουληκιών", "Ρεύμα", "Συμφωνίες", "Στεγανά για θύελλα", "Οχήματα", "Οχήματα: λάστιχα", "Λεπίδα μπουλντόζας", "Καρότσα φορτηγού", "Λάστιχο ρουφηχτήρα", "Ιμάντες" };
         static readonly int[][] upCost =
         {
             new[]{ 45, 220, 2400, 18000, 160000 }, new[]{ 60, 300, 2200, 15000 }, new[]{ 120, 900, 6000 },
             new[]{ 500, 2000, 8000, 30000 }, new[]{ 12000, 40000, 120000, 300000 }, new[]{ 700, 3500, 14000, 45000 }, new[]{ 1500, 8000, 35000, 120000 }, new[]{ 600, 3000, 12000, 40000 },
-            new[]{ 1500, 9000, 45000 }, new[]{ 1200, 7000, 35000 }, new[]{ 4000, 18000, 70000 }, new[]{ 6000, 25000, 90000 }, new[]{ 3000, 16000, 60000 }, new[]{ 800, 9000, 60000 },
+            new[]{ 3000, 16000, 70000 }, new[]{ 1200, 7000, 35000 }, new[]{ 4000, 18000, 70000 }, new[]{ 6000, 25000, 90000 }, new[]{ 3000, 16000, 60000 }, new[]{ 800, 9000, 60000 },
         };
         public static int UpMax(Up u) => upCost[(int)u].Length;
-        public static int UpCost(Up u, int level) => level < UpMax(u) ? upCost[(int)u][level] : -1;
+        /// <summary>No longer sold by themselves: tyres, blade and box come with "Vehicles", the hose with the sand vacuum.</summary>
+        public static bool Gone(Up u) => u == Up.Tyres || u == Up.Blade || u == Up.Cargo || u == Up.Hose;
+        public static int UpCost(Up u, int level) => !Gone(u) && level < UpMax(u) ? upCost[(int)u][level] : -1;
         public static float Speed(int level) => 1f + 0.4f * level;
         public static float WalkSpeed(int boots) => 4.6f + 0.9f * boots;
     }

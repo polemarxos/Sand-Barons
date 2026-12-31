@@ -26,6 +26,13 @@ namespace SandBarons
             float s = Mathf.Sin(yaw * Mathf.Deg2Rad), c = Mathf.Cos(yaw * Mathf.Deg2Rad); float fr = f.Height(x + s * len, z + c * len), ba = f.Height(x - s * len, z - c * len), ri = f.Height(x + c * wid, z - s * wid), le = f.Height(x - c * wid, z + s * wid);
             return Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(-Mathf.Atan2(fr - ba, 2 * len) * Mathf.Rad2Deg, 0, Mathf.Atan2(ri - le, 2 * wid) * Mathf.Rad2Deg);
         }
+        /// <summary>What holds a wheel of the buggy: the mudguard goes with it, the arm swings, the spring gets shorter and longer.</summary>
+        static void Leg(Model m, int i, Vector3 wheel, float steer)
+        {
+            const float R = .46f; var g = m.P("m" + i); if (g) { g.localPosition = wheel; g.localRotation = Quaternion.Euler(0, steer, 0); } var a = m.P("a" + i); var s = m.P("s" + i); if (!a || !s) return; float sd = i % 2 == 0 ? -1 : 1, up = Mathf.Atan2(wheel.y - R, .50f) * Mathf.Rad2Deg * sd;
+            a.localRotation = Quaternion.Euler(0, 0, up); var foot = a.localPosition + a.localRotation * new Vector3(sd * .34f, -.06f, 0); var d = foot - s.localPosition; s.localRotation = Quaternion.FromToRotation(Vector3.down, d); s.localScale = new Vector3(1, d.magnitude / .614f, 1);
+        }
+        public static void Legs(Model m) { for (int i = 0; i < 4; i++) { var w = m.P("w" + i); if (w && m.P("s" + i)) Leg(m, i, w.localPosition, 0); } }
         void Cars(float dt, int me)
         {
             gone.Clear(); foreach (var k in cars.Keys) if (!w.cars.Exists(c => c.id == k)) gone.Add(k); foreach (int k in gone) { Destroy(cars[k].m.gameObject); cars.Remove(k); }
@@ -41,7 +48,7 @@ namespace SandBarons
                     {
                         var wl = v.m.P("w" + i); var lp = wl.localPosition; float slip = 0, side2 = 0; bool on; if (rig != null) { var f = rig.feet[i]; lp.y = Mathf.Clamp(rig.Axle(i), rad - .26f, rad + .24f); on = f.ground; slip = f.slip; side2 = Mathf.Abs(f.side); v.spin[i] = f.spin * Mathf.Rad2Deg; }
                         else { var a = mt.TransformPoint(new Vector3(lp.x, rad, lp.z)); float gap = a.y - rad - w.f.Height(a.x, a.z); lp.y = Mathf.Lerp(lp.y, rad - Mathf.Clamp(gap, -.2f, .24f), dt * 18); on = gap < .22f; v.spin[i] = v.roll; }
-                        wl.localPosition = lp; wl.localRotation = Quaternion.Euler(0, i < 2 ? v.steer : 0, 0) * Quaternion.Euler(v.spin[i] % 360, 0, 0); if (!near) continue; var foot = mt.TransformPoint(new Vector3(lp.x, lp.y - rad + .02f, lp.z)); Mark(c.id * 8 + i, foot, side, .34f, on && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, false);
+                        wl.localPosition = lp; wl.localRotation = Quaternion.Euler(0, i < 2 ? v.steer : 0, 0) * Quaternion.Euler(v.spin[i] % 360, 0, 0); if (!near) continue; if (!truck) Leg(v.m, i, lp, i < 2 ? v.steer : 0); var foot = mt.TransformPoint(new Vector3(lp.x, lp.y - rad + .02f, lp.z)); Mark(c.id * 8 + i, foot, side, .34f, on && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, false);
                         if (!on) continue; if (slip > 1.5f && Random.value < dt * 24) dust.Grains(foot + Vector3.up * .05f, 9, 1.2f + slip * .45f, (v.rot * Vector3.back * Mathf.Sign(sp + .1f) + Vector3.up * .8f).normalized, .12f); float du = i > 1 ? Mathf.Abs(sp) * 1.1f + slip * 2 : side2 * 2; if (du > 4 && Random.value < dt * du * .8f) dust.Puff(foot + Vector3.up * .15f, .8f + slip * .05f, 1, .7f);
                     }
                     if (c.kind == VKind.Sweeper) Brooms(c, v, sp, dt, near); else if (truck) { int load = World.Loaded(c); float k = load / (float)World.TruckCap; var fl = v.m.P("fill"); fl.gameObject.SetActive(load > 0); fl.localPosition = new Vector3(0, Mathf.Lerp(.28f, 1.02f, k), -1.45f); if (near && c.busy > 0 && Random.value < dt * 16) dust.Puff(mt.TransformPoint(new Vector3(Random.Range(-.8f, .8f), 2, Random.Range(-2.6f, -.4f))), .7f, 1, .3f); if (c.driver != 0 && Random.value < dt * 5) dust.Smoke(mt.TransformPoint(new Vector3(1.05f, 2.8f, .25f))); }
@@ -52,7 +59,7 @@ namespace SandBarons
                     if (near) { Links(mt, -1, v.spin[0]); Links(mt, 1, v.spin[1]); for (int i = 0; i < 2; i++) { var foot = mt.TransformPoint(new Vector3(i == 0 ? -1.08f : 1.08f, 0, sp >= 0 ? -1.5f : 1.4f)); Mark(c.id * 8 + i, foot, side, .56f, foot.y - w.f.Height(foot.x, foot.z) < .15f && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, true); } }
                     if (c.blade && Mathf.Abs(sp) > .4f) { if (Random.value < dt * 12) dust.Puff(v.pos + v.rot * new Vector3(Random.Range(-1.6f, 1.6f), .3f, 3), .7f, 1, .6f); if (Random.value < dt * 30) dust.Grains(v.pos + v.rot * new Vector3(Random.Range(-1.7f, 1.7f), 1.0f, 2.7f), 8, .9f, (v.rot * Vector3.forward + Vector3.down * .4f).normalized, .15f); } if (c.driver != 0 && Random.value < dt * 4) dust.Smoke(v.pos + v.rot * new Vector3(.35f, 2.5f, 1));
                 }
-                { bool clear = Game.I.ctl.Inside && Game.I.Me != null && Game.I.Me.veh == c.id; if (clear != v.clear) { v.clear = clear; foreach (var r in v.m.GetComponentsInChildren<MeshRenderer>(true)) if (r.name == "glass") r.enabled = !clear; } }
+                { bool clear = Game.I.ctl.Inside && Game.I.Me != null && Game.I.Me.veh == c.id; if (clear != v.clear) { v.clear = clear; foreach (var r in v.m.GetComponentsInChildren<MeshRenderer>(true)) if (r.name == "glass") r.enabled = !clear; } var sw = v.m.P("sw"); if (sw) sw.gameObject.SetActive(!(clear && c.driver == me)); }
                 for (int n = 0; n < 2; n++)
                 {
                     int who = n == 0 ? c.driver : c.mate; Player d = null; if (who != 0) w.players.TryGetValue(who, out d); if (d == null) { if (v.seat[n]) Destroy(v.seat[n]); v.seat[n] = null; continue; }

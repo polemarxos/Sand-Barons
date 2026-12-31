@@ -41,7 +41,7 @@ namespace SandBarons
         }
 
         // ---------------- hose and sweeping
-        public static string HoseWhy(World w) => w.Tool < 3 ? L.T("A hose needs the sand vacuum: Tab", "Το λάστιχο θέλει τον ρουφηχτήρα άμμου: Tab") : w.up[(int)Up.Hose] < 1 ? L.T("Buy a vacuum hose first: Tab", "Αγόρασε πρώτα λάστιχο για τον ρουφηχτήρα: Tab") : L.T("Too far: stand next to it", "Πολύ μακριά: στάσου δίπλα του");
+        public static string HoseWhy(World w) => w.Tool < 3 ? L.T("A hose needs the sand vacuum: Tab", "Το λάστιχο θέλει τον ρουφηχτήρα άμμου: Tab") : L.T("Too far: stand next to it", "Πολύ μακριά: στάσου δίπλα του");
         float sweptT; long sweptV; public void Swept(int v) { if (Time.time - sweptT > 2.5f) sweptV = 0; sweptV += v; sweptT = Time.time; }
         void Sweeping(Player me)
         {
