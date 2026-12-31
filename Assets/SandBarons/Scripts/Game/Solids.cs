@@ -35,7 +35,7 @@ namespace SandBarons
         public float Floor(float x, float z, float head) { float y = -1e9f; foreach (var q in l) { float v = q.s.Floor(x - q.at.x, z - q.at.z, head - q.at.y) + q.at.y; if (v > y && v <= head) y = v; } return y; }
         /// <summary>The ground a wheel finds: sand, and the low belts and pads on it, with softened edges.</summary>
         public float Ground(float x, float z, float y) { float h = w.f.Height(x, z); foreach (var b in low) { float d = Mathf.Max(Mathf.Abs(x - b.CX) - b.W * .5f, Mathf.Abs(z - b.CZ) - b.D * .5f); if (d > .5f) continue; float t = b.y + Views.Solid[(int)b.kind] * (1 - Mathf.Clamp01(d / .5f)); if (t > h && t < y + .4f) h = t; } return h; }
-        public static bool Rim(World w, float x, float z, float y) { foreach (var q in w.caves) { float ax = x - q.x, az = z - q.z, d = ax * ax + az * az; if (d < 4.2f && d > 1.7f && q.y + .8f > y) return true; } return false; }
+        public static bool Rim(World w, float x, float z, float y) { foreach (var q in w.caves) { if (q.pyr) continue; float ax = x - q.x, az = z - q.z, d = ax * ax + az * az; if (d < 4.2f && d > 1.7f && q.y + .8f > y) return true; } return false; }
     }
 
     /// <summary>All vehicles as bodies with weight. The host moves the parked ones, every driver his own.</summary>

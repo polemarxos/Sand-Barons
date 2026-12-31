@@ -1165,7 +1165,7 @@ def frame():
     [cyl(F(.02 + k * .055, 1.60, .006), .011, .014, 'red' if k == 1 else 'steel', FA, n=12, bevel=0) for k in range(5)]; box(F(.56, 1.55, .004), (.44, .012, .15), 'dark', .006, (-.23, 0, 0)); box(F(.56, 1.60, .014), (.08, .014, .02), 'steel', .004); box((.20, 1.44, 1.52), (.16, .05, .08), 'green', .01); cyl((.17, 1.412, 1.52), .025, .01, 'dark', (pi / 2, 0, 0), n=14, bevel=0)
     tube((-.02, 1.28, 1.04), (.02, 1.16, 1.46), .013, 'steel', 10); lathe([(0, -.036), (.024, -.024), (.034, .002), (.026, .028), (0, .036)], 'dark', (.022, 1.155, 1.49), n=20); lathe([(.09, 0), (.05, .06), (.02, .10), (.014, .12)], 'rubber', (-.02, 1.28, 1.05), n=20); tube((.12, .98, 1.06), (.12, 1.16, 1.30), .014, 'steel', 10); tube((.12, 1.12, 1.25), (.12, 1.20, 1.355), .020, 'rubber', 12); [(tube((x, 1.62, 1.30), (x, 1.52, 1.14), .010, 'steel', 8), box((x, 1.505, 1.12), (.075, .014, .085), 'rubber', .005, (-.5, 0, 0))) for x in (-.56, -.42, -.28)]
     for s in (-1, 1): x = s * .42; box((x, .72, 1.12), (.42, .44, .14), 'dark', .02); box((x, .75, 1.235), (.56, .54, .12), 'leather', .05); [box((x + e * .245, .75, 1.27), (.08, .52, .12), 'leather', .035) for e in (-1, 1)]; [tube((x + k, .53, 1.298), (x + k, .98, 1.298), .006, 'dark', 6) for k in (-.12, 0, .12)]; box((x, .49, 1.60), (.54, .12, .62), 'leather', .05, (-.12, 0, 0)); [box((x + e * .235, .515, 1.60), (.08, .13, .56), 'leather', .035, (-.12, 0, 0)) for e in (-1, 1)]; box((x, .445, 1.99), (.28, .09, .16), 'leather', .035, (-.12, 0, 0))
-    was = cur; part('sw', (-.42, 1.18, 1.60)); SW = Euler((.75, 0, 0)).to_matrix(); c = Vector((-.42, 1.18, 1.60)); pipe([c + SW @ Vector((.19 * cos(k * pi / 20), .19 * sin(k * pi / 20), 0)) for k in range(41)], .016, 'rubber'); [tube(tuple(c + SW @ Vector((.18 * cos(a), .18 * sin(a), 0))), tuple(c), .011, 'steel') for a in (.15, pi - .15, -pi / 2)]; tube(tuple(c), (-.42, 1.48, 1.32), .022, 'dark', 14); lathe([(0, -.02), (.045, -.02), (.05, 0), (.03, .02), (0, .022)], 'dark', tuple(c), (.75, 0, 0), 20)
+    was = cur; part('sw', (-.42, 1.21, 1.655)); SW = Euler((.92, 0, 0)).to_matrix(); c = Vector((-.42, 1.21, 1.655)); pipe([c + SW @ Vector((.19 * cos(k * pi / 20), .19 * sin(k * pi / 20), 0)) for k in range(41)], .016, 'rubber'); [tube(tuple(c + SW @ Vector((.18 * cos(a), .18 * sin(a), 0))), tuple(c), .011, 'steel') for a in (.15, pi - .15, -pi / 2)]; tube(tuple(c), (-.42, 1.48, 1.32), .022, 'dark', 14); lathe([(0, -.02), (.045, -.02), (.05, 0), (.03, .02), (0, .022)], 'dark', tuple(c), (.92, 0, 0), 20)
     for k, y in enumerate((2.15, -1.15, -2.40)): part(f'ax{k}', (0, y, .56)); cyl((0, y, .56), .070, 1.80, 'steel', A, n=18); lathe([(0, -.24), (.10, -.22), (.19, -.10), (.21, 0), (.19, .10), (.10, .22), (0, .24)], 'dark', (0, y, .56), (pi / 2, 0, 0), 28); bolts([(.155 * cos(a), y - .19, .56 + .155 * sin(a)) for a in [q * pi / 4 for q in range(8)]], .015, 'steel', (pi / 2, 0, 0)); [box((s * .60, y, .60), (.14, .16, .12), 'dark', .02) for s in (-1, 1)]
     cur = was
 def tyre6(name, at):
@@ -1258,9 +1258,10 @@ def shelf():
 @model
 def pyramid():
     """The buried pyramid from outside: nine courses of cut blocks on the raised rock (World.PyrHigh), a way up, a gate, a gilded top."""
-    part('body'); rn = random.Random(5); out = [14.02, 13.02, 11.52, 10.02, 8.52, 7.02, 6.02, 4.52, 3.02]; J = lambda e: rn.uniform(-e, e)
+    part('body'); rn = random.Random(5); out = [14.02, 13.02, 11.52, 10.02, 8.52, 7.52, 6.02, 4.52, 3.02]; J = lambda e: rn.uniform(-e, e)
     for k, H in enumerate(out):
         nx = out[k + 1] if k < 8 else 1.2; d = H - nx + .35; z = k * .9
+        for x0, x1, y0, y1 in ([(-H, H, -H, H)] if k not in (2, 3) else [(-H, H, -8.35, H), (-H, -2.35, -H, -8.35), (2.35, H, -H, -8.35)]): box(((x0 + x1) / 2, (y0 + y1) / 2, z + .46), (x1 - x0 - .10, y1 - y0 - .10, .925), 'pyr', .01)
         for side in range(4):
             a = side * pi / 2; R = Matrix.Rotation(a, 3, 'Z'); L = 2 * H - d; n = max(1, round(L / 1.55)); cuts = [-H] + [-H + L * (q + J(.16)) / n for q in range(1, n)] + [H - d]
             for q0, q1 in zip(cuts, cuts[1:]):
@@ -1268,7 +1269,7 @@ def pyramid():
                 if side == 0 and k in (2, 3): spans = [(u, v) for u, v in ((q0, min(q1, -2.32)), (max(q0, 2.32), q1)) if v - u > .15]
                 if side == 0 and k == 0: spans = [(u, v) for u, v in ((q0, min(q1, -1.72)), (max(q0, 1.72), q1)) if v - u > .15]
                 for u, v in spans:
-                    gone = rn.random() < .05 and k > 0; h = .94 - (.34 if gone else rn.uniform(0, .04)); w = v - u - .03; box(R @ Vector(((u + v) / 2, -H + d / 2 + J(.03) + (.12 if gone else 0), z + h / 2 - .0)), (w, d - .02, h), 'pyr', .05 if w > .3 else .02, (J(.006), J(.006), a + J(.008))); k == 0 and box(R @ Vector(((u + v) / 2, -H + d / 2 + .02, -.9)), (w, d - .02, 1.86), 'pyr', .03, (0, 0, a))
+                    gone = rn.random() < .05 and k > 0; h = .945 - rn.uniform(0, .015); w = v - u - .03; box(R @ Vector(((u + v) / 2, -H + d / 2 + J(.03) + (.12 if gone else 0), z + h / 2)), (w, d - .02, h), 'pyr', .05 if w > .3 else .02, (J(.006), J(.006), a + J(.008))); k == 0 and box(R @ Vector(((u + v) / 2, -H + d / 2 + .02, -.9)), (w, d - .02, 1.86), 'pyr', .03, (0, 0, a))
                     if gone and rn.random() < .7: rockish(tuple(R @ Vector(((u + v) / 2, -H - .5 - J(.2), z + .12))), .30, 'pyr', rn.randint(0, 99), .7, 2, 6)
     box((0, 0, 8.0), (2.6, 2.6, .30), 'pyr', .04); q = 1.12; hull([(-q, -q, 8.12), (q, -q, 8.12), (q, q, 8.12), (-q, q, 8.12), (0, 0, 9.62)], [(3, 2, 1, 0), (0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], 'gold', .03); [box((0, 0, 8.36 + e * .34), (2 * (q - .24 - e * .34 / 1.34 * 1.0) + .09,) * 2 + (.05,), 'blue', .008) for e in (0, 1)]
     # the way up: steps between two low walls

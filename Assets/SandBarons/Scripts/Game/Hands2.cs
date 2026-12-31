@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>What his own hands do besides digging: they push and pull, climb, turn a wrench, hold the wheel, and turn a new tool over to look at it.</summary>
     public partial class PlayerCtl
     {
-        public const int FpPress = 1, FpClimb = 2, FpRepair = 3, FpInspect = 4; int gest; float gestT; Model palmL, palmR, wrench, wheel; int palmLook = -1; static readonly float[] Long = { 0, .42f, 1.05f, 1.15f, 1.6f };
+        public const int FpPress = 1, FpClimb = 2, FpRepair = 3, FpInspect = 4; int gest; float gestT; Model palmL, palmR, wrench; int palmLook = -1; static readonly float[] Long = { 0, .42f, 1.05f, 1.15f, 1.6f };
         public void Gesture(int kind) { if (G.Me == null || G.Me.veh != 0 || G.Me.ride != 0) return; if (gest == kind && gestT < Long[kind] * .5f) return; gest = kind; gestT = 0; }
         /// <summary>For the self-test: one moment of a gesture, 0 to 1.</summary>
         public void TestGesture(int kind, float k) { gest = kind; gestT = Long[kind] * k; testHold = true; } bool testHold; public void TestDone() { testHold = false; gest = 0; }
@@ -17,7 +17,7 @@ namespace SandBarons
         void Hands(float dt)
         {
             if (palmLook != G.myLook) { foreach (var m in new[] { palmL, palmR, wrench }) if (m) Destroy(m.gameObject); palmL = palmR = wrench = null; palmLook = G.myLook; }
-            if (gest != 0 && !testHold) { gestT += dt; if (gestT >= Long[gest]) gest = 0; } bool see = !G.hud.cinematic; Show(wheel, false); Show(wrench, gest == FpRepair && see); Show(palmR, gest == FpClimb && see); Show(palmL, (gest == FpClimb || gest == FpPress) && see); if (gest == 0 || gest == FpInspect || !see) { if (tool) Grip(true); return; } float k = gestT / Long[gest]; Grip(gest != FpPress);
+            if (gest != 0 && !testHold) { gestT += dt; if (gestT >= Long[gest]) gest = 0; } bool see = !G.hud.cinematic; Show(wrench, gest == FpRepair && see); Show(palmR, gest == FpClimb && see); Show(palmL, (gest == FpClimb || gest == FpPress) && see); if (gest == 0 || gest == FpInspect || !see) { if (tool) Grip(true); return; } float k = gestT / Long[gest]; Grip(gest != FpPress);
             if (gest == FpPress)
             {
                 // the left hand goes out, pushes, and comes back
@@ -43,19 +43,20 @@ namespace SandBarons
             int kind = (int)v.kind; var rig = G.garage.Of(v.id); var q0 = rig != null ? Quaternion.Euler(rig.Pitch, rig.Yaw, rig.Roll) : Quaternion.Euler(v.pitch, v.yaw, v.roll); var at = rig != null ? Garage.U(rig.Ahead) : new Vector3(v.x, v.y, v.z); var l = Palm(ref palmL, "fpalm"); var r = Palm(ref palmR, "fpalmr"); Show(palmL, true); Show(palmR, true); Show(wrench, false); float shake = Mathf.Sin(Time.time * 31) * .0012f;
             if (v.kind == VKind.Dozer)
             {
-                Show(wheel, false); for (int i = 0; i < 2; i++) { var m = i == 0 ? l : r; var tilt = Quaternion.Euler(Views.LeverTilt(rig, i), 0, 0); m.transform.SetPositionAndRotation(at + q0 * (Views.LeverFoot(i) + tilt * new Vector3(0, .42f + shake, 0)), q0 * tilt * Quaternion.Euler(6, i == 0 ? 6 : -6, 0)); } return;
+                for (int i = 0; i < 2; i++) { var m = i == 0 ? l : r; var tilt = Quaternion.Euler(Views.LeverTilt(rig, i), 0, 0); m.transform.SetPositionAndRotation(at + q0 * (Views.LeverFoot(i) + tilt * new Vector3(0, .42f + shake, 0)), q0 * tilt * Quaternion.Euler(6, i == 0 ? 6 : -6, 0)); } return;
             }
-            var w = Palm(ref wheel, "swheel"); Show(w, true); var c = new Vector3(0, -.36f + shake, .50f); var lean = Quaternion.Euler(28, 0, 0); float a = Mathf.Clamp(v.steer, -40, 40) * 2.1f; var o = at + q0 * SeatEye(kind); w.transform.SetPositionAndRotation(o + q0 * c, q0 * lean * Quaternion.Euler(0, 0, -a)); w.transform.localScale = Vector3.one * (kind == 0 ? .95f : 1.12f); float R = .166f * w.transform.localScale.x;
-            for (int i = 0; i < 2; i++) { float q = ((i == 0 ? 158 : 22) - a * .62f) * Mathf.Deg2Rad; var m = i == 0 ? l : r; m.transform.SetPositionAndRotation(o + q0 * (c + lean * new Vector3(Mathf.Cos(q) * R, Mathf.Sin(q) * R, 0)), q0 * Quaternion.Euler(-12, 0, 0) * Quaternion.Euler(8, i == 0 ? 10 : -10, (i == 0 ? 62 : -62) - a * .5f)); }
+            // the wheel of the car itself: it stays on its column, only the hands are his
+            var tr = G.views.CarAt(v.id); var sw = tr ? tr.GetComponent<Model>().P("sw") : null; if (!sw) { NoWheel(); return; } float t = Views.WheelLean(v.kind), R = v.kind == VKind.Buggy ? .160f : .190f, a = Views.WheelTurn(v.steer); var c = sw.localPosition; var up = new Vector3(0, Mathf.Sin(t), Mathf.Cos(t));
+            for (int i = 0; i < 2; i++) { float q = ((i == 0 ? 158 : 22) - a * .62f) * Mathf.Deg2Rad; var m = i == 0 ? l : r; m.transform.SetPositionAndRotation(at + q0 * (c + new Vector3(Mathf.Cos(q) * R, 0, 0) + up * (Mathf.Sin(q) * R + shake)), q0 * Quaternion.Euler(50 - t * Mathf.Rad2Deg, 0, 0) * Quaternion.Euler(8, i == 0 ? 10 : -10, (i == 0 ? 62 : -62) - a * .5f)); }
         }
-        void NoWheel() { Show(wheel, false); Show(palmL, false); Show(palmR, false); Show(wrench, false); }
+        void NoWheel() { Show(palmL, false); Show(palmR, false); Show(wrench, false); }
 
         // ---------------- the camera walks over when he gets in or out
-        int wasSeat; float seatT; Vector3 endP; Quaternion endR = Quaternion.identity;
+        int wasSeat; bool wasDriving; float seatT; Vector3 endP; Quaternion endR = Quaternion.identity;
         void Turnover(float dt, bool control)
         {
             TickNow(dt, control); StepBack(); var me = G.Me; if (me == null) return; var t = cam.transform; int s = me.veh != 0 ? me.veh : me.ride != 0 ? -100000 - me.ride : 0; if (s != wasSeat) { wasSeat = s; if (!AutoTest.Running && (endP - t.position).sqrMagnitude < 900) seatT = 1; }
-            var c = me.veh > 0 && Inside ? W.CarOf(me.veh) : null; if (s != 0 && s > -100000) { if (c != null && c.kind != VKind.Airship && c.kind != VKind.Boat && c.driver == G.myId) { AtWheel(c); } else NoWheel(); } else if (s != 0) NoWheel();
+            var c = me.veh > 0 && Inside ? W.CarOf(me.veh) : null; if (s != 0 && s > -100000) { if (c != null && c.kind != VKind.Airship && c.kind != VKind.Boat && c.driver == G.myId) { AtWheel(c); } else NoWheel(); } else if (s != 0) NoWheel(); else if (wasDriving) NoWheel(); wasDriving = s != 0;
             if (seatT > 0) { seatT = Mathf.Max(0, seatT - dt / .5f); float k = S(1 - seatT); var p = Vector3.Lerp(endP, t.position, k); p.y = Mathf.Max(p.y, W.f.Height(p.x, p.z) + (World.Below(p.y) ? -999 : .3f)); var r = Quaternion.Slerp(endR, t.rotation, k); if (seatT > 0) { t.SetPositionAndRotation(p, r); return; } }
             endP = t.position; endR = t.rotation;
         }

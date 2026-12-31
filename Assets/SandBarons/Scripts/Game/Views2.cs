@@ -62,7 +62,7 @@ namespace SandBarons
                     if (near) { Links(mt, -1, v.spin[0]); Links(mt, 1, v.spin[1]); for (int i = 0; i < 2; i++) { var foot = mt.TransformPoint(new Vector3(i == 0 ? -1.08f : 1.08f, 0, sp >= 0 ? -1.5f : 1.4f)); Mark(c.id * 8 + i, foot, side, .56f, foot.y - w.f.Height(foot.x, foot.z) < .15f && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, true); } }
                     if (c.blade && Mathf.Abs(sp) > .4f) { if (Random.value < dt * 12) dust.Puff(v.pos + v.rot * new Vector3(Random.Range(-1.6f, 1.6f), .3f, 3), .7f, 1, .6f); if (Random.value < dt * 30) dust.Grains(v.pos + v.rot * new Vector3(Random.Range(-1.7f, 1.7f), 1.0f, 2.7f), 8, .9f, (v.rot * Vector3.forward + Vector3.down * .4f).normalized, .15f); } if (c.driver != 0 && Random.value < dt * 4) dust.Smoke(v.pos + v.rot * new Vector3(.35f, 2.5f, 1));
                 }
-                Worn(c, v); { bool clear = Game.I.ctl.Inside && Game.I.Me != null && Game.I.Me.veh == c.id; if (clear != v.clear) { v.clear = clear; foreach (var r in v.m.GetComponentsInChildren<MeshRenderer>(true)) if (r.name == "glass") r.enabled = !clear; } var sw = v.m.P("sw"); if (sw) sw.gameObject.SetActive(!(clear && c.driver == me)); }
+                Worn(c, v); { bool clear = Game.I.ctl.Inside && Game.I.Me != null && Game.I.Me.veh == c.id; if (clear != v.clear) { v.clear = clear; foreach (var r in v.m.GetComponentsInChildren<MeshRenderer>(true)) if (r.name == "glass") r.enabled = !clear; } var sw = v.m.P("sw"); if (sw) { float t = WheelLean(c.kind); sw.localRotation = Quaternion.AngleAxis(WheelTurn(c.steer), new Vector3(0, Mathf.Cos(t), -Mathf.Sin(t))); } }
                 for (int n = 0; n < 2; n++)
                 {
                     int who = n == 0 ? c.driver : c.mate; Player d = null; if (who != 0) w.players.TryGetValue(who, out d); if (d == null) { if (v.seat[n]) Destroy(v.seat[n]); v.seat[n] = null; continue; }
@@ -71,6 +71,8 @@ namespace SandBarons
                 }
             }
         }
+        /// <summary>How flat the steering wheel lies on its column, and how far it is turned.</summary>
+        public static float WheelLean(VKind k) => k == VKind.Buggy ? 1.0f : .92f; public static float WheelTurn(float steer) => Mathf.Clamp(steer, -40, 40) * 2.1f;
         public static string CarModel(VKind k) => k == VKind.Buggy ? "buggy" : k == VKind.Dozer ? "dozer" : k == VKind.Truck ? "truck" : k == VKind.Airship ? "airship" : k == VKind.Sweeper ? "sweeper" : "titan";
         public Transform CarAt(int id) => cars.TryGetValue(id, out var v) ? v.m.transform : null;
         public static Light Spot(Transform p, Vector3 at, float down, float range, float angle, float power) { var l = new GameObject("lamp").AddComponent<Light>(); l.transform.SetParent(p, false); l.transform.localPosition = at; l.transform.localRotation = Quaternion.Euler(down, 0, 0); l.type = LightType.Spot; l.range = range; l.spotAngle = angle; l.innerSpotAngle = angle * .4f; l.intensity = power; l.color = new Color(1, .93f, .80f); l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; Haze.On(l, 1); return l; }
