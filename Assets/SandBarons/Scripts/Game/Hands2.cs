@@ -37,11 +37,16 @@ namespace SandBarons
         }
         /// <summary>The left hand lets go of the tool while it does something else.</summary>
         void Grip(bool on) { var h = tool.P("handL"); if (h && h.gameObject.activeSelf != on) h.gameObject.SetActive(on); }
-        /// <summary>From the driver's seat: both hands on the wheel.</summary>
-        void AtWheel(int kind, float steer, Quaternion q0)
+        /// <summary>From the driver's seat: both hands on the wheel, which stays in the car while the head moves a little.</summary>
+        void AtWheel(Vehicle v)
         {
-            var w = Palm(ref wheel, "swheel"); Show(w, true); Show(palmL, true); Show(palmR, true); var l = Palm(ref palmL, "fpalm"); var r = Palm(ref palmR, "fpalmr"); Show(wrench, false); float bump = Mathf.Sin(Time.time * 31) * .0012f; var c = new Vector3(0, -.36f + bump, .50f); var tilt = Quaternion.Euler(28, 0, 0); float a = Mathf.Clamp(steer, -40, 40) * 2.1f; var o = cam.transform.position; w.transform.SetPositionAndRotation(o + q0 * c, q0 * tilt * Quaternion.Euler(0, 0, -a)); w.transform.localScale = Vector3.one * (kind == 0 ? .95f : 1.12f); float R = .166f * w.transform.localScale.x;
-            for (int i = 0; i < 2; i++) { float q = ((i == 0 ? 158 : 22) - a * .62f) * Mathf.Deg2Rad; var m = i == 0 ? l : r; m.transform.SetPositionAndRotation(o + q0 * (c + tilt * new Vector3(Mathf.Cos(q) * R, Mathf.Sin(q) * R, 0)), q0 * tilt * Quaternion.Euler(8, i == 0 ? 10 : -10, (i == 0 ? 62 : -62) - a * .5f)); }
+            int kind = (int)v.kind; var rig = G.garage.Of(v.id); var q0 = rig != null ? Quaternion.Euler(rig.Pitch, rig.Yaw, rig.Roll) : Quaternion.Euler(v.pitch, v.yaw, v.roll); var at = rig != null ? Garage.U(rig.Ahead) : new Vector3(v.x, v.y, v.z); var l = Palm(ref palmL, "fpalm"); var r = Palm(ref palmR, "fpalmr"); Show(palmL, true); Show(palmR, true); Show(wrench, false); float shake = Mathf.Sin(Time.time * 31) * .0012f;
+            if (v.kind == VKind.Dozer)
+            {
+                Show(wheel, false); for (int i = 0; i < 2; i++) { var m = i == 0 ? l : r; var tilt = Quaternion.Euler(Views.LeverTilt(rig, i), 0, 0); m.transform.SetPositionAndRotation(at + q0 * (Views.LeverFoot(i) + tilt * new Vector3(0, .42f + shake, 0)), q0 * tilt * Quaternion.Euler(6, i == 0 ? 6 : -6, 0)); } return;
+            }
+            var w = Palm(ref wheel, "swheel"); Show(w, true); var c = new Vector3(0, -.36f + shake, .50f); var lean = Quaternion.Euler(28, 0, 0); float a = Mathf.Clamp(v.steer, -40, 40) * 2.1f; var o = at + q0 * SeatEye(kind); w.transform.SetPositionAndRotation(o + q0 * c, q0 * lean * Quaternion.Euler(0, 0, -a)); w.transform.localScale = Vector3.one * (kind == 0 ? .95f : 1.12f); float R = .166f * w.transform.localScale.x;
+            for (int i = 0; i < 2; i++) { float q = ((i == 0 ? 158 : 22) - a * .62f) * Mathf.Deg2Rad; var m = i == 0 ? l : r; m.transform.SetPositionAndRotation(o + q0 * (c + lean * new Vector3(Mathf.Cos(q) * R, Mathf.Sin(q) * R, 0)), q0 * lean * Quaternion.Euler(8, i == 0 ? 10 : -10, (i == 0 ? 62 : -62) - a * .5f)); }
         }
         void NoWheel() { Show(wheel, false); Show(palmL, false); Show(palmR, false); Show(wrench, false); }
 
@@ -50,7 +55,7 @@ namespace SandBarons
         void Turnover(float dt, bool control)
         {
             TickNow(dt, control); StepBack(); var me = G.Me; if (me == null) return; var t = cam.transform; int s = me.veh != 0 ? me.veh : me.ride != 0 ? -100000 - me.ride : 0; if (s != wasSeat) { wasSeat = s; if (!AutoTest.Running && (endP - t.position).sqrMagnitude < 900) seatT = 1; }
-            var c = me.veh > 0 && Inside ? W.CarOf(me.veh) : null; if (s != 0 && s > -100000) { if (c != null && c.kind != VKind.Airship && c.kind != VKind.Boat && c.driver == G.myId) { AtWheel((int)c.kind, c.steer, Quaternion.Euler(c.pitch, c.yaw, c.roll)); } else NoWheel(); } else if (s != 0) NoWheel();
+            var c = me.veh > 0 && Inside ? W.CarOf(me.veh) : null; if (s != 0 && s > -100000) { if (c != null && c.kind != VKind.Airship && c.kind != VKind.Boat && c.driver == G.myId) { AtWheel(c); } else NoWheel(); } else if (s != 0) NoWheel();
             if (seatT > 0) { seatT = Mathf.Max(0, seatT - dt / .5f); float k = S(1 - seatT); var p = Vector3.Lerp(endP, t.position, k); p.y = Mathf.Max(p.y, W.f.Height(p.x, p.z) + (World.Below(p.y) ? -999 : .3f)); var r = Quaternion.Slerp(endR, t.rotation, k); if (seatT > 0) { t.SetPositionAndRotation(p, r); return; } }
             endP = t.position; endR = t.rotation;
         }

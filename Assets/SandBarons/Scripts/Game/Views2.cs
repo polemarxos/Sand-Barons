@@ -32,6 +32,9 @@ namespace SandBarons
             const float R = .46f; var g = m.P("m" + i); if (g) { g.localPosition = wheel; g.localRotation = Quaternion.Euler(0, steer, 0); } var a = m.P("a" + i); var s = m.P("s" + i); if (!a || !s) return; float sd = i % 2 == 0 ? -1 : 1, up = Mathf.Atan2(wheel.y - R, .50f) * Mathf.Rad2Deg * sd;
             a.localRotation = Quaternion.Euler(0, 0, up); var foot = a.localPosition + a.localRotation * new Vector3(sd * .34f, -.06f, 0); var d = foot - s.localPosition; s.localRotation = Quaternion.FromToRotation(Vector3.down, d); s.localScale = new Vector3(1, d.magnitude / .614f, 1);
         }
+        /// <summary>The two levers of the bulldozer: each goes with its own track.</summary>
+        public static Vector3 LeverFoot(int i) => new Vector3(i == 0 ? -.24f : .24f, 1.22f, -.02f);
+        public static float LeverTilt(Rig r, int i) => r == null ? 0 : Mathf.Clamp((i == 0 ? r.trackL : r.trackR) / Rules.VSpeed[1], -1, 1) * 15;
         public static void Legs(Model m) { for (int i = 0; i < 4; i++) { var w = m.P("w" + i); if (w && m.P("s" + i)) Leg(m, i, w.localPosition, 0); } }
         void Cars(float dt, int me)
         {
@@ -55,7 +58,7 @@ namespace SandBarons
                 }
                 else
                 {
-                    var b = v.m.P("blade"); b.localRotation = Quaternion.RotateTowards(b.localRotation, Quaternion.Euler(c.blade ? 5 : -9, 0, 0), dt * 40); float l = sp, r = sp; if (rig != null) { l = rig.feet[0].spin; r = rig.feet[4].spin; v.spin[0] = l; v.spin[1] = r; } else { float tw = turn * Mathf.Deg2Rad * 1.08f; v.spin[0] += (sp + tw) * dt; v.spin[1] += (sp - tw) * dt; }
+                    for (int i = 0; i < 2; i++) { var lv = v.m.P("l" + i); if (lv) lv.localRotation = Quaternion.Euler(LeverTilt(rig, i), 0, 0); } var b = v.m.P("blade"); b.localRotation = Quaternion.RotateTowards(b.localRotation, Quaternion.Euler(c.blade ? 5 : -9, 0, 0), dt * 40); float l = sp, r = sp; if (rig != null) { l = rig.feet[0].spin; r = rig.feet[4].spin; v.spin[0] = l; v.spin[1] = r; } else { float tw = turn * Mathf.Deg2Rad * 1.08f; v.spin[0] += (sp + tw) * dt; v.spin[1] += (sp - tw) * dt; }
                     if (near) { Links(mt, -1, v.spin[0]); Links(mt, 1, v.spin[1]); for (int i = 0; i < 2; i++) { var foot = mt.TransformPoint(new Vector3(i == 0 ? -1.08f : 1.08f, 0, sp >= 0 ? -1.5f : 1.4f)); Mark(c.id * 8 + i, foot, side, .56f, foot.y - w.f.Height(foot.x, foot.z) < .15f && w.f.Height(foot.x, foot.z) > w.f.Rock(foot.x, foot.z) + .05f, true); } }
                     if (c.blade && Mathf.Abs(sp) > .4f) { if (Random.value < dt * 12) dust.Puff(v.pos + v.rot * new Vector3(Random.Range(-1.6f, 1.6f), .3f, 3), .7f, 1, .6f); if (Random.value < dt * 30) dust.Grains(v.pos + v.rot * new Vector3(Random.Range(-1.7f, 1.7f), 1.0f, 2.7f), 8, .9f, (v.rot * Vector3.forward + Vector3.down * .4f).normalized, .15f); } if (c.driver != 0 && Random.value < dt * 4) dust.Smoke(v.pos + v.rot * new Vector3(.35f, 2.5f, 1));
                 }
@@ -77,7 +80,7 @@ namespace SandBarons
         {
             lampT -= dt; if (lampT > 0) return; lampT = .5f; lampAt.Clear(); foreach (var v in b.Values) if (v.b.on && (v.b.kind == BKind.Lamp || v.b.kind == BKind.Fire)) lampAt.Add(v); lampAt.Sort((x, y) => (x.m.transform.position - cam).sqrMagnitude.CompareTo((y.m.transform.position - cam).sqrMagnitude));
             int max = PostFx.quality == 0 ? 3 : 7; while (lights.Count < max) { var l = new GameObject("flood").AddComponent<Light>(); l.transform.SetParent(transform, false); l.type = LightType.Point; l.shadows = LightShadows.None; l.renderMode = LightRenderMode.ForcePixel; Haze.On(l, 1); lights.Add(l); }
-            for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count && (w.PowerRatio > .2f || lampAt[i].b.kind == BKind.Fire); lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, .85f, 0)); lights[i].range = la ? 19 : 12; lights[i].intensity = la ? 1.45f : 1.05f * (1 - .85f * Env.DayK) * (.93f + .07f * Mathf.Sin(i * 3)); lights[i].GetComponent<Haze>().Much = la ? 1 : .25f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .58f, .28f); }
+            for (int i = 0; i < lights.Count; i++) { bool on = i < max && i < lampAt.Count; lights[i].enabled = on; if (!on) continue; bool la = lampAt[i].b.kind == BKind.Lamp; lights[i].transform.position = lampAt[i].m.transform.TransformPoint(la ? new Vector3(0, 4.7f, 1.1f) : new Vector3(0, .85f, 0)); lights[i].range = la ? 19 : 12; lights[i].intensity = la ? 1.45f : 1.05f * (1 - .85f * Env.DayK) * (.93f + .07f * Mathf.Sin(i * 3)); lights[i].GetComponent<Haze>().Much = la ? 1 : .25f; lights[i].color = la ? new Color(1, .93f, .8f) : new Color(1, .58f, .28f); }
         }
 
         void More(BView v, float dt)

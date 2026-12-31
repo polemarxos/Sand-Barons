@@ -67,7 +67,7 @@ namespace SandBarons
                 case 6: { float x = TentX, z = TentZ, near = 5.6f; if (storm <= 0 && b.owner < props.Count) { var h = props[b.owner]; x = h.x; z = h.z; near = h.r + 1.3f; } if (Walk(b, x, z, 4.8f, dt) < near || b.t > 120) { b.st = 7; b.speed = 0; } if (storm <= 0 && Sun > 0) b.st = 0; return; }
             }
         }
-        readonly List<Building> pads = new List<Building>(); int padsAt = -1; bool anyLight; void Pads() { if (padsAt == layout) return; padsAt = layout; pads.Clear(); anyLight = false; foreach (var b in list) { if (b.kind == BKind.TradePad) pads.Add(b); if (b.kind == BKind.Lamp) anyLight = true; } } bool AnyLight() => anyLight && (powerMade > 0 || charge > 1);
+        readonly List<Building> pads = new List<Building>(); int padsAt = -1; bool anyLight; void Pads() { if (padsAt == layout) return; padsAt = layout; pads.Clear(); anyLight = false; foreach (var b in list) { if (b.kind == BKind.TradePad) pads.Add(b); if (b.kind == BKind.Lamp || b.kind == BKind.Fire) anyLight = true; } } bool AnyLight() => anyLight;
 
         // ---------------- the first hour: one small goal after the other, each with a reward
         public const int Steps = 18; public int step; float stepT; public static readonly int[] StepPay = { 5, 15, 25, 40, 60, 80, 150, 200, 300, 400, 600, 800, 1500, 2500, 4000, 6000, 8000, 25000 };

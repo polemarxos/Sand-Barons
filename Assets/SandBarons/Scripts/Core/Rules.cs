@@ -18,12 +18,12 @@ namespace SandBarons
 
     public static class Rules
     {
-        public const int Items = 4; public const float LastPart = .03f, GrowTime = 360, OasisBonus = .06f, BotSpeed = 6.5f, BotReach = 55, BotDig = 22, HarpoonReach = 45, HarpoonTime = 1.6f; public const int BotsPerHub = 3, BotLoad = 5, HarpoonHit = 2;
+        public const int Items = 4; public const float LastPart = .03f, GrowTime = 360, OasisBonus = .06f, BotSpeed = 6.5f, BotReach = 55, BotDig = 22, HarpoonReach = 45, HarpoonTime = 1.6f; public const int BotsPerHub = 3, BotLoad = 5, HarpoonHit = 3;
         public static readonly string[] ItemEn = { "", "light sand", "red sand", "black sand" }, ItemEl = { "", "ανοιχτή άμμος", "κόκκινη άμμος", "μαύρη άμμος" };
         /// <summary>Storms blow this way. A grown tree shelters 7 m behind it, a blower everything within 10 m.</summary>
         public const float WindX = .8f, WindZ = .6f, TreeReach = 7, BlowReach = 10, TreeTime = 150, StormTime = 85, LandDone = .03f; public static readonly long[] LandPay = { 100000, 150000, 150000, 200000, 150000 };
         // a day is 20 minutes, the night a good five of them
-        public const float DayLength = 1200, SunRise = .15f, SunSet = .88f, BatteryStore = 1200, LampReach = 14;
+        public const float DayLength = 1200, SunRise = .15f, SunSet = .88f, BatteryStore = 1200, LampReach = 17;
         /// <summary>How high the sun stands, 0 at the horizon and below, 1 at noon.</summary>
         public static float SunUp(float day) => day <= SunRise || day >= SunSet ? 0 : (float)Math.Sin(Math.PI * (day - SunRise) / (SunSet - SunRise));
         public static readonly int[] VCost = { 900, 6500, 14000, 20000000, 450000, 60000, 0 }, VLicence = { 2, 3, 3, 5, 4, 4, 0 }; public static readonly float[] VSpeed = { 17f, 6.5f, 13f, 1.5f, 11f, 10f, 4.2f }, VRadius = { 1.25f, 1.8f, 1.6f, 6f, 1.5f, 1.7f, 1.2f };
@@ -60,7 +60,7 @@ namespace SandBarons
             D(BKind.WormDock, "Worm dock", "Αποβάθρα σκουληκιού", "Home of one tamed worm. 3 black sand for each trip, 220 loads back, more as the worm grows. Belts can leave from its front and both sides.", "Σπίτι για ένα ήμερο σκουλήκι. 3 μαύρη άμμο κάθε βόλτα, 220 φορτία πίσω, περισσότερα όσο μεγαλώνει. Ιμάντες φεύγουν από μπροστά και από τα δύο πλάγια.", 6,6, 7500, 4, 4, 9000, true),
             D(BKind.Outpost, "Outpost", "Φυλάκιο", "You can build within 42 m of it.", "Χτίζεις ως 42 μ. γύρω του.", 3,3, 3000, 3, 0, 0, false),
             D(BKind.Battery, "Battery", "Μπαταρία", "Keeps spare power for the night.", "Κρατάει το ρεύμα που περισσεύει για τη νύχτα.", 2,2, 160, 1, 0, 0, false),
-            D(BKind.Lamp, "Flood light", "Προβολέας", "Lights up 14 m at night.", "Φωτίζει 14 μ. τη νύχτα.", 1,1, 45, 1, 1, 0, false),
+            D(BKind.Lamp, "Flood light", "Προβολέας", "Lights up 17 m at night and drives bandits and scorpions off. Has a battery of its own, needs no power.", "Φωτίζει 17 μ. τη νύχτα και διώχνει ληστές και σκορπιούς. Έχει δική του μπαταρία, δεν θέλει ρεύμα.", 1,1, 45, 1, 0, 0, false),
             D(BKind.Filter, "Filter", "Φίλτρο", "Put it on a belt and choose a colour of sand with E: it goes straight on, the rest goes left and right.", "Βάλ' το πάνω σε ιμάντα και διάλεξε χρώμα άμμου με E: αυτό πάει ίσια, τα υπόλοιπα αριστερά και δεξιά.", 1,1, 120, 2, 0, 2, true),
             D(BKind.Station, "Train station", "Σταθμός τρένου", "Build two: the rails lay themselves ($15 a metre) and the train carries 120 loads each way.", "Χτίσε δύο: οι ράγες στρώνονται μόνες τους ($15 το μέτρο) και το τρένο κουβαλάει 120 φορτία σε κάθε διαδρομή.", 8,4, 4500, 3, 0, 240, true),
             D(BKind.Well, "Water pump", "Αντλία νερού", "Clear the sand down to the rock and build it there: 15 m around it turn green, and everything sells up to 6% higher.", "Καθάρισε την άμμο ως τον βράχο και χτίσ' την εκεί: 15 μ. γύρω πρασινίζουν και όλα πουλιούνται ως 6% ακριβότερα.", 4,4, 6000, 3, 6, 0, false),

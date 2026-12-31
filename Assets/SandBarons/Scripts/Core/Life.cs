@@ -42,7 +42,8 @@ namespace SandBarons
             float da = Wrap((float)go - b.yaw), m = 5 * dt; b.yaw = Wrap(b.yaw + Math.Max(-m, Math.Min(m, da))); float s = sp * Math.Max(.15f, (float)Math.Cos(Math.Min(1.5f, Math.Abs(da)))) * dt; s = Math.Min(s, d); b.x += (float)Math.Sin(b.yaw) * s; b.z += (float)Math.Cos(b.yaw) * s; b.speed = sp; return d;
         }
         Beast Come(BeastKind k, float x, float z, int hp) { var b = new Beast { id = nextId++, kind = k, x = Math.Max(-153, Math.Min(153, x)), z = Math.Max(-153, Math.Min(153, z)), hp = hp, yaw = (float)rng9.NextDouble() * 6 }; b.tx = b.x; b.tz = b.z; beasts.Add(b); return b; }
-        public bool Lit(float x, float z) { foreach (var b in list) if (b.kind == BKind.Lamp && b.on && !b.broken && (powerMade > 0 || charge > 1) && Dist(b.CX, b.CZ, x, z) < Rules.LampReach) return true; return false; }
+        /// <summary>Under a flood light, or by a fire. A lamp has a battery of its own: the night without power is the one it is there for.</summary>
+        public bool Lit(float x, float z) { foreach (var b in list) if (b.on && !b.broken && (b.kind == BKind.Lamp && Dist(b.CX, b.CZ, x, z) < Rules.LampReach || b.kind == BKind.Fire && Dist(b.CX, b.CZ, x, z) < 8)) return true; return false; }
         void RunLife(float dt) { Blasts(); Pace(dt); if (Wilds && ending == 0) { Herd(); Den(); Scorpions(dt); Bandits(dt); Radio(dt); RunTrail(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else if (b.kind == BeastKind.Fox) RunFox(b, dt); else if (b.kind == BeastKind.Pup) RunPup(b, dt); else RunLost(b, dt); } }
         /// <summary>A blow with a tool, a harpoon or a blast.</summary>
         void Beat(Beast b, int d, int by)
@@ -116,7 +117,7 @@ namespace SandBarons
         void RunBandit(Beast b, float dt)
         {
             if (b.st >= 2) { Walk(b, b.tx, b.tz, b.st == 2 ? 4.4f : 6.2f, dt); if (Math.Abs(b.x) > 151 || Math.Abs(b.z) > 151 || b.t > 70) { if (b.st == 2 && b.load > 0) E(EvKind.Robbed, b.x, f.Height(b.x, b.z), b.z, b.load); beasts.Remove(b); } if (b.st == 3) return; }
-            if (Lit(b.x, b.z)) { b.scare += dt; if (b.scare > 2.2f) { Run(b, true); return; } } else b.scare = Math.Max(0, b.scare - dt * .5f); if (b.st >= 2) return;
+            if (Lit(b.x, b.z)) { b.scare += dt; if (b.scare > .5f) { Run(b, true); return; } } else b.scare = Math.Max(0, b.scare - dt * .5f); if (b.st >= 2) return;
             if (Sun > .15f || !byId.TryGetValue(b.target, out var t) || t.broken) { Run(b, false); return; } float near = Math.Max(t.W, t.D) * .5f + 1.6f;
             if (b.st == 0) { float an = b.id * 1.7f, X = t.CX + (float)Math.Cos(an) * near, Z = t.CZ + (float)Math.Sin(an) * near; if (Walk(b, X, Z, 4.3f, dt) < .7f || Dist(b.x, b.z, t.CX, t.CZ) < near) { b.st = 1; b.t = 0; b.yaw = (float)Math.Atan2(t.CX - b.x, t.CZ - b.z); } else if (b.t > 90) Run(b, false); return; }
             b.speed = 0; b.tz += dt * 7; if (b.t < .1f) b.tz = 0; while (b.tz >= 1) { b.tz -= 1; int k = Rules.Items - 1; while (k > 0 && t.stock[k] < 1) k--; if (k == 0 || b.load >= Sack) { Run(b, false); return; } t.stock[k]--; b.box[k]++; b.load++; }

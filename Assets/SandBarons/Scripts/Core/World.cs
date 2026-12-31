@@ -345,7 +345,7 @@ namespace SandBarons
             switch (b.kind)
             {
                 case BKind.Lamp: b.on = Sun < .12f || storm > 0; return;
-                case BKind.Well: RunWell(b, dt, full); return; case BKind.Tree: b.work = Math.Min(1, b.work + dt / Rules.TreeTime); b.fed = (int)(b.work * 100); return; case BKind.Blower: b.on = pr > .3f && (storm > 0 || Dusty(b)); return; case BKind.Harpoon: RunGun(b, dt, pr); return; case BKind.RobotHub: return; case BKind.Outlet: b.on = b.Total > 0; return; case BKind.Pump: RunPump(b, dt, pr); return; case BKind.Funnel: RunFunnel(b, dt, pr); return; case BKind.Charge: RunCharge(b, dt); return;
+                case BKind.Well: RunWell(b, dt, full); return; case BKind.Tree: b.work = Math.Min(1, b.work + dt / Rules.TreeTime); b.fed = (int)(b.work * 100); return; case BKind.Blower: b.on = pr > .02f && (storm > 0 || Dusty(b)); return; case BKind.Harpoon: RunGun(b, dt, pr); return; case BKind.RobotHub: return; case BKind.Outlet: b.on = b.Total > 0; return; case BKind.Pump: RunPump(b, dt, pr); return; case BKind.Funnel: RunFunnel(b, dt, pr); return; case BKind.Charge: RunCharge(b, dt); return;
                 case BKind.Digger:
                     if (b.cargo > 0) { b.on = true; b.work += dt * pr * .8f; if (b.work < 1) return; b.work = 0; if (!Step(b)) b.cargo = 0; else b.cargo--; return; }   // on its way to new sand
                     if (b.Total >= Cap(b)) { b.on = false; return; } b.on = b.turn >= 0; b.work += dt * pr * Rules.Speed(up[(int)Up.Digger]) * Pace(b);
