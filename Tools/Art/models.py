@@ -552,7 +552,7 @@ def hand(M4, r, pose, arm, side=1):
     flesh([(T(a), T(b), ra, rb) for a, b, ra, rb in B], 'glove'); w = Vector(T(wr)); d = Vector(arm).normalized(); q = d.to_track_quat('Z', 'Y').to_euler()
     flesh([(tuple(w - d * .008), tuple(w + d * .045), .0235, .030)], 'glove', .004); lathe([(.030, 0), (.0365, .002), (.0375, .008), (.0375, .020), (.036, .026), (.031, .028)], 'leather', w + d * .030, q, 32); X, Y, Z = (Euler(q).to_matrix() @ Vector(v) for v in ((1, 0, 0), (0, 1, 0), (0, 0, 1)))
     lathe([(.0318, .030), (.0328, .060), (.0345, .110), (.0365, .180), (.030, .182)], 'canvas', w, q, 32)
-    for k in range(8): e = Matrix((X, Y, Z)).transposed() @ Euler(((.24 if k % 2 else -.20), .10 * (-1) ** (k // 2), 0)).to_matrix(); wrap(tuple(w + d * (.064 + .0145 * k)), .0315 + .0008 * k, .0315 + .0008 * k, 0, .0115, 'canvas', 0, 28, .0012); o = cur['objs'][-1][0]; c = w + d * (.064 + .0145 * k); o.data.transform(Matrix.Translation(c) @ e.to_4x4() @ Matrix.Translation(-c))
+    for k in range(8): e = Matrix((X, Y, Z)).transposed() @ Euler(((.11 if k % 2 else -.09), .05 * (-1) ** (k // 2), 0)).to_matrix(); wrap(tuple(w + d * (.064 + .0145 * k)), .0315 + .0008 * k, .0315 + .0008 * k, 0, .0165, 'canvas', 0, 28, .0012); o = cur['objs'][-1][0]; c = w + d * (.064 + .0145 * k); o.data.transform(Matrix.Translation(c) @ e.to_4x4() @ Matrix.Translation(-c))
     lathe([(.040, 0), (.0425, .003), (.0425, .012), (.040, .015)], 'wrap', w + d * .178, q, 32); a_ = w + d * .185; drape([(tuple(a_), tuple(a_ + d * .08), .040, .054), (tuple(a_ + d * .08), tuple(a_ + d * .27), .054, .064)], 'cloth', .0075, .012, .05, .6)
 def heap(at, r, h, ry=None):
     part('load', at); bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1); random.seed(5)
