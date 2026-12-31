@@ -92,7 +92,7 @@ namespace SandBarons
             var o = v.b; var m = v.m;
             switch (o.kind)
             {
-                case BKind.Funnel: Derrick(v, dt); break; case BKind.Charge: Fuses(v, dt); break;
+                case BKind.Funnel: Derrick(v, dt); break; case BKind.WormDock: if (!v.set) { v.set = true; Sides(o, m); } break; case BKind.Charge: Fuses(v, dt); break;
                 case BKind.Digger:
                     DigArm(v, dt); break;
                 case BKind.Turbine: m.P("rotor").Rotate(0, 0, dt * (95 + 190 * Env.Storm), Space.Self); break;

@@ -38,12 +38,12 @@ namespace SandBarons
         {
             foreach (int side in new[] { 0, 1, 3 })
             {
-                SideCell(b, side, out int x, out int z, out int r); var t = At(x, z); if (t == null) continue; int n = t.kind == BKind.Belt || Split(t.kind) ? 1 : 8, m = Rules.Items - 1;
+                SideCell(b, side, out int x, out int z, out int r); var t = At(x, z); if (t == null || side > 0 && b.kind == BKind.WormDock && (t.kind != BKind.Belt || t.rot != r)) continue; int n = t.kind == BKind.Belt || Split(t.kind) ? 1 : 8, m = Rules.Items - 1;
                 for (; n > 0; n--) { bool gone = false; for (int k = 0; k < m && !gone; k++) { int i = 1 + (b.next + k) % m; if (b.stock[i] > 0 && Give(x, z, (Item)i, r)) { b.stock[i]--; b.next = i % m; Tally(b, (Item)i); gone = true; } } if (!gone) break; }
             }
         }
         /// <summary>Does anything at all take what the funnel brings up?</summary>
-        public bool FunnelOut(Building b) { foreach (int side in new[] { 0, 1, 3 }) { SideCell(b, side, out int x, out int z, out _); var t = At(x, z); if (t != null && (t.kind == BKind.Belt || Takes(t.kind))) return true; } return false; }
+        public bool FunnelOut(Building b) { foreach (int side in new[] { 0, 1, 3 }) { SideCell(b, side, out int x, out int z, out _); var t = At(x, z); if (t != null && (t.kind == BKind.Belt && (side == 0 || b.kind == BKind.Funnel || t.rot == ((b.rot + side) & 3)) || Takes(t.kind) && (side == 0 || b.kind == BKind.Funnel))) return true; } return false; }
         /// <summary>The ground runs away under your feet near a mouth that sucks. Gives which way and how strong, 0 to 1.</summary>
         public float Sinks(float x, float z, out float dx, out float dz)
         {

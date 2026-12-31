@@ -132,7 +132,6 @@ def splitter():
     for a in range(4): r = (0, 0, a * pi / 2); M4 = Euler(r).to_matrix(); box(M4 @ Vector((0, .47, .45)), (.6, .05, .2), 'rubber', .006, r)
     part('arm', (0, 0, .47)); box((0, .16, .47), (.07, .5, .07), 'glow', .02)
 @model
-@model
 def digger():
     part('body')
     for s in (-1, 1):  # crawler tracks
@@ -208,8 +207,8 @@ def wormdock():
     frustum((0, 1.3, .4), (1.6, 1.0), (3.6, 2.2), 1.0, 'steel', .03, True); box((0, 2.5, .6), (1.4, .9, .6), 'paint', .05); cyl((2.4, 2.45, .95), .32, 1.3, 'spice', n=28); cyl((2.4, 2.45, 1.63), .35, .1, 'steel', n=28); panel((-2.3, 2.5, .9), .5, .7); motor((-1.1, 2.6, 1.0), s=1.2)
     for k in range(5): box((-1.5 + k * .75, -2.2, .2), (.5, .12, .02), 'glow', 0, (.24, 0, 0))
     part('out'); chute(3.0, .3, .8)
-@model
-@model
+    for n, r in (('outR', -pi / 2), ('outL', pi / 2)):   # the worm brings more than one belt can take away
+        part(n); chute(3.0, .3, .8); turn(parts[-1], r)
 @model
 def tradepad():
     part('body'); prism([(2.45 * cos(a + pi / 8) * 1.06, 2.45 * sin(a + pi / 8) * 1.06) for a in [k * pi / 4 for k in range(8)]], .3, 'concrete', bevel=.05); cyl((0, 0, .33), 2.1, .08, 'dark', n=56)
@@ -303,7 +302,6 @@ def tent():
         for x, y, ex, ey in ((s * X, Y, s * 1.35, 1.35), (s * X, -Y, s * 1.35, -1.35), (s * X, 0, s * 1.7, 0), (s * 1.72, Y, 0, 1.7), (s * 1.5, -Y, 0, -1.7)): tube((x, y, 2.1), (x + ex, y + ey, .08), .011, 'canvas', 6); cyl((x + ex * 1.02, y + ey * 1.02, .06), .025, .34, 'wood', (.3 * -ey, .3 * ex, 0), n=8, bevel=.004)
     tube((-R, 0, 3.8), (-R, 0, 5.0), .02, 'wood', 8)
     part('flag', (-R, 0, 4.72)); sheet(lambda u, v: (-R + .02 + u * .95, .07 * math.sin(u * 7) * u, 4.95 - v * .46 - .04 * u), 16, 5, ('stripe',), .012)
-@model
 @model
 def tree():
     part('body'); r = random.Random(11); top = []; skin = []
@@ -681,8 +679,6 @@ def lamp_():
     part('body'); box((0, 0, .06), (.62, .62, .12), 'concrete', .02); lathe([(.09, .1), (.05, .5), (.045, 4.4)], 'dark', n=16); box((0, 0, 4.45), (1.1, .12, .1), 'dark', .02)
     for s in (-1, 1): box((s * .38, .06, 4.62), (.42, .22, .3), 'grey', .03, (-.5, 0, 0)); box((s * .38, .165, 4.56), (.36, .02, .24), 'floodlamp', .004, (-.5, 0, 0))
 @model
-@model
-@model
 def wall_house(w, d, h, seed, tower=False):
     r = random.Random(seed); t = .32
     for sx in (-1, 1): box((sx * (w / 2 - t / 2), 0, h / 2), (t, d, h), 'stone', .06)
@@ -911,9 +907,6 @@ def harpoon():
     part('gun', (0, 0, 2.68)); box((0, .1, 2.68), (.34, 1.2, .26), 'grey', .05); cyl((0, .95, 2.72), .085, .9, 'steel', (pi / 2, 0, 0), n=20); [lathe([(.10, 0), (.12, .02), (.10, .04)], 'dark', (0, y, 2.72), (-pi / 2, 0, 0), 20) for y in (.6, 1.0, 1.36)]; box((0, -.62, 2.66), (.24, .3, .34), 'dark', .04); lamp((0, -.3, 2.84), 'glow', .04)
     part('bolt', (0, .9, 2.72)); tube((0, .5, 2.72), (0, 1.75, 2.72), .03, 'steel'); hull([(0, 2.12, 2.72), (-.09, 1.72, 2.72), (.09, 1.72, 2.72), (0, 1.76, 2.79), (0, 1.76, 2.65)], [(0, 1, 3), (0, 3, 2), (0, 2, 4), (0, 4, 1), (1, 4, 2, 3)], 'steel', .004); [box((s * .08, 1.62, 2.72), (.02, .22, .03), 'steel', .003, (0, 0, s * .5)) for s in (-1, 1)]
 @model
-@model
-@model
-@model
 def hat10():  # crown of worm teeth
     part('body'); lathe([(.150, -.01), (.172, 0), (.172, .045), (.150, .055)], 'gold', n=36)
     for k in range(11): a = k * 2 * pi / 11; h = .17 if k % 2 == 0 else .12; P = [Vector((.16 * cos(a) * (1 + .22 * t * (1 - t) * 4 * .5), .16 * sin(a) * (1 + .22 * t * (1 - t) * 4 * .5), .03 + h * t)) for t in [q / 5 for q in range(6)]]; [tube(P[q], P[q + 1], .024 * (1 - q / 5.4), 'bone', 8) for q in range(5)]
@@ -1033,7 +1026,6 @@ def pipefoot():
 def outlet():
     part('body'); box((0, 0, .09), (1.9, 1.9, .18), 'concrete', .03); lathe([(.62, .18), (.66, .24), (.66, 1.0), (.50, 1.28), (.28, 1.42), (.28, 1.62), (0, 1.62)], 'paint', (0, -.15, 0), n=36); [lathe([(.66, z - .03), (.70, z - .02), (.70, z + .02), (.66, z + .03)], 'dark', (0, -.15, 0), n=36) for z in (.36, .9)]; lathe([(.27, 0), (.27, .07), (.19, .07)], 'copper', (0, -.15, 1.60), n=24); [box((sx * .78, sy * .78, .55), (.09, .09, .8), 'dark', .015) for sx in (-1, 1) for sy in (-1, 1)]; [tube((-.78, y, .92), (.78, y, .92), .028, 'dark') for y in (-.78, .78)]; [tube((x, -.78, .92), (x, .78, .92), .028, 'dark') for x in (-.78, .78)]
     part('out'); chute(1.0)
-@model
 @model
 def charge():
     part('body'); [cyl((x, y, .20), .052, .40, 'red', n=20, bevel=.008) for x, y in ((0, 0), (.105, 0), (-.105, 0), (.052, .091), (-.052, .091), (.052, -.091), (-.052, -.091))]; [cyl((x, y, .405), .044, .012, 'canvas', n=16, bevel=.003) for x, y in ((0, 0), (.105, 0), (-.105, 0), (.052, .091), (-.052, .091), (.052, -.091), (-.052, -.091))]; [lathe([(.150, z - .02), (.166, z - .018), (.166, z + .018), (.150, z + .02)], 'leather', n=6) for z in (.11, .29)]; box((0, .165, .22), (.17, .05, .14), 'dark', .012); cyl((-.04, .195, .24), .014, .012, 'glow', (pi / 2, 0, 0), n=12); pipe(bend([(0, 0, .40), (.02, 0, .50), (.10, .04, .56), (.16, .02, .50)], .04), .009, 'canvas', 8); box((0, 0, .012), (.46, .46, .024), 'wood', .006)

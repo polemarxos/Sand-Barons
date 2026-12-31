@@ -249,7 +249,7 @@ namespace SandBarons
                 if (b.outCount < 1) return; if (b.cargo == 0 || (int)b.outItem == b.cargo) { if (Give(b.x + DX(b.rot), b.z + DZ(b.rot), b.outItem, b.rot)) { b.outCount--; b.next = 0; } return; }
                 for (int k = 0; k < 2; k++) { int s = (b.turn + k) % 2, r = (b.rot + (s == 0 ? 1 : 3)) & 3; if (Give(b.x + DX(r), b.z + DZ(r), b.outItem, r)) { b.outCount--; b.turn = 1 - s; return; } } return;
             }
-            if (b.kind == BKind.Funnel) { PushFunnel(b); return; } OutCell(b, out int x, out int z);
+            if (b.kind == BKind.Funnel || b.kind == BKind.WormDock) { PushFunnel(b); return; } OutCell(b, out int x, out int z);
             if (Roped(b.kind)) { var t = RopeOf(b.id); if (t == null) return; int e = t.a == b.id ? 0 : 1, m = Rules.Items - 1; for (int k = 0; k < m; k++) { int i = 1 + (t.nextOut[e] + k) % m; if (t.box[e][i] > 0 && Give(x, z, (Item)i, b.rot)) { t.box[e][i]--; t.nextOut[e] = i % m; return; } } return; }
             if (b.kind == BKind.Station) { var t = TrackOf(b.id); if (t == null) return; int e = t.a == b.id ? 0 : 1, m = Rules.Items - 1; for (int k = 0; k < m; k++) { int i = 1 + (t.nextOut[e] + k) % m; if (t.box[e][i] > 0 && Give(x, z, (Item)i, b.rot)) { t.box[e][i]--; t.nextOut[e] = i % m; Tally(b, (Item)i); return; } } return; }
             if (b.kind == BKind.Silo || b.kind == BKind.WormDock || b.kind == BKind.Digger || b.kind == BKind.RobotHub || b.kind == BKind.Outlet)
@@ -470,7 +470,7 @@ namespace SandBarons
                 case WormState.Coming: speed = 13; deep = -1.0f; if (Dist(w.x, w.z, w.tx, w.tz) < 6) { E(EvKind.WormTamed, w.x, w.y, w.z, w.id); Go(w, WormState.Back, ox, oz); } break;
                 case WormState.Waiting:
                     speed = 0; deep = -2.6f;
-                    if (w.t > 2 && d.fed >= Rules.TripFeed && d.Total < 500 && ending == 0) { d.fed -= Rules.TripFeed; PickMeal(d, out float mx, out float mz); Go(w, WormState.Out, mx, mz); }
+                    if (w.t > 2 && d.fed >= Rules.TripFeed && d.Total + Cap(w) <= d.Def.buffer && ending == 0) { d.fed -= Rules.TripFeed; PickMeal(d, out float mx, out float mz); Go(w, WormState.Out, mx, mz); }
                     break;
                 case WormState.Out: speed = 11; if (Dist(w.x, w.z, w.tx, w.tz) < 5) { Go(w, WormState.Eating, w.tx, w.tz); w.load = 0; } break;
                 case WormState.Eating:

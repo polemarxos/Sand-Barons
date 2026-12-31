@@ -57,7 +57,7 @@ namespace SandBarons
         {
             while (link.In.TryDequeue(out var m)) if (m.data.Length > 0) Handle(m.data); double t = Now;
             if (!host && peers.Count > 0 && !peers[0].up) { var p = peers[0]; Status = link.Up ? "Waiting for the host" : link.Why != "" ? "server" : "Connecting"; if (link.Up && t - p.pinged > .7) { p.pinged = t; Raw(p, KHello, version); } if (t > 16) { Status = link.Ever ? "nobody" : "server"; Drop(p, false); } }
-            if (t - flushAt > .022) { flushAt = t; for (int i = peers.Count - 1; i >= 0; i--) { var p = peers[i]; if (!p.up) continue; Flush(p); if (t - p.pinged > (p.kept > 0 || p.got != p.sent ? .35 : 1.5)) { p.pinged = t; p.sent = p.got; Raw(p, KPing, p.got, new[] { (byte)p.next, (byte)(p.next >> 8), (byte)(p.next >> 16) }, 3); } if (t - p.heard > 24) Drop(p, true); } }
+            if (t - flushAt > .022) { flushAt = t; for (int i = peers.Count - 1; i >= 0; i--) { var p = peers[i]; if (!p.up) continue; Flush(p); if (t - p.pinged > (p.kept > 0 || p.got != p.sent ? .35 : 1.5)) { p.pinged = t; p.sent = p.got; Raw(p, KPing, p.got, new[] { (byte)p.next, (byte)(p.next >> 8), (byte)(p.next >> 16) }, 3); } if (t - p.heard > 32) Drop(p, true); /* longer than a hanging line needs to be laid anew */ } }
             if (host && t - toldAt > 8 && link.Up) { toldAt = t; Tell(); } into.AddRange(events); events.Clear();
         }
         /// <summary>The door has changed: put it in the list, or take it out, at once.</summary>

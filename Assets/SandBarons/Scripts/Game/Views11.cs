@@ -25,10 +25,12 @@ namespace SandBarons
             gone.Clear(); foreach (int k in heads.Keys) if (!b.TryGetValue(k, out var v) || v.b.kind != BKind.Funnel) gone.Add(k); foreach (int k in gone) { Destroy(heads[k].m.gameObject); heads.Remove(k); }
         }
         public Vector3 HeadAt(int id) => heads.TryGetValue(id, out var h) ? h.at : Vector3.zero;
+        /// <summary>The exits at the sides, each before the belt that leaves there.</summary>
+        public static void Sides(Building o, Model m) { foreach (var (n, side) in new[] { ("outR", 1), ("outL", 3) }) { World.SideCell(o, side, out int x, out int z, out _); var e = Quaternion.Euler(0, -o.rot * 90, 0) * new Vector3(x + .5f - o.CX, 0, z + .5f - o.CZ); m.P(n).localPosition = new Vector3(0, 0, e.z); } }
         void Derrick(BView v, float dt)
         {
             var o = v.b; var m = v.m; m.P("drill").Rotate(0, dt * (o.turn == 1 ? 330 : 140) * v.pow * (1 + .3f * o.lv), 0, Space.Self); float k = Mathf.Clamp01(o.Total / (float)World.Cap(o)); var f = m.P("fill"); f.gameObject.SetActive(k > .01f); f.localScale = new Vector3(.8f + .2f * k, .4f + 1.4f * k, .8f + .2f * k);
-            foreach (var (n, side) in new[] { ("outR", 1), ("outL", 3) }) { World.SideCell(o, side, out int x, out int z, out _); var e = Quaternion.Euler(0, -o.rot * 90, 0) * new Vector3(x + .5f - o.CX, 0, z + .5f - o.CZ); m.P(n).localPosition = new Vector3(0, 0, e.z); }
+            Sides(o, m);
             if (v.pow < .2f) return; if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .12f; dust.Fume(m.transform.TransformPoint(new Vector3(Random.value < .5f ? -1 : 1, 1.35f, -1.62f)), .7f); }
             if (o.turn == 2 && Random.value < dt * 8) dust.Puff(m.transform.TransformPoint(new Vector3(0, 1.75f, 0)), .35f, 1, .5f); if (o.turn == 1 && Random.value < dt * 10) dust.Puff(m.transform.TransformPoint(new Vector3(Random.Range(-1.8f, 1.8f), .2f, Random.Range(-1.8f, 1.8f))), .5f, 1, .3f);
         }

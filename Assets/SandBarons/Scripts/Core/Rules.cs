@@ -57,7 +57,7 @@ namespace SandBarons
             D(BKind.Blower, "Blower", "Φυσητήρας", "No storm sand settles within 10 m, and it blows dirty machines clean.", "Ως 10 μ. γύρω δεν κάθεται άμμος θύελλας, και ξεσκονίζει τις μηχανές που γέμισαν.", 2,2, 900, 2, 5, 0, false),
             D(BKind.Silo, "Silo", "Σιλό", "Keeps up to 400 loads.", "Κρατάει ως 400 φορτία.", 3,3, 600, 2, 0, 400, true),
             D(BKind.Thumper, "Thumper", "Σφυροκόπος", "Feed it 12 black sand and a sandworm comes. It needs a free worm dock.", "Με 12 μαύρη άμμο φωνάζει ένα σκουλήκι. Θέλει ελεύθερη αποβάθρα.", 2,2, 5000, 4, 5, 12, false),
-            D(BKind.WormDock, "Worm dock", "Αποβάθρα σκουληκιού", "Home of one tamed worm. 3 black sand for each trip, 220 loads back, more as the worm grows.", "Σπίτι για ένα ήμερο σκουλήκι. 3 μαύρη άμμο κάθε βόλτα, 220 φορτία πίσω, περισσότερα όσο μεγαλώνει.", 6,6, 7500, 4, 4, 9000, true),
+            D(BKind.WormDock, "Worm dock", "Αποβάθρα σκουληκιού", "Home of one tamed worm. 3 black sand for each trip, 220 loads back, more as the worm grows. Belts can leave from its front and both sides.", "Σπίτι για ένα ήμερο σκουλήκι. 3 μαύρη άμμο κάθε βόλτα, 220 φορτία πίσω, περισσότερα όσο μεγαλώνει. Ιμάντες φεύγουν από μπροστά και από τα δύο πλάγια.", 6,6, 7500, 4, 4, 9000, true),
             D(BKind.Outpost, "Outpost", "Φυλάκιο", "You can build within 42 m of it.", "Χτίζεις ως 42 μ. γύρω του.", 3,3, 3000, 3, 0, 0, false),
             D(BKind.Battery, "Battery", "Μπαταρία", "Keeps spare power for the night.", "Κρατάει το ρεύμα που περισσεύει για τη νύχτα.", 2,2, 160, 1, 0, 0, false),
             D(BKind.Lamp, "Flood light", "Προβολέας", "Lights up 14 m at night.", "Φωτίζει 14 μ. τη νύχτα.", 1,1, 45, 1, 1, 0, false),
