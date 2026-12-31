@@ -49,7 +49,7 @@ namespace SandBarons
         int wasSeat; float seatT; Vector3 endP; Quaternion endR = Quaternion.identity;
         void Turnover(float dt, bool control)
         {
-            TickNow(dt, control); var me = G.Me; if (me == null) return; var t = cam.transform; int s = me.veh != 0 ? me.veh : me.ride != 0 ? -100000 - me.ride : 0; if (s != wasSeat) { wasSeat = s; if (!AutoTest.Running && (endP - t.position).sqrMagnitude < 900) seatT = 1; }
+            TickNow(dt, control); StepBack(); var me = G.Me; if (me == null) return; var t = cam.transform; int s = me.veh != 0 ? me.veh : me.ride != 0 ? -100000 - me.ride : 0; if (s != wasSeat) { wasSeat = s; if (!AutoTest.Running && (endP - t.position).sqrMagnitude < 900) seatT = 1; }
             var c = me.veh > 0 && Inside ? W.CarOf(me.veh) : null; if (s != 0 && s > -100000) { if (c != null && c.kind != VKind.Airship && c.kind != VKind.Boat && c.driver == G.myId) { AtWheel((int)c.kind, c.steer, Quaternion.Euler(c.pitch, c.yaw, c.roll)); } else NoWheel(); } else if (s != 0) NoWheel();
             if (seatT > 0) { seatT = Mathf.Max(0, seatT - dt / .5f); float k = S(1 - seatT); var p = Vector3.Lerp(endP, t.position, k); p.y = Mathf.Max(p.y, W.f.Height(p.x, p.z) + (World.Below(p.y) ? -999 : .3f)); var r = Quaternion.Slerp(endR, t.rotation, k); if (seatT > 0) { t.SetPositionAndRotation(p, r); return; } }
             endP = t.position; endR = t.rotation;
