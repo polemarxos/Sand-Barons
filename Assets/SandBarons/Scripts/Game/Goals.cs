@@ -32,6 +32,7 @@ namespace SandBarons
             G("wild", "Not today", "Όχι σήμερα", "Drive off a wild worm by hand", "Διώξε άγριο σκουλήκι με τα χέρια σου", 1, w => N("wild"));
             G("storm", "Weathered", "Θαλασσοδαρμένος", "Live through 3 sandstorms", "Άντεξε 3 αμμοθύελλες", 3, w => N("storm"));
             G("train", "All aboard", "Επιβιβαστείτε", "Join two stations with rails", "Ένωσε δύο σταθμούς με ράγες", 1, w => w.tracks.Count);
+            G("secret", "Tracker", "Ιχνηλάτης", "Follow tracks to a hidden place", "Ακολούθησε ίχνη ως ένα κρυμμένο μέρος", 1, w => N("secret")); G("secrets", "Nothing stays hidden", "Τίποτα δεν μένει κρυφό", "Find all ten hidden places", "Βρες και τα δέκα κρυμμένα μέρη", World.Secrets, w => w.SecretsFound);
             G("rope", "Over the hills", "Πάνω από τους λόφους", "Hang a cableway between two stations", "Κρέμασε τελεφερίκ ανάμεσα σε δύο σταθμούς", 1, w => { foreach (var r in w.ropes) if (!r.bore) return 1; return 0; });
             G("bore", "Light at the end", "Φως στην άκρη", "Let a worm dig a tunnel", "Βάλε ένα σκουλήκι να σκάψει σήραγγα", 1, w => { foreach (var r in w.ropes) if (r.bore && r.dug >= 1) return 1; return 0; });
             G("pearl", "Pearl diver", "Μαργαριτάρι", "Find the pearl of the lake under the rock", "Βρες το μαργαριτάρι της υπόγειας λίμνης", 1, w => { foreach (var q in w.finds) if (q.kind == FindKind.Pearl && q.taken) return 1; return 0; });

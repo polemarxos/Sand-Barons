@@ -44,8 +44,8 @@ Shader "SB/Machine"
                 if (_Seam > 0.01)
                 {
                     // plates with a gap between them, a row of rivets along it
-                    float2 c = abs(frac(q / _Seam + 0.5) - 0.5) * _Seam; float d = min(c.x, c.y), fade = saturate(1.6 - px / 0.006); float gap = (1 - smoothstep(0.0022, 0.0050 + px, d)) * fade; H -= gap * 0.0035; base *= 1 - gap * 0.72; occ *= 1 - gap * 0.5;
-                    float2 e = c.x < c.y ? float2(c.x, q.y) : float2(c.y, q.x); float2 rv = float2(e.x - 0.035, (frac(e.y / 0.13) - 0.5) * 0.13); float rl = length(rv), rk = saturate(1.7 - px / 0.0045); H += (1 - smoothstep(0.0045, 0.0085, rl)) * 0.0028 * rk; base *= 1 - smoothstep(0.0075, 0.0095, rl) * (1 - smoothstep(0.0105, 0.0150, rl)) * 0.30 * rk;
+                    float2 c = abs(frac(q / _Seam + 0.5) - 0.5) * _Seam; float d = min(c.x, c.y), flat1 = smoothstep(0.76, 0.86, max(an.x, max(an.y, an.z))), fade = saturate(1.6 - px / 0.006) * flat1; float gap = (1 - smoothstep(0.0022, 0.0050 + px, d)) * fade; H -= gap * 0.0035; base *= 1 - gap * 0.72; occ *= 1 - gap * 0.5;
+                    float2 e = c.x < c.y ? float2(c.x, q.y) : float2(c.y, q.x); float2 rv = float2(e.x - 0.035, (frac(e.y / 0.13) - 0.5) * 0.13); float rl = length(rv), rk = saturate(1.7 - px / 0.0045) * flat1; H += (1 - smoothstep(0.0045, 0.0085, rl)) * 0.0028 * rk; base *= 1 - smoothstep(0.0075, 0.0095, rl) * (1 - smoothstep(0.0105, 0.0150, rl)) * 0.30 * rk;
                     H += (sb_noise(q * 1.9 + 3) - 0.5) * 0.0035;   // sheet metal is never quite flat
                 }
                 if (_Fold > 0.01)

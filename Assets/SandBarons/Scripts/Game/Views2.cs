@@ -8,9 +8,11 @@ namespace SandBarons
         public static readonly string[] HatEn = { "None", "Crown", "Cowboy", "Antenna", "Top hat", "Miner", "Pharaoh", "Propeller", "Little worm", "Halo", "Teeth crown" }, HatEl = { "Τίποτα", "Κορώνα", "Καουμπόικο", "Κεραία", "Ημίψηλο", "Κράνος ορυχείου", "Φαραώ", "Έλικας", "Σκουληκάκι", "Φωτοστέφανο", "Στέμμα δοντιών" };
         static Color H(int h) => new Color((h >> 16) / 255f, (h >> 8 & 255) / 255f, (h & 255) / 255f);
         public static int Pack(int trim, int suit, int hat) => trim | suit << 4 | hat << 8; public static int T(int l) => (l & 15) % Trim.Length; public static int S(int l) => (l >> 4 & 15) % Suit.Length; public static int Hat(int l) => (l >> 8 & 15) % HatEn.Length;
+        /// <summary>Dyed cloth after a summer in the sun.</summary>
+        static Color Worn(Color c) { float g = c.r * .3f + c.g * .59f + c.b * .11f; return new Color(Mathf.Lerp(g * 1.04f, c.r, .70f) * .80f, Mathf.Lerp(g, c.g, .70f) * .80f, Mathf.Lerp(g * .94f, c.b, .70f) * .80f); }
         public static void Wear(Model suit, int l, int layer = 0)
         {
-            suit.Dye("wrap", Trim[T(l)]); suit.Dye("cloth", Suit[S(l)]); var head = suit.P("head"); for (int i = head.childCount - 1; i >= 0; i--) if (head.GetChild(i).name.StartsWith("hat")) Object.DestroyImmediate(head.GetChild(i).gameObject);
+            suit.Dye("wrap", Worn(Trim[T(l)])); suit.Dye("cloth", Worn(Suit[S(l)])); var head = suit.P("head"); for (int i = head.childCount - 1; i >= 0; i--) if (head.GetChild(i).name.StartsWith("hat")) Object.DestroyImmediate(head.GetChild(i).gameObject);
             int h = Hat(l); if (h > 0) { var m = Model.Make("hat" + h, head, null, true, layer); m.transform.localPosition = new Vector3(0, h == 2 ? .285f : h == 5 ? .305f : h == 6 ? .29f : h == 7 ? .30f : h == 9 ? .34f : h == 10 ? .30f : .335f, -.01f); m.transform.localRotation = Quaternion.Euler(-4, 0, h == 1 ? 6 : 0); m.transform.localScale = Vector3.one * (h == 2 ? 1.08f : 1); } head.localScale = Vector3.one * .9f; Drape.On(suit);
         }
     }
