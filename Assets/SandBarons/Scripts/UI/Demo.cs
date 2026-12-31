@@ -29,7 +29,7 @@ namespace SandBarons
                 case BKind.Harpoon: return L.T("They shoot by themselves. Four of them guard a big base.", "Χτυπάνε μόνοι τους. Τέσσερις φυλάνε μια μεγάλη βάση.");
                 case BKind.Pump: return L.T("Build the pipe end first, by a belt or a trade pad. Then the pump finds it by itself.", "Χτίσε πρώτα την έξοδο σωλήνα, δίπλα σε ιμάντα ή πίστα. Μετά η αντλία τη βρίσκει μόνη της."); case BKind.Outlet: return L.T("Several pumps may use the same one.", "Πολλές αντλίες μπορούν να έχουν την ίδια.");
                 case BKind.Charge: return L.T("Best at the foot of a big dune. Then run.", "Καλύτερα στους πρόποδες ενός μεγάλου λόφου. Μετά τρέξε."); case BKind.Cable: return L.T("A belt at one end, a belt or trade pad at the other.", "Ιμάντας στη μία άκρη, ιμάντας ή πίστα στην άλλη."); case BKind.Funnel: return L.T("Needs 60 kW: two turbines. Give it belts on all three sides, or it chokes.", "Θέλει 60 kW: δύο ανεμογεννήτριες. Δώσ' της ιμάντες και στις τρεις πλευρές, αλλιώς μπουκώνει.");
-                case BKind.Tunnel: return L.T("The worm digs along the straight line between the mouths. Hills, machines and walls above do not matter.", "Το σκουλήκι σκάβει ίσια από στόμιο σε στόμιο. Λόφοι, μηχανές και τοίχοι από πάνω δεν πειράζουν."); case BKind.Fire: return L.T("One where you work at night is enough for the whole crew.", "Μία εκεί που δουλεύετε τη νύχτα φτάνει για όλους.");
+                case BKind.Garage: return L.T("Drive in, get out and wait. E brings home a vehicle that stands far away, for $200.", "Μπες με το όχημα, κατέβα και περίμενε. Με E φέρνει πίσω ένα όχημα που έμεινε μακριά, με $200."); case BKind.Tunnel: return L.T("The worm digs along the straight line between the mouths. Hills, machines and walls above do not matter.", "Το σκουλήκι σκάβει ίσια από στόμιο σε στόμιο. Λόφοι, μηχανές και τοίχοι από πάνω δεν πειράζουν."); case BKind.Fire: return L.T("One where you work at night is enough for the whole crew.", "Μία εκεί που δουλεύετε τη νύχτα φτάνει για όλους.");
             }
             return "";
         }
@@ -72,7 +72,8 @@ namespace SandBarons
             switch (k)
             {
                 case BKind.Digger: Heap(0, -4.4f, 2.6f, 1.5f); m.P("turret").localRotation = Quaternion.Euler(0, 180, 0); foreach (var p in new[] { "arm", "st1", "st2", "st3" }) m.P(p).SetParent(m.P("turret"), true); m.P("wheel").SetParent(m.P("arm"), true); m.P("turret").localRotation = Quaternion.Euler(0, 180, 0); m.P("arm").localRotation = Quaternion.Euler(9, 0, 0); Turn("wheel", Vector3.right, 200); break;
-                case BKind.Turbine: Turn("rotor", Vector3.forward, 90); reach = 6; break;
+                case BKind.Garage: { var bg = Put("buggy", 0, .3f, 0, .06f); foreach (var p in new[] { "brL", "brR", "brT" }) m.P(p).SetParent(m.P("gantry"), true); acts.Add((m.P("gantry"), (t, c) => t.localPosition = V(0, 0, 2.4f * Mathf.Sin(c * .7f)))); Turn("brL", Vector3.up, 300); Turn("brR", Vector3.up, -300); Turn("brT", Vector3.right, 300); reach = 5; break; }
+                case BKind.Turbine: Turn("cups", Vector3.up, 300); Turn("rotor", Vector3.forward, 90); reach = 6; break;
                 case BKind.Station: Put("station", 14, 0, 180); Put("loco", 7, 0, 90, .1f); break;
                 case BKind.Pump: Heap(-4.6f, 0, 2.4f, 1.3f); Put("outlet", 6, 0, 0); Path(0, V(1, .25f, 0), V(5.4f, .25f, 0)); break; case BKind.Outlet: Path(0, V(-5, .25f, -.2f), V(-.6f, .25f, 0)); break;
                 case BKind.Cable: Put("cable", 11, 0, 180); Path(1.2f, V(.6f, 3.6f, 1), V(10.4f, 3.6f, 1)); break;

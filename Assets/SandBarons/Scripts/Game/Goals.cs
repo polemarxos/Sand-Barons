@@ -55,6 +55,7 @@ namespace SandBarons
             G("boom", "Bigger spoon", "Μεγαλύτερο κουτάλι", "Set off 10 sticks of dynamite", "Ανατίναξε 10 δυναμίτες", 10, w => N("boom"));
             G("hire", "The boss", "Το αφεντικό", "Have 6 workers from the city", "Απόκτησε 6 εργάτες από την πόλη", 6, w => w.Workers);
             G("ship", "Lost and found", "Χαμένο και βρέθηκε", "Open the captain's chest in the lost ship", "Άνοιξε το σεντούκι του καπετάνιου στο χαμένο πλοίο", 1, w => N("ship"));
+            G("camp", "Mine again", "Πάλι δικά μου", "Take back what the bandits have in their camp", "Πάρε πίσω ό,τι έχουν οι ληστές στο λημέρι τους", 1, w => N("camp")); G("crown", "King of the dunes", "Βασιλιάς των αμμόλοφων", "Find the crown in the buried pyramid", "Βρες το στέμμα στη θαμμένη πυραμίδα", 1, w => N("crown"));
             G("twist", "Out of breath", "Κόπηκε η ανάσα", "Blow up a whirlwind", "Ανατίναξε έναν ανεμοστρόβιλο", 1, w => N("twist"));
             G("crew", "Company", "Παρέα", "Play with a friend", "Παίξε με έναν φίλο", 2, w => w.players.Count);
             G("half", "Half a desert", "Μισή έρημος", "Remove half of all the sand", "Βγάλε τη μισή άμμο της ερήμου", 50, w => 100 * (1 - Mathf.Clamp01(w.LeftShown)));

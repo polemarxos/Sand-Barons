@@ -31,9 +31,9 @@ namespace SandBarons
             switch (o.kind)
             {
                 case BKind.Pump: case BKind.Funnel: case BKind.RobotHub: case BKind.Blower: { float s = Mathf.Sin(v.spin * 71) * .0035f * v.pow; t.localScale = new Vector3(1 - s, 1 + s * 1.6f, 1 + s); break; }
-                case BKind.Digger: if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .16f; var tu = v.m.P("turret"); dust.Fume(tu.TransformPoint(new Vector3(.4f, 1.34f, -.6f)), .55f + .2f * o.lv); } break;
+                case BKind.Digger: if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .16f; var tu = v.m.P("turret"); dust.Fume(tu.TransformPoint(new Vector3(.46f, 1.50f, -.78f)), .55f + .2f * o.lv); } break;
             }
-            if (o.kind == BKind.Pump) { if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .22f; dust.Fume(t.TransformPoint(new Vector3(-.8f, 2.3f, -.8f)), .6f); } }
+            if (o.kind == BKind.Pump) { if (v.exhaust > 0) v.exhaust -= dt; else { v.exhaust = .22f; dust.Fume(t.TransformPoint(new Vector3((Time.frameCount & 1) == 0 ? -1.1f : 1.1f, 1.62f, 1.24f)), .45f); } }
         }
         /// <summary>Sand in the buckets of a digger: it comes up on the near side and falls out over the top.</summary>
         void Buckets(BView v, Transform wheel, Transform arm)

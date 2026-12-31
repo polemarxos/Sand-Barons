@@ -27,7 +27,7 @@ namespace SandBarons
         void Beasts9()
         {
             { var fx = w.Fox; if (fx != null && fx.st > 2 && fx.owner == G.myId) Point(G.views.BeastAt(fx.id) + Vector3.up * .9f, fx.st == 3 ? L.T("Fox", "Αλεπού") : L.T("It has found something", "Βρήκε κάτι"), new Color(1, .62f, .28f), 6); }
-            foreach (var q in w.beasts) { bool bad = q.kind == BeastKind.Bandit && q.st < 3; if (!bad && q.kind != BeastKind.Scorpion) continue; var at = G.views.BeastAt(q.id); float far = Vector3.Distance(at, G.cam.transform.position); if (bad && far < 170) { Point(at + Vector3.up * 2.1f, q.load > 0 ? L.T("Bandit, ", "Ληστής, ") + q.load : L.T("Bandit", "Ληστής"), Red); } else if (!bad && far < 14) { var v = G.cam.WorldToScreenPoint(at + Vector3.up * .9f); if (v.z < 0) continue; float s = Screen.height / 1080f; Shade(new Rect(v.x / s - 100, H - v.y / s - 12, 200, 24), L.T("Scorpion", "Σκορπιός"), 19, Red, true, TextAnchor.MiddleCenter); } }
+            foreach (var q in w.beasts) { bool bad = q.kind == BeastKind.Bandit && q.st != 3; if (!bad && q.kind != BeastKind.Scorpion) continue; var at = G.views.BeastAt(q.id); float far = Vector3.Distance(at, G.cam.transform.position); if (bad && far < (q.st > 3 ? 45 : 170)) { Point(at + Vector3.up * 2.1f, q.st > 3 ? L.T("Guard", "Φρουρός") : q.load > 0 ? L.T("Bandit, ", "Ληστής, ") + q.load : L.T("Bandit", "Ληστής"), Red); } else if (!bad && far < 14) { var v = G.cam.WorldToScreenPoint(at + Vector3.up * .9f); if (v.z < 0) continue; float s = Screen.height / 1080f; Shade(new Rect(v.x / s - 100, H - v.y / s - 12, 200, 24), L.T("Scorpion", "Σκορπιός"), 19, Red, true, TextAnchor.MiddleCenter); } }
         }
 
         // ---------------- signs

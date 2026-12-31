@@ -47,7 +47,7 @@ namespace SandBarons
         }
         float clack; void TombTick(float dt)
         {
-            if (cave == null || !cave.tomb) return; var fw = Quaternion.Euler(0, cave.Dir, 0); foreach (var (t, m) in traps) { float v = Cave.State(t, w.time); if (t.kind == 0) m.localPosition = new Vector3(m.localPosition.x, -.92f + .92f * v, m.localPosition.z); else m.rotation = fw * Quaternion.Euler(0, 0, -Mathf.Asin(Mathf.Clamp(v * 1.75f / 2.45f, -1, 1)) * Mathf.Rad2Deg); }
+            if (cave == null || !cave.tomb && !cave.pyr) return; if (cave.pyr) PyrTick(dt); var fw = Quaternion.Euler(0, cave.Dir, 0); foreach (var (t, m) in traps) { float v = Cave.State(t, w.time); if (t.kind == 0) m.localPosition = new Vector3(m.localPosition.x, -.92f + .92f * v, m.localPosition.z); else m.rotation = fw * Quaternion.Euler(0, 0, -Mathf.Asin(Mathf.Clamp(v * 1.75f / 2.45f, -1, 1)) * Mathf.Rad2Deg); }
             clack -= dt; if (clack < 0) foreach (var (t, m) in traps) { float v = Cave.State(t, w.time), v2 = Cave.State(t, w.time + dt * 1.5f); bool hit = t.kind == 0 ? v < .1f && v2 > .1f : v < 0 && v2 >= 0; if (hit && (m.position - Game.I.cam.transform.position).sqrMagnitude < 90) { clack = .12f; Game.I.sfx.At(t.kind == 0 ? "clang" : "dig", m.position, .35f); break; } } foreach (var p in torches) if (Random.value < dt * 2.5f && (p - Game.I.cam.transform.position).sqrMagnitude < 200) dust.Spark(p);
         }
 

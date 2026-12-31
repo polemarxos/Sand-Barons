@@ -36,7 +36,7 @@ namespace SandBarons
             // where to go
             where: GUI.matrix = goalM;
             if (page != Page.None || me.veh != 0) return true; if (s == 1 || s == 0 && me.sand >= w.PackOf(me)) { foreach (var b in w.list) if (b.kind == BKind.TradePad) { Point(new Vector3(b.CX, b.y + 1.6f, b.CZ), L.T("Trade pad", "Πίστα εμπορίου"), Amber, 5); break; } }
-            else if (s == 12) { Cave c = null; float bd = 1e9f; foreach (var q in w.caves) if (!q.tomb && !q.hull) { float d = new Vector2(q.x - me.x, q.z - me.z).magnitude; if (d < bd) { bd = d; c = q; } } if (c != null) Point(new Vector3(c.x, w.f.Height(c.x, c.z) + 1.5f, c.z), L.T("Cave", "Σπηλιά"), new Color(.80f, .55f, 1), 5); }
+            else if (s == 12) { Cave c = null; float bd = 1e9f; foreach (var q in w.caves) if (!q.tomb && !q.hull && !q.pyr) { float d = new Vector2(q.x - me.x, q.z - me.z).magnitude; if (d < bd) { bd = d; c = q; } } if (c != null) Point(new Vector3(c.x, w.f.Height(c.x, c.z) + 1.5f, c.z), L.T("Cave", "Σπηλιά"), new Color(.80f, .55f, 1), 5); }
             else if (s == 16) { int bi = -1; float bd = 1e9f; for (int i = 0; i < w.props.Count && i < 64; i++) if (w.props[i].kind < 3 && !w.Lives(i)) { var q = w.props[i]; float d = new Vector2(q.x - me.x, q.z - me.z).magnitude + w.Round(q) * 14; if (d < bd) { bd = d; bi = i; } } if (bi >= 0) { var q = w.props[bi]; Point(new Vector3(q.x, Mathf.Max(q.y + q.h, w.f.Height(q.x, q.z)) + 1.5f, q.z), L.T("Old house: ", "Παλιό σπίτι: ") + P1(w.Round(q)) + L.T(" m of sand round it", " μ. άμμος γύρω"), Amber, 6); } } return true;
         }
 

@@ -62,7 +62,7 @@ namespace SandBarons
         public Vehicle Strayed(Building g) { if (g == null || g.kind != BKind.Garage) return null; Vehicle r = null; float bd = 14; foreach (var c in cars) { if (c.kind == VKind.Titan || c.kind == VKind.Airship || c.driver != 0 || c.mate != 0 || c.auto) continue; float d = Dist(c.x, c.z, g.CX, g.CZ); if (d < 5) return null; if (d > bd && GarageOf(c) == null) { bd = d; r = c; } } return r; }
         public int Fetch(int id)
         {
-            if (!byId.TryGetValue(id, out var g) || g.broken) return 12; var c = Strayed(g); int e = c == null ? 27 : money < FetchCost ? 2 : 0; if (e != 0) { E(EvKind.Denied, g.CX, g.y, g.CZ, e); return e; }
+            if (!byId.TryGetValue(id, out var g) || g.broken) return 12; var c = Strayed(g); int e = c == null ? 28 : money < FetchCost ? 2 : 0; if (e != 0) { E(EvKind.Denied, g.CX, g.y, g.CZ, e); return e; }
             money -= FetchCost; E(EvKind.Fetched, c.x, c.y, c.z, c.id, id); c.x = c.lx = g.CX; c.z = c.lz = g.CZ; c.y = g.y + .3f; c.yaw = g.rot * 90; c.speed = c.pitch = c.roll = 0; c.moved++; return 0;
         }
     }

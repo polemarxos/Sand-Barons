@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>0.20: the pyramid under the dunes. Its steps are part of the ground, so sand lies on them as on rock; its halls are a cave of their own.</summary>
     public partial class World
     {
-        public bool pyr, pyrSeen, crowned; public float pyrX, pyrZ, pyrY; public const float PyrHalf = 14, PyrStep = 1.4f, PyrRise = .9f, PyrDoorZ = -10.2f; public const int PyrSteps = 9, Seals = 3; public const long CrownPay = 1500000;
+        public bool pyr, pyrSeen, crowned; public float pyrX, pyrZ, pyrY; public const float PyrHalf = 14, PyrStep = 1.4f, PyrRise = .9f, PyrDoorZ = -9.3f; public const int PyrSteps = 9, Seals = 3; public const long CrownPay = 1500000;
         /// <summary>How high the steps are over the foot at this place, or 0 beside it. Local metres.</summary>
         public static float PyrHigh(float a, float b) { if (Math.Abs(a) < 1.7f && b <= -12.6f && b > -15.8f) return (b + 15.8f) * .5625f; float d = Math.Max(Math.Abs(a), Math.Abs(b)); if (d >= PyrHalf) return 0; int k = Math.Min(PyrSteps - 1, (int)((PyrHalf - d) / PyrStep)); if (Math.Abs(a) < 2.3f && b < -8.4f && b > -12.4f) k = 1; return (k + 1) * PyrRise + (d < 1.1f ? (1.1f - d) * 1.3f : 0); }
         public bool OnPyr(float x, float z) => pyr && Math.Abs(x - pyrX) < PyrHalf && Math.Abs(z - pyrZ) < PyrHalf; public bool ByPyr(float x, float z, float r) => pyr && Math.Abs(x - pyrX) < PyrHalf + r && Math.Abs(z - pyrZ) < PyrHalf + r; public Cave Pyramid => caves.Find(c => c.pyr);
@@ -28,9 +28,10 @@ namespace SandBarons
         /// <summary>The door to the king opens when all three seals are found.</summary>
         void PyrDoor()
         {
-            var c = Pyramid; if (c == null) return; c.shut = SealsFound < Seals; crowned = false; for (int i = pyrFinds; i < finds.Count; i++) if (finds[i].kind == FindKind.Crown && finds[i].taken) crowned = true;
+            if (Pyramid == null) return; Sealed();
             if (pyrSeen) return; foreach (var p in players.Values) if (!Below(p.y) && Dist(p.x, p.z, pyrX, pyrZ) < 34) { pyrSeen = true; E(EvKind.PyrSeen, pyrX, pyrY + PyrSteps * PyrRise, pyrZ); return; }
         }
+        public void Sealed() { var c = Pyramid; if (c == null) return; c.shut = SealsFound < Seals; crowned = false; for (int i = pyrFinds; i < finds.Count; i++) if (finds[i].kind == FindKind.Crown && finds[i].taken) crowned = true; }
         /// <summary>How much of it stands free of sand, 0 to 1.</summary>
         public float PyrFree { get { if (!pyr) return 0; int n = 0, a = 0; for (float i = -13; i <= 13; i += 2) for (float j = -13; j <= 13; j += 2) { a++; if (f.Height(pyrX + i, pyrZ + j) - f.Rock(pyrX + i, pyrZ + j) < .15f) n++; } return n / (float)a; } }
         void WritePyr(BinaryWriter o) { o.Write(pyr); o.Write(pyrX); o.Write(pyrZ); o.Write(pyrY); o.Write(pyrSeen); } void ReadPyr(BinaryReader r) { pyr = r.ReadBoolean(); pyrX = r.ReadSingle(); pyrZ = r.ReadSingle(); pyrY = r.ReadSingle(); pyrSeen = r.ReadBoolean(); }

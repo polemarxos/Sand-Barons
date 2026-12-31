@@ -10,7 +10,7 @@ namespace SandBarons
         /// <summary>Nothing solid at this point, so the camera may be there.</summary>
         bool Air(Vector3 p)
         {
-            if (Down) { var c = W.CaveAt(pos.x, pos.z); if (c == null) return false; if (c.tomb || c.hull) return c.Free(p.x, p.z) && p.y > Cave.Depth + .2f && p.y < Cave.Depth + 2.35f; return !c.Closed3(p.x, p.z) && c.Wall(p.x, p.z) > .30f && p.y > c.Floor(p.x, p.z) + .22f && p.y < c.Roof(p.x, p.z) - .28f; }
+            if (Down) { var c = W.CaveAt(pos.x, pos.z); if (c == null) return false; if (c.tomb || c.hull || c.pyr) return c.Free(p.x, p.z) && p.y > Cave.Depth + .2f && p.y < Cave.Depth + 2.35f; return !c.Closed3(p.x, p.z) && c.Wall(p.x, p.z) > .30f && p.y > c.Floor(p.x, p.z) + .22f && p.y < c.Roof(p.x, p.z) - .28f; }
             if (p.y < W.f.Height(p.x, p.z) + .24f || CamHit(p)) return false; if (World.InTent(pos.x, pos.z) && (!World.InTent(p.x, p.z) || p.y > pos.y + 2.05f)) return false; var b = W.At(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.z)); return b == null || p.y > b.y + Views.Solid[(int)b.kind] + .1f || b.kind == BKind.Belt && p.y > b.y + .9f;
         }
         /// <summary>Right after the eyes are in place: turns them to what lies under the dot in the middle of the picture seen from behind.</summary>
