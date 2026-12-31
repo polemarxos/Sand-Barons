@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>0.18: the tracks that lead to something buried, and what lies there.</summary>
     public partial class Views
     {
-        readonly List<Stamp> old = new List<Stamp>(); int oldSeed = -1; float oldFade; Model buried; int buriedOf = -1; readonly List<GameObject> opened = new List<GameObject>(); static readonly float[] Lean = { 3, 0, 2, 2, 5, 13, 3, 9, 8, 0 };
+        readonly List<Stamp> old = new List<Stamp>(); int oldSeed = -1; float oldFade; Model buried; int buriedOf = -1; readonly List<GameObject> opened = new List<GameObject>(); static readonly float[] Lean = { 3, 0, 2, 2, 4, 7, 3, 9, 8, 0 };
         public int TrailMarks => old.Count;
         void Old(int kind, float t, float side, float yaw, float wide, float len, float power, float ahead = 0)
         {
@@ -31,7 +31,7 @@ namespace SandBarons
             if (now < 0) return; if (Mathf.Abs(w.trFade - oldFade) > .06f) { oldFade = w.trFade; pressAll[0] = pressAll[1] = true; }
         }
         float sinkT; /// <summary>Whoever digs below it lets it sink along.</summary>
-        void SinkAlong(float dt) { sinkT -= dt; if (sinkT > 0) return; sinkT = .1f; void One(Transform t, float top) { var p = t.position; float h = 0; for (int i = 0; i < 4; i++) h = Mathf.Max(h - (i == 0 ? 1e4f : 0), w.f.Height(p.x + (i < 2 ? i * 1.2f - .6f : 0), p.z + (i > 1 ? i * 1.2f - 3 : 0))); float y = Mathf.Min(top, h + .02f); if (y < p.y - .005f) t.position = new Vector3(p.x, Mathf.Max(y, p.y - .12f), p.z); } if (buried) One(buried.transform, w.trY); foreach (var g in opened) if (g) One(g.transform, g.transform.position.y); }
+        void SinkAlong(float dt) { sinkT -= dt; if (sinkT > 0) return; sinkT = .1f; void One(Transform t, float top) { var p = t.position; float h = 0; for (int i = 0; i < 4; i++) h = Mathf.Max(h - (i == 0 ? 1e4f : 0), w.f.Height(p.x + (i < 2 ? i * 1.2f - .6f : 0), p.z + (i > 1 ? i * 1.2f - 3 : 0))); float y = Mathf.Min(top, h - .08f); if (y < p.y - .005f) t.position = new Vector3(p.x, Mathf.Max(y, p.y - .12f), p.z); } if (buried) One(buried.transform, w.trY); foreach (var g in opened) if (g) One(g.transform, g.transform.position.y); }
         /// <summary>What was opened stays where it is.</summary>
         public void SecretOpened() { if (!buried) return; opened.Add(buried.gameObject); buried = null; if (opened.Count > 6) { Destroy(opened[0]); opened.RemoveAt(0); } }
         void EndTrail() { old.Clear(); oldSeed = -1; if (buried) Destroy(buried.gameObject); buried = null; foreach (var g in opened) if (g) Destroy(g); opened.Clear(); }

@@ -949,8 +949,9 @@ def secret7():
     part('body'); n = 13; R = []
     for i in range(n):
         t = i / (n - 1) * 2 - 1; w = .62 * (1 - abs(t) ** 2.6) ** .7 + .015; y = t * 1.55; keel = .06 + .34 * abs(t) ** 3; top = .56 + .14 * t * t; R.append([(w * sin(a) if abs(a) < 1.45 else w * (1 if a > 0 else -1), y, keel + (top - keel) * (1 - cos(a)) ** .8) for a in [(-1.5708 + pi * k / 12) for k in range(13)]])
-    for th, m in ((0, 'white'), (.03, 'wood')):
-        bm = bmesh.new(); V = [[bm.verts.new((p[0] * (1 - th * 1.3), p[1] * (1 - th * .6), p[2] + th * (1 if 0 < k < 12 else 0))) for k, p in enumerate(q)] for q in R]; [bm.faces.new((V[i][k], V[i + 1][k], V[i + 1][k + 1], V[i][k + 1])[::1 if th else -1]) for i in range(n - 1) for k in range(12)]; add(bm, m, 0, True)
+    bm = bmesh.new(); V = [[[bm.verts.new((p[0] * (1 - th * 1.3), p[1] * (1 - th * .6), p[2] + th * (1 if 0 < k < 12 else 0))) for k, p in enumerate(q)] for q in R] for th in (0, .03)]   # one closed skin, or a side would be seen through
+    for a in range(2): [bm.faces.new((V[a][i][k], V[a][i + 1][k], V[a][i + 1][k + 1], V[a][i][k + 1])[::1 if a else -1]) for i in range(n - 1) for k in range(12)]
+    [bm.faces.new((V[0][i][k], V[0][i + 1][k], V[1][i + 1][k], V[1][i][k])) for i in range(n - 1) for k in (0, 12)]; [bm.faces.new((V[0][i][k], V[0][i][k + 1], V[1][i][k + 1], V[1][i][k])) for i in (0, n - 1) for k in range(12)]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); add(bm, 'white', 0, True)
     [pipe([(q[k][0], q[k][1], q[k][2] + .01) for q in R], .026, 'blue' if 0 else 'wood', 8) for k in (0, 12)]; [box((0, y, .42), (w, .24, .035), 'wood', .008) for y, w in ((-.75, .92), (0, 1.14), (.75, .92))]; [(tube((s * .30, -.9, .50), (s * .78, .95, .66), .020, 'wood', 10), box((s * .83, 1.17, .68), (.13, .46, .016), 'white', .006, (.08, s * .1, -s * .25))) for s in (-1, 1)]
     lathe([(.20 + .06 * cos(k * pi / 6), .06 * sin(k * pi / 6)) for k in range(13)], 'white', (.0, -.95, .56), (.5, .3, 0), 28); [lathe([(.20 + .064 * cos(k * pi / 6), .064 * sin(k * pi / 6)) for k in range(13)], 'red', (.0, -.95, .56), (.5, .3, 0), 28)] if 0 else None; pipe(bend([(.1, -.2, .46), (.25, .9, .95), (.32, 1.7, 1.25)], .3), .008, 'drywood', 8); lathe([(.09, 0), (.12, .22), (.125, .23)], 'steel', (-.25, .35, .14), n=24)
 @model
