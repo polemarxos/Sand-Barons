@@ -78,10 +78,11 @@ namespace SandBarons
         public static float Deck(float s) => 3.6f + s * .055f; public const float BridgeA = -18, BridgeB = -9.5f, BridgeW = 3.1f, BridgeH = 3.4f, HatchS = 2.5f;
         /// <summary>Is this spot on the hull? "y" is the height of the deck or the roof of the bridge there.</summary>
         public bool Aboard(float x, float z, out float y, float slim = 0) { y = 0; if (!ship) return false; ShipLocal(x, z, out float s, out float l); if (Math.Abs(l) > ShipWide(s)) return false; y = shipY + Deck(s) + (s > BridgeA + slim && s < BridgeB - slim && Math.Abs(l) < BridgeW - slim ? BridgeH : 0); return true; }
-        public bool Hull(float x, float z) => Aboard(x, z, out _); /// <summary>The side of the ship is a wall, and so is the side of its bridge. "y" is the height of the feet or of whatever moves there.</summary>
-        public bool InHull(float x, float z, float y) { if (!ship || !ByHull(x, z, .62f)) return false; ShipLocal(x, z, out float s, out float l); float d = shipY + Deck(s); return y < d - .5f || s > BridgeA - .4f && s < BridgeB + .4f && Math.Abs(l) < BridgeW + .4f && y < d + BridgeH - .5f; }
-        /// <summary>Within r metres of the hull?</summary>
-        public bool ByHull(float x, float z, float r) { if (!ship) return false; ShipLocal(x, z, out float s, out float l); return Math.Abs(s) < ShipLen + r && Math.Abs(l) < ShipWide(Math.Max(-ShipLen + .1f, Math.Min(ShipLen - .1f, s))) + r; }
+        public bool Hull(float x, float z) => Aboard(x, z, out _) || OnPyr(x, z); /// <summary>The side of the ship is a wall, and so is the side of its bridge. "y" is the height of the feet or of whatever moves there.</summary>
+        public bool InHull(float x, float z, float y) { if (!ship || !ByShip(x, z, .62f)) return false; ShipLocal(x, z, out float s, out float l); float d = shipY + Deck(s); return y < d - .5f || s > BridgeA - .4f && s < BridgeB + .4f && Math.Abs(l) < BridgeW + .4f && y < d + BridgeH - .5f; }
+        /// <summary>Within r metres of the hull or the pyramid?</summary>
+        public bool ByHull(float x, float z, float r) => ByPyr(x, z, r) || ByShip(x, z, r);
+        public bool ByShip(float x, float z, float r) { if (!ship) return false; ShipLocal(x, z, out float s, out float l); return Math.Abs(s) < ShipLen + r && Math.Abs(l) < ShipWide(Math.Max(-ShipLen + .1f, Math.Min(ShipLen - .1f, s))) + r; }
         /// <summary>Looks for the place where most of it lies under sand. The same on every PC.</summary>
         void FindShip()
         {
@@ -94,7 +95,7 @@ namespace SandBarons
         void Lay()
         {
             shipS = (float)Math.Sin(shipYaw * Math.PI / 180); shipC = (float)Math.Cos(shipYaw * Math.PI / 180); if (!ship) return; int c = (int)(26 / Field.Size), X = Field.CellX(shipX), Z = Field.CellX(shipZ); for (int j = -c; j <= c; j++) for (int i = -c; i <= c; i++) if (Field.In(X + i, Z + j) && Aboard((X + i) * Field.Size - Field.Half, (Z + j) * Field.Size - Field.Half, out float y, .7f)) f.Raise((Z + j) * Field.N + X + i, y);
-            foreach (var q in finds) if (!Below(q.y) && Hull(q.x, q.z)) q.y = Math.Max(q.y, f.Rock(q.x, q.z) + .15f);
+            foreach (var q in finds) if (!Below(q.y) && Aboard(q.x, q.z, out _)) q.y = Math.Max(q.y, f.Rock(q.x, q.z) + .15f);
             ShipAt(HatchS, 0, out float hx, out float hz); var v = Cave.Ship(8, hx, hz, f.Rock(hx, hz), shipYaw); caves.Add(v); hold = v; var r = new Random(f.Seed * 83 + 7); void In(FindKind k, float s, float l, int value) { v.At(s, l, out float x, out float z); finds.Add(new Find { kind = k, x = x, z = z, y = Cave.Depth + .1f, value = value }); }
             shipFinds = finds.Count; var cab = new[] { (-9.7f, 2.3f), (-4.6f, 2.3f), (-9.7f, -2.3f), (-4.6f, -2.3f) }; int key = r.Next(4); for (int i = 0; i < 4; i++) { if (i == key) In(FindKind.Key, cab[i].Item1, cab[i].Item2, 0); else In(i == (key + 1) % 4 ? FindKind.Page : FindKind.Crate, cab[i].Item1, cab[i].Item2, i == (key + 1) % 4 ? 0 : 20000); }
             In(FindKind.Page, -17.5f, 2.2f, 1); In(FindKind.Crate, -19, -2.6f, 30000); In(FindKind.Crate, 8.2f, 2.2f, 30000); In(FindKind.Crate, 8.6f, -2.4f, 30000); In(FindKind.Page, 14, 2.2f, 2); In(FindKind.Gold, 17.6f, 0, 900000);
@@ -105,7 +106,7 @@ namespace SandBarons
         // ---------------- in the save and in what the others are told
         public void WriteAir(BinaryWriter o) { o.Write((byte)step); o.Write(swept); o.Write(Broke); o.Write(shipSeen); o.Write((byte)twists.Count); foreach (var w in twists) { o.Write(w.id); o.Write(w.x); o.Write(w.z); o.Write(w.yaw); o.Write(w.t); o.Write(w.life); } }
         public void ReadAir(BinaryReader r) { step = r.ReadByte(); swept = r.ReadInt64(); Broke = r.ReadBoolean(); shipSeen = r.ReadBoolean(); int n = r.ReadByte(); twists.Clear(); for (int i = 0; i < n; i++) twists.Add(new Twist { id = r.ReadInt32(), x = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle(), t = r.ReadSingle(), life = r.ReadSingle() }); }
-        void RunTen(float dt) { Pads(); Hoses(dt); Wages(dt); RunSteps(dt); Twists(dt); foreach (var c in cars) if (c.kind == VKind.Airship) RunAir(c, dt); doorT += dt; if (doorT > .3f) { doorT = 0; ShipDoor(); } } float doorT;
+        void RunTen(float dt) { Pads(); Hoses(dt); Wages(dt); RunSteps(dt); Twists(dt); foreach (var c in cars) if (c.kind == VKind.Airship) RunAir(c, dt); doorT += dt; if (doorT > .3f) { doorT = 0; ShipDoor(); PyrDoor(); } } float doorT;
     }
 
     public partial class Cave
@@ -131,6 +132,6 @@ namespace SandBarons
             }
             return c;
         }
-        bool Closed(float wx, float wz) { if (lake) return Deep(wx, wz); if (!shut) return false; Local(wx, wz, out float s, out float l); return Math.Abs(s - DoorS) < .9f && Math.Abs(l) < 1.5f; }
+        bool Closed(float wx, float wz) { if (lake) return Deep(wx, wz); if (!shut) return false; Local(wx, wz, out float s, out float l); return pyr ? Math.Abs(s - KingS) < .9f && Math.Abs(l) < 2.6f : Math.Abs(s - DoorS) < .9f && Math.Abs(l) < 1.5f; }
     }
 }

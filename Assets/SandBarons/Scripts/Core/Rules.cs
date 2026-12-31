@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>What travels on belts. One belt item is a "load": 10 units of sand, or one piece of a product.</summary>
     public enum Item : byte { None, Sand, Red, Black }
 
-    public enum BKind : byte { Belt, Splitter, TradePad, Digger, Solar, Turbine, Tree, Blower, Silo, Thumper, WormDock, Outpost, Battery, Lamp, Filter, Station, Well, RobotHub, Harpoon, Pump, Outlet, Charge, Cable, Funnel, Tunnel, Fire, Count }
+    public enum BKind : byte { Belt, Splitter, TradePad, Digger, Solar, Turbine, Tree, Blower, Silo, Thumper, WormDock, Outpost, Battery, Lamp, Filter, Station, Well, RobotHub, Harpoon, Pump, Outlet, Charge, Cable, Funnel, Tunnel, Fire, Garage, Count }
     public enum VKind : byte { Buggy, Dozer, Truck, Titan, Airship, Sweeper, Boat, Count }
 
     public enum Up : byte { Tool, Pack, Boots, Digger, Worm, Power, Deals, Seal, Engine, Tyres, Blade, Cargo, Hose, Belts, Count }
@@ -73,6 +73,7 @@ namespace SandBarons
             D(BKind.Funnel, "Underground funnel", "Υπόγεια χοάνη", "Its drill crawls under the sand, up to 45 m away, and opens a hole in the floor: the dune sinks away like in an hourglass, sixty diggers' worth. When it is dry there, the drill moves on by itself. Belts can leave from its front and both sides.", "Το τρυπάνι της προχωράει κάτω από την άμμο, ως 45 μ. μακριά, και ανοίγει τρύπα στον πάτο: ο αμμόλοφος βουλιάζει σαν κλεψύδρα, πάνω από εξήντα εκσκαφείς μαζί. Όταν στεγνώσει εκεί, προχωράει μόνο του. Ιμάντες φεύγουν από μπροστά και από τα δύο πλάγια.", 4,4, 180000, 4, 60, 600, true),
             D(BKind.Tunnel, "Tunnel mouth", "Στόμιο σήραγγας", "Build two, up to 140 m apart: a worm of yours of level 3 digs the tunnel between them ($22 a metre). Belts go in and out on both sides, without power, and you can walk through with E.", "Χτίσε δύο, ως 140 μ. μακριά: ένα σκουλήκι σου από επίπεδο 3 σκάβει τη σήραγγα ανάμεσα ($22 το μέτρο). Ιμάντες μπαίνουν και βγαίνουν κι από τις δύο μεριές χωρίς ρεύμα, και με E περνάς κι εσύ.", 3,3, 4000, 4, 0, 120, true),
             D(BKind.Fire, "Campfire", "Φωτιά", "Keeps you warm 6 m around on cold nights. A storm blows it out until it is over.", "Σε ζεσταίνει 6 μ. γύρω τις κρύες νύχτες. Η θύελλα τη σβήνει ώσπου να περάσει.", 1,1, 25, 0, 0, 0, false),
+            D(BKind.Garage, "Garage", "Γκαράζ", "Drive in: the vehicle is cleaned and repaired and pulls stronger for a while. With E it brings home a vehicle you left behind ($200).", "Μπες μέσα με το όχημα: καθαρίζεται, επισκευάζεται και τραβάει πιο δυνατά για ώρα. Με E φέρνει πίσω όχημα που άφησες μακριά ($200).", 6,7, 8000, 2, 0, 0, false),
         };
         static BDef D(BKind k, string en, string el, string ie, string il, int w, int d, int cost, int lic, int pow, int buf, bool o) =>
             new BDef { kind = k, en = en, el = el, infoEn = ie, infoEl = il, w = w, d = d, cost = cost, licence = lic, power = pow, buffer = buf, output = o };

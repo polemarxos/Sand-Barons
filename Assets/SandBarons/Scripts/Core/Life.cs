@@ -44,15 +44,15 @@ namespace SandBarons
         Beast Come(BeastKind k, float x, float z, int hp) { var b = new Beast { id = nextId++, kind = k, x = Math.Max(-153, Math.Min(153, x)), z = Math.Max(-153, Math.Min(153, z)), hp = hp, yaw = (float)rng9.NextDouble() * 6 }; b.tx = b.x; b.tz = b.z; beasts.Add(b); return b; }
         /// <summary>Under a flood light, or by a fire. A lamp has a battery of its own: the night without power is the one it is there for.</summary>
         public bool Lit(float x, float z) { foreach (var b in list) if (b.on && !b.broken && (b.kind == BKind.Lamp && Dist(b.CX, b.CZ, x, z) < Rules.LampReach || b.kind == BKind.Fire && Dist(b.CX, b.CZ, x, z) < 8)) return true; return false; }
-        void RunLife(float dt) { Blasts(); Pace(dt); if (Wilds && ending == 0) { Herd(); Den(); Scorpions(dt); Bandits(dt); Radio(dt); RunTrail(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else if (b.kind == BeastKind.Fox) RunFox(b, dt); else if (b.kind == BeastKind.Pup) RunPup(b, dt); else RunLost(b, dt); } }
+        void RunLife(float dt) { Blasts(); Pace(dt); if (Wilds && ending == 0) { Herd(); Den(); Scorpions(dt); Bandits(dt); RunCamp(dt); Radio(dt); RunTrail(dt); } for (int i = beasts.Count - 1; i >= 0; i--) { var b = beasts[i]; if (!Wilds && b.kind != BeastKind.Worker) continue; b.t += dt; if (b.kind != BeastKind.Worker) b.hurt -= dt; if (b.kind == BeastKind.Camel) RunCamel(b, dt); else if (b.kind == BeastKind.Scorpion) RunScorpion(b, dt); else if (b.kind == BeastKind.Bandit) RunBandit(b, dt); else if (b.kind == BeastKind.Worker) RunWorker(b, dt); else if (b.kind == BeastKind.Fox) RunFox(b, dt); else if (b.kind == BeastKind.Pup) RunPup(b, dt); else RunLost(b, dt); } }
         /// <summary>A blow with a tool, a harpoon or a blast.</summary>
         void Beat(Beast b, int d, int by)
         {
             if (b.hurt > 0 && by > 0) return; b.hurt = .4f; b.hp -= d; E(EvKind.BeastHit, b.x, f.Height(b.x, b.z), b.z, b.id, (int)b.kind); if (b.hp > 0) return;
             if (b.kind == BeastKind.Scorpion) { long v = (long)(40 * Math.Pow(3, LicenceLevel) * Deal); money += v; Earn(v); E(EvKind.BeastGone, b.x, f.Height(b.x, b.z), b.z, (int)b.kind, (int)Math.Min(int.MaxValue, v)); beasts.Remove(b); return; }
-            if (b.kind == BeastKind.Bandit && b.st != 3) Run(b, true);
+            if (b.kind == BeastKind.Bandit && b.st != 3) { if (b.st > 3) { campMen = Math.Max(0, campMen - 1); if (campMen == 0) E(EvKind.CampFree, campX, f.Height(campX, campZ), campZ); } Run(b, true); }
         }
-        bool HitBeast(Player p) { Beast t = null; float bd = 3.4f; foreach (var b in beasts) if ((b.kind == BeastKind.Scorpion || b.kind == BeastKind.Bandit && b.st < 3) && Dist(b.x, b.z, p.x, p.z) < bd) { bd = Dist(b.x, b.z, p.x, p.z); t = b; } if (t == null) return false; Beat(t, 1, p.id); return true; }
+        bool HitBeast(Player p) { Beast t = null; float bd = 3.4f; foreach (var b in beasts) if ((b.kind == BeastKind.Scorpion || b.kind == BeastKind.Bandit && b.st != 3) && Dist(b.x, b.z, p.x, p.z) < bd) { bd = Dist(b.x, b.z, p.x, p.z); t = b; } if (t == null) return false; Beat(t, 1, p.id); return true; }
 
         // ---------------- camels: 0 wild, 1 follows, 2 stays, 3 off to the trade pad, 4 on its way back
         public int CamelCap => Pack * 4; float herdT; bool herded;
@@ -102,20 +102,22 @@ namespace SandBarons
 
         // ---------------- bandits: 0 on their way, 1 stealing, 2 off with the loot, 3 run away empty-handed
         public int nights; bool wasDark; float raidT = -1; public const int Sack = 80;
-        void Bandits(float dt) { bool dark = Sun <= 0; if (dark && !wasDark) { nights++; if (LicenceLevel >= 3 && nights % 2 == 0) raidT = 40 + (float)rng9.NextDouble() * 60; } wasDark = dark; if (raidT < 0) return; raidT -= dt; if (raidT >= 0) return; raidT = -1; Rob(); }
+        void Bandits(float dt) { bool dark = Sun <= 0; if (dark && !wasDark) { nights++; if (LicenceLevel >= 3 && nights % 2 == 0) raidT = 40 + (float)rng9.NextDouble() * 60; } wasDark = dark; if (raidT < 0) return; raidT -= dt; if (raidT >= 0) return; raidT = -1; if (camp || nights >= campRest) Rob(); }
         static bool Purse(BKind k) => k == BKind.Silo || k == BKind.WormDock || k == BKind.Outlet || k == BKind.Station;
         /// <summary>A band comes for the fullest store.</summary>
         public int Rob()
         {
-            Building t = null; float best = 0; foreach (var b in list) if (Purse(b.kind) && !b.broken && b.Total >= 20) { float v = 0; for (int k = 1; k < Rules.Items; k++) v += b.stock[k] * Rules.Price((Item)k); if (v > best) { best = v; t = b; } } if (t == null) return 0; int n = Math.Min(5, Math.Max(2, LicenceLevel - 1 + tier)); double a = rng9.NextDouble() * 6.283; float x = 0, z = 0; for (int k = 0; k < 24; k++, a += .26) { x = t.CX + (float)Math.Cos(a) * 118; z = t.CZ + (float)Math.Sin(a) * 118; if (Math.Abs(x) < 150 && Math.Abs(z) < 150) break; }
+            Building t = null; float best = 0; foreach (var b in list) if (Purse(b.kind) && !b.broken && b.Total >= 20) { float v = 0; for (int k = 1; k < Rules.Items; k++) v += b.stock[k] * Rules.Price((Item)k); if (v > best) { best = v; t = b; } } if (t == null) return 0; int n = Math.Min(5, Math.Max(2, LicenceLevel - 1 + tier)); double a = rng9.NextDouble() * 6.283; float x = 0, z = 0; for (int k = 0; k < 24; k++, a += .26) { x = t.CX + (float)Math.Cos(a) * 118; z = t.CZ + (float)Math.Sin(a) * 118; if (Math.Abs(x) < 150 && Math.Abs(z) < 150) break; } if (camp) { x = campX; z = campZ; }
             for (int i = 0; i < n; i++) { var b = Come(BeastKind.Bandit, x + i % 3 * 2.4f - 2, z + i / 3 * 2.4f, 2); b.target = t.id; } E(EvKind.BanditsCome, t.CX, t.y, t.CZ, n, t.id); return n;
         }
         void Run(Beast b, bool beaten)
         {
-            float r = Math.Max(1, Dist(b.x, b.z, 0, 0)); b.tx = b.x / r * 230; b.tz = b.z / r * 230; b.t = 0; if (!beaten) { b.st = 2; return; } b.st = 3; long v = 0; for (int k = 1; k < Rules.Items; k++) { int n = b.box[k]; b.box[k] = 0; if (n == 0) continue; if (byId.TryGetValue(b.target, out var t) && t.kind != BKind.WormDock) { int m = Math.Min(n, Room(t, (Item)k)); if (m > 0) { t.stock[k] += m; n -= m; } } v += (long)(n * Rules.Price((Item)k) * Deal); } b.load = 0; long bonus = (long)(150 * Math.Pow(3, LicenceLevel - 2) * Deal); v += bonus; money += v; Earn(v); E(EvKind.BeastGone, b.x, f.Height(b.x, b.z), b.z, (int)b.kind, (int)Math.Min(int.MaxValue, v));
+            float r = Math.Max(1, Dist(b.x, b.z, 0, 0)); b.tx = b.x / r * 230; b.tz = b.z / r * 230; b.t = 0; if (!beaten) { b.st = 2; if (camp) { b.tx = campX; b.tz = campZ; } return; } b.st = 3; long v = 0; for (int k = 1; k < Rules.Items; k++) { int n = b.box[k]; b.box[k] = 0; if (n == 0) continue; if (byId.TryGetValue(b.target, out var t) && t.kind != BKind.WormDock) { int m = Math.Min(n, Room(t, (Item)k)); if (m > 0) { t.stock[k] += m; n -= m; } } v += (long)(n * Rules.Price((Item)k) * Deal); } b.load = 0; long bonus = (long)(150 * Math.Pow(3, LicenceLevel - 2) * Deal); v += bonus; money += v; Earn(v); E(EvKind.BeastGone, b.x, f.Height(b.x, b.z), b.z, (int)b.kind, (int)Math.Min(int.MaxValue, v));
         }
         void RunBandit(Beast b, float dt)
         {
+            if (b.st > 3) { RunGuard(b, dt); return; }
+            if (b.st == 2 && camp && Dist(b.x, b.z, campX, campZ) < 4) { if (b.load > 0) { for (int k = 1; k < Rules.Items; k++) campBox[k] += b.box[k]; E(EvKind.Robbed, b.x, f.Height(b.x, b.z), b.z, b.load, 1); } beasts.Remove(b); return; }
             if (b.st >= 2) { Walk(b, b.tx, b.tz, b.st == 2 ? 4.4f : 6.2f, dt); if (Math.Abs(b.x) > 151 || Math.Abs(b.z) > 151 || b.t > 70) { if (b.st == 2 && b.load > 0) E(EvKind.Robbed, b.x, f.Height(b.x, b.z), b.z, b.load); beasts.Remove(b); } if (b.st == 3) return; }
             if (Lit(b.x, b.z)) { b.scare += dt; if (b.scare > .5f) { Run(b, true); return; } } else b.scare = Math.Max(0, b.scare - dt * .5f); if (b.st >= 2) return;
             if (Sun > .15f || !byId.TryGetValue(b.target, out var t) || t.broken) { Run(b, false); return; } float near = Math.Max(t.W, t.D) * .5f + 1.6f;

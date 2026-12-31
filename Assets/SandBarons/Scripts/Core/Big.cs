@@ -132,7 +132,8 @@ namespace SandBarons
         /// <summary>A tomb is a straight line of halls. "s" runs from the ladder to the gold.</summary>
         public const float GoldS = 21; public struct Hall { public float a, b, w, h; } public static readonly Hall[] Halls = { new Hall { a = -25, b = -17, w = 3.4f, h = 4.2f }, new Hall { a = -18.5f, b = -3, w = 1.9f, h = 3.2f }, new Hall { a = -4.5f, b = 5.5f, w = 5.4f, h = 5.2f }, new Hall { a = 4, b = 17, w = 1.9f, h = 3.2f }, new Hall { a = 15.5f, b = 26, w = 5, h = 5.6f } };
         /// <summary>kind 0: spikes that come up out of the floor, 1: a blade that swings across.</summary>
-        public struct Trap { public int kind; public float s, phase, time; } public readonly List<Trap> traps = new List<Trap>();
+        /// <summary>l, w: the middle and half the width of spikes that do not lie in the middle of the way.</summary>
+        public struct Trap { public int kind; public float s, phase, time, l, w; } public readonly List<Trap> traps = new List<Trap>();
         public void At(float s, float side, out float wx, out float wz) { wx = ox + dirX * s - dirZ * side; wz = z + dirZ * s + dirX * side; } public void Local(float wx, float wz, out float s, out float side) { float a = wx - ox, b = wz - z; s = a * dirX + b * dirZ; side = b * dirX - a * dirZ; } public float Dir => dirX == 1 ? 90 : dirX == -1 ? 270 : dirZ == 1 ? 0 : 180;
         public static Cave Tomb(int id, float x, float z, float y, int seed)
         {
@@ -145,6 +146,6 @@ namespace SandBarons
         /// <summary>How far spikes are out, 0 to 1, or where a blade hangs, -1 to 1.</summary>
         public static float State(Trap t, float time) { double p = (time + t.phase) / t.time; p -= Math.Floor(p); if (t.kind == 1) return (float)Math.Sin(p * 6.2832); return p < .5 ? 0 : p < .58 ? (float)((p - .5) / .08) : p < .9 ? 1 : (float)(1 - (p - .9) / .1); }
         /// <summary>Which trap hits someone who stands here now, or -1.</summary>
-        public int Hit(float wx, float wz, float high, float time) { if (!tomb) return -1; Local(wx, wz, out float s, out float l); for (int i = 0; i < traps.Count; i++) { var t = traps[i]; float v = State(t, time); if (t.kind == 0 ? v > .35f && Math.Abs(s - t.s) < .62f && high < .55f : Math.Abs(s - t.s) < .42f && Math.Abs(l - v * 1.75f) < .55f) return i; } return -1; }
+        public int Hit(float wx, float wz, float high, float time) { if (traps.Count == 0) return -1; Local(wx, wz, out float s, out float l); for (int i = 0; i < traps.Count; i++) { var t = traps[i]; float v = State(t, time); if (t.kind == 0 ? v > .35f && Math.Abs(s - t.s) < .62f && Math.Abs(l - t.l) < (t.w > 0 ? t.w : 9) && high < .55f : Math.Abs(s - t.s) < .42f && Math.Abs(l - v * 1.75f) < .55f) return i; } return -1; }
     }
 }
