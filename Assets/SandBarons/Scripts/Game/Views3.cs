@@ -16,6 +16,8 @@ namespace SandBarons
                 now = (byte)(255 * (1 - vary * Random.value)); var up = Vector3.Cross(b - a, side).normalized; if (up.y < 0) up = -up; if (up.sqrMagnitude < .1f) up = Vector3.forward; var s = side * (w * .5f); var c = new[] { a - s, a + s, a + s - up * h, a - s - up * h, b - s, b + s, b + s - up * h, b - s - up * h }; void Q(int i, int j, int k, int l) { int o = v.Count; var nn = Vector3.Cross(c[j] - c[i], c[k] - c[i]).normalized; v.Add(c[i]); v.Add(c[j]); v.Add(c[k]); v.Add(c[l]); for (int q = 0; q < 4; q++) { n.Add(nn); sh.Add(now); } t.Add(o); t.Add(o + 1); t.Add(o + 2); t.Add(o); t.Add(o + 2); t.Add(o + 3); }
                 bool flip = Vector3.Dot(Vector3.Cross(c[1] - c[0], c[5] - c[0]), up) > 0; if (flip) { Q(0, 1, 5, 4); Q(3, 7, 6, 2); Q(1, 2, 6, 5); Q(0, 4, 7, 3); Q(0, 3, 2, 1); Q(4, 5, 6, 7); } else { Q(0, 4, 5, 1); Q(3, 2, 6, 7); Q(1, 5, 6, 2); Q(0, 3, 7, 4); Q(0, 1, 2, 3); Q(4, 7, 6, 5); }
             }
+            /// <summary>As an object of its own near its place: the patterns of the shader need small numbers.</summary>
+            public GameObject Put(string mat, Transform on, Vector3 at) { for (int i = 0; i < v.Count; i++) v[i] -= at; var g = new GameObject(mat); g.transform.SetParent(on, false); g.transform.position = at; g.AddComponent<MeshFilter>().sharedMesh = Make(); g.AddComponent<MeshRenderer>().sharedMaterial = Mats.Get(mat); return g; }
             public Mesh Make() { var m = new Mesh { indexFormat = IndexFormat.UInt32 }; m.SetVertices(v); m.SetNormals(n); m.SetTriangles(t, 0); var c = new Color32[v.Count]; for (int i = 0; i < c.Length; i++) c[i] = new Color32(i < sh.Count ? sh[i] : (byte)255, 0, 0, 255); m.colors32 = c; m.RecalculateBounds(); return m; }
         }
         /// <summary>Rails, sleepers and the posts that carry them over the hollows.</summary>
@@ -86,7 +88,7 @@ namespace SandBarons
                 }
                 for (int j = 0; j < n - 1; j++) for (int i = 0; i < n - 1; i++) { int a = id[j * n + i], b = id[j * n + i + 1], e = id[j * n + n + i], f = id[j * n + n + i + 1]; if (a < 0 || b < 0 || e < 0 || f < 0) continue; if (side == 0) { t.Add(a); t.Add(e); t.Add(b); t.Add(b); t.Add(e); t.Add(f); } else { t.Add(a); t.Add(b); t.Add(e); t.Add(b); t.Add(f); t.Add(e); } }
             }
-            caveM = new Mesh { indexFormat = IndexFormat.UInt32 }; caveM.SetVertices(v); caveM.SetColors(col); caveM.SetTriangles(t, 0); caveM.RecalculateNormals(); caveM.RecalculateBounds(); caveGo.AddComponent<MeshFilter>().sharedMesh = caveM; var re = caveGo.AddComponent<MeshRenderer>(); re.sharedMaterial = Mats.Get("cave"); re.shadowCastingMode = PostFx.quality > 1 ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off;
+            Mats.Get("cave").SetVector("_Org", new Vector4(c.ox, Cave.Depth, c.z, 0)); caveM = new Mesh { indexFormat = IndexFormat.UInt32 }; caveM.SetVertices(v); caveM.SetColors(col); caveM.SetTriangles(t, 0); caveM.RecalculateNormals(); caveM.RecalculateBounds(); caveGo.AddComponent<MeshFilter>().sharedMesh = caveM; var re = caveGo.AddComponent<MeshRenderer>(); re.sharedMaterial = Mats.Get("cave"); re.shadowCastingMode = PostFx.quality > 1 ? ShadowCastingMode.TwoSided : ShadowCastingMode.Off;
             var la = Model.Make("caveladder", caveGo.transform); la.transform.position = Ladder; la.transform.rotation = Quaternion.Euler(0, c.yaw, 0); var r = new System.Random(c.id * 31 + w.f.Seed); shrooms.Clear();
             for (int k = 0, a = 0; a < 1600 && k < (c.lake ? 130 : 70); a++)
             {

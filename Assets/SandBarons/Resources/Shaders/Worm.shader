@@ -34,11 +34,11 @@ Shader "SB/Worm"
             float sc = abs(ring(a, 5, y * 0.33 + 11) - 0.5), scar = (1 - smoothstep(0.0, 0.012, sc)) * step(0.62, ring(a, 3, y * 0.21 + 30)) * (1 - belly); hide = lerp(hide, float3(0.52, 0.36, 0.28), scar * 0.65); H -= scar * 0.012;
             float occ = IN.color.r * (1 - groove * 0.45) * (1 - pit * 0.6), gls = 0.16 + g * 0.16 + horn * 0.16;
             // sand lies on the back and in the folds
-            float lie = saturate(up * 1.25 - 0.20), sand = saturate((sb_noise(float2(a * 40, y * 1.7)) * 0.5 + ring(a, 13, y * 0.7 + 50) * 0.9 - 0.62 + groove * 0.55 + crack * 0.25) * 2.4) * lie; float3 sc2 = float3(0.56, 0.385, 0.235); float gg = 0; float2 gn = 0; if (near > 0.01) sb_grains(float2(a * 8.8, y) + 9, near, sc2, gn, gg);
-            hide = lerp(hide, sc2, sand * 0.92); H += sand * 0.016; gls = lerp(gls, 0.06, sand); hide *= _Tint.rgb;
+            float lie = saturate(up * 1.25 - 0.20), sand = saturate((sb_noise(float2(a * 40, y * 1.7)) * 0.5 + ring(a, 13, y * 0.7 + 50) * 0.9 - 0.80 + groove * 0.50 + crack * 0.22) * 2.6) * lie; float3 sc2 = float3(0.56, 0.385, 0.235); float gg = 0; float2 gn = 0; if (near > 0.01) sb_grains(float2(a * 8.8, y) + 9, near, sc2, gn, gg);
+            hide *= _Tint.rgb; hide = lerp(hide, sc2 * 0.86, sand * 0.88); H += sand * 0.016; gls = lerp(gls, 0.06, sand);
             if (in_ > 0.02)
             {
-                float d = saturate(in_ * 1.25 - 0.22), rib = sin(a * 6.2831853 * 26 + sin(y * 9) * 0.7), f2 = sb_noise(float2(a * 60, y * 7)); H = rib * 0.022 + f2 * 0.030 + sin(y * 17 + f2 * 2) * 0.012;
+                float d = saturate(in_ * 1.25 - 0.22); float rib = sin(a * 6.2831853 * 26 + sin(y * 9) * 0.7), f2 = sb_noise(float2(a * 60, y * 7)); H = rib * 0.022 + f2 * 0.030 + sin(y * 17 + f2 * 2) * 0.012;
                 hide = lerp(float3(0.44, 0.115, 0.085), float3(0.115, 0.018, 0.018), saturate(d * 1.5)) * (0.70 + 0.45 * f2) * (0.85 + 0.15 * rib); hide = lerp(hide, float3(0.008, 0.002, 0.002), saturate(d * 1.9 - 0.85)); gls = 0.80 - f2 * 0.25; occ = IN.color.r * (1 - d * 0.6);
             }
             if (_Rich > 0.01)
