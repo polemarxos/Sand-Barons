@@ -46,7 +46,7 @@ namespace SandBarons
                 Show(wheel, false); for (int i = 0; i < 2; i++) { var m = i == 0 ? l : r; var tilt = Quaternion.Euler(Views.LeverTilt(rig, i), 0, 0); m.transform.SetPositionAndRotation(at + q0 * (Views.LeverFoot(i) + tilt * new Vector3(0, .42f + shake, 0)), q0 * tilt * Quaternion.Euler(6, i == 0 ? 6 : -6, 0)); } return;
             }
             var w = Palm(ref wheel, "swheel"); Show(w, true); var c = new Vector3(0, -.36f + shake, .50f); var lean = Quaternion.Euler(28, 0, 0); float a = Mathf.Clamp(v.steer, -40, 40) * 2.1f; var o = at + q0 * SeatEye(kind); w.transform.SetPositionAndRotation(o + q0 * c, q0 * lean * Quaternion.Euler(0, 0, -a)); w.transform.localScale = Vector3.one * (kind == 0 ? .95f : 1.12f); float R = .166f * w.transform.localScale.x;
-            for (int i = 0; i < 2; i++) { float q = ((i == 0 ? 158 : 22) - a * .62f) * Mathf.Deg2Rad; var m = i == 0 ? l : r; m.transform.SetPositionAndRotation(o + q0 * (c + lean * new Vector3(Mathf.Cos(q) * R, Mathf.Sin(q) * R, 0)), q0 * lean * Quaternion.Euler(8, i == 0 ? 10 : -10, (i == 0 ? 62 : -62) - a * .5f)); }
+            for (int i = 0; i < 2; i++) { float q = ((i == 0 ? 158 : 22) - a * .62f) * Mathf.Deg2Rad; var m = i == 0 ? l : r; m.transform.SetPositionAndRotation(o + q0 * (c + lean * new Vector3(Mathf.Cos(q) * R, Mathf.Sin(q) * R, 0)), q0 * Quaternion.Euler(-12, 0, 0) * Quaternion.Euler(8, i == 0 ? 10 : -10, (i == 0 ? 62 : -62) - a * .5f)); }
         }
         void NoWheel() { Show(wheel, false); Show(palmL, false); Show(palmR, false); Show(wrench, false); }
 
