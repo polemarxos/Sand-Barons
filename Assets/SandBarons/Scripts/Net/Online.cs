@@ -34,7 +34,7 @@ namespace SandBarons
             if (p.loose.Length > 0) { Raw(p, KLoose, 0, p.loose.GetBuffer(), (int)p.loose.Length); p.loose.SetLength(0); }
         }
         void Unpack(Peer p, byte[] d, int at) { while (at + 2 <= d.Length) { int n = d[at] | d[at + 1] << 8; at += 2; if (at + n > d.Length) return; var c = new byte[n]; Buffer.BlockCopy(d, at, c, 0, n); at += n; events.Add(new NetEvent { type = NetEv.Data, conn = p.id, data = c, len = n }); } }
-        void Drop(Peer p, bool say) { if (say) for (int i = 0; i < 2; i++) Raw(p, KBye, 0); if (p.up || !host) events.Add(new NetEvent { type = NetEv.Disconnected, conn = p.id }); peers.Remove(p); }
+        void Drop(Peer p, bool say, int why = 0) { if (say) for (int i = 0; i < 2; i++) Raw(p, KBye, why); if (p.up || !host) events.Add(new NetEvent { type = NetEv.Disconnected, conn = p.id }); peers.Remove(p); }
         void Handle(byte[] d)
         {
             int at = 0; Peer p; if (host) { if (d.Length < 14) return; string cid = Encoding.ASCII.GetString(d, 0, 10); foreach (char c in cid) if (Letters.IndexOf(c) < 0) return; at = 10; p = peers.Find(q => q.cid == cid); int n0 = d[11] | d[12] << 8; if (p == null) { if (d[10] != KHello) return; p = new Peer { cid = cid }; if (n0 != version || away.Contains(cid) || Open != null && !Open()) { Raw(p, KNo, n0 != version ? 1 : 0); return; } p.id = nextId++; p.up = true; p.heard = Now; peers.Add(p); events.Add(new NetEvent { type = NetEv.Connected, conn = p.id }); } }
@@ -42,7 +42,7 @@ namespace SandBarons
             byte kind = d[at]; int n = d[at + 1] | d[at + 2] << 8 | d[at + 3] << 16; at += 4; p.heard = Now; switch (kind)
             {
                 case KHello: if (host) Raw(p, KWelcome, 0); break; case KWelcome: if (!host && !p.up) { p.up = true; Status = "Connected"; events.Add(new NetEvent { type = NetEv.Connected, conn = 0 }); } break;
-                case KNo: if (!host && !p.up) { Status = n == 1 ? "version" : "closed"; Drop(p, false); } break; case KBye: if (!host) Status = "bye"; Drop(p, false); break; case KLoose: if (p.up) Unpack(p, d, at); break;
+                case KNo: if (!host && !p.up) { Status = n == 1 ? "version" : "closed"; Drop(p, false); } break; case KBye: if (!host) Status = n == 1 ? "silent" : "bye"; Drop(p, false); break; case KLoose: if (p.up) Unpack(p, d, at); break;
                 case KBatch:
                     if (!p.up || n < p.got) break; if (n > p.got) { if (p.early.Count < 200) { var c = new byte[d.Length - at]; Buffer.BlockCopy(d, at, c, 0, c.Length); p.early[n] = c; } Again(p); break; }
                     Unpack(p, d, at); p.got++; while (p.early.TryGetValue(p.got, out var e)) { p.early.Remove(p.got); Unpack(p, e, 0); p.got++; } break;
@@ -57,7 +57,7 @@ namespace SandBarons
         {
             while (link.In.TryDequeue(out var m)) if (m.data.Length > 0) Handle(m.data); double t = Now;
             if (!host && peers.Count > 0 && !peers[0].up) { var p = peers[0]; Status = link.Up ? "Waiting for the host" : link.Why != "" ? "server" : "Connecting"; if (link.Up && t - p.pinged > .7) { p.pinged = t; Raw(p, KHello, version); } if (t > 16) { Status = link.Ever ? "nobody" : "server"; Drop(p, false); } }
-            if (t - flushAt > .022) { flushAt = t; for (int i = peers.Count - 1; i >= 0; i--) { var p = peers[i]; if (!p.up) continue; Flush(p); if (t - p.pinged > (p.kept > 0 || p.got != p.sent ? .35 : 1.5)) { p.pinged = t; p.sent = p.got; Raw(p, KPing, p.got, new[] { (byte)p.next, (byte)(p.next >> 8), (byte)(p.next >> 16) }, 3); } if (t - p.heard > 32) Drop(p, true); /* longer than a hanging line needs to be laid anew */ } }
+            if (t - flushAt > .022) { flushAt = t; for (int i = peers.Count - 1; i >= 0; i--) { var p = peers[i]; if (!p.up) continue; Flush(p); if (t - p.pinged > (p.kept > 0 || p.got != p.sent ? .35 : 1.5)) { p.pinged = t; p.sent = p.got; Raw(p, KPing, p.got, new[] { (byte)p.next, (byte)(p.next >> 8), (byte)(p.next >> 16) }, 3); } if (t - p.heard > 32) Drop(p, true, 1); /* 1 = you were silent for too long, come again; the host has not left. Longer than a hanging line needs to be laid anew */ } }
             if (host && t - toldAt > 8 && link.Up) { toldAt = t; Tell(); } into.AddRange(events); events.Clear();
         }
         /// <summary>The door has changed: put it in the list, or take it out, at once.</summary>
