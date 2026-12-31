@@ -22,7 +22,7 @@ namespace SandBarons
             }
             W.secrets = 0b1001101011; G.hud.Book(); yield return Frames(4); yield return Shot("430_book"); W.secrets = 1023; G.hud.Open("goals"); yield return Frames(3); yield return Shot("431_goals"); G.hud.Open("");
             for (int k = 0; k < 6; k++) { G.hud.Cat(k); G.hud.Open("build"); yield return Frames(3); yield return Shot("44" + k + "_build" + k); } G.hud.Open(""); var all = new HashSet<BKind>(); foreach (var q in Hud.Cats) if (q != null) foreach (var b in q) Ok(all.Add(b), b + " is in one group"); Ok(all.Count == (int)BKind.Count, "every machine is in a group");
-            W.LayTrail(0); W.storm = 5; for (int i = 0; i < 44; i++) { W.storm = 5; yield return Wait(20); } Ok(W.trOn == 0, "the storm wiped the tracks"); W.storm = 0; W.stormIn = 1e9f; yield return Wait(10);
+            World.Wilds = true; W.LayTrail(0); W.trNear = false; W.storm = 5; for (int i = 0; i < 44; i++) { W.storm = 5; yield return Wait(20); } World.Wilds = false; Ok(W.trOn == 0, "the storm wiped the tracks"); W.storm = 0; W.stormIn = 1e9f; yield return Wait(10);
         }
     }
 }
