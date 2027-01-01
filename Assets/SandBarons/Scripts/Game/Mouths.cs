@@ -7,7 +7,7 @@ namespace SandBarons
         readonly Vector4[] holeAt = new Vector4[12], holeY = new Vector4[12]; float holeT; Transform rope;
         void Mouths(float dt)
         {
-            holeT -= dt; if (holeT > 0) return; holeT = .2f; int n = 0; foreach (var c in w.caves) { if (c.pyr || n >= 12 || !w.Open(c)) continue; holeAt[n] = new Vector4(c.x, c.z, c.hull ? 1.75f : c.tomb ? 1.62f : 2.0f, c.tomb ? 1 : 0); holeY[n] = new Vector4(c.y + .55f, 0, Mathf.Sin(c.yaw * Mathf.Deg2Rad), Mathf.Cos(c.yaw * Mathf.Deg2Rad)); n++; }
+            holeT -= dt; if (holeT > 0) return; holeT = .2f; int n = 0; foreach (var c in w.caves) { if (c.pyr || n >= 12 || !w.Open(c)) continue; holeAt[n] = new Vector4(c.x, c.z, c.hull ? 1.75f : c.tomb ? 1.62f : 1.74f, c.tomb ? 1 : 0); holeY[n] = new Vector4(c.y + (c.tomb ? .95f : .6f), c.tomb || c.hull ? 0 : c.y, Mathf.Sin(c.yaw * Mathf.Deg2Rad), Mathf.Cos(c.yaw * Mathf.Deg2Rad)); n++; }
             Shader.SetGlobalVectorArray("_Holes", holeAt); Shader.SetGlobalVectorArray("_HoleY", holeY); Shader.SetGlobalFloat("_HoleN", n);
         }
         /// <summary>The rope down from the roof, "high" above the floor, with its loose end on the ground.</summary>
@@ -19,11 +19,11 @@ namespace SandBarons
         /// <summary>The shaft in the roof of a cave. The roof itself is cut open by its shader (_Vent), this begins where it is cut.</summary>
         void Chimney(Cave c, float high, int s0)
         {
-            const int A = 44; var v = new List<Vector3>(); var t = new List<int>(); var col = new List<Color32>(); float top = Ladder.y + high + 2.1f; var R = new[] { 1.62f, 1.44f, 1.34f, 1.42f, 1.24f, 1.20f, 1.32f, 1.16f, 1.10f }; int B = R.Length;
+            const int A = 44; var v = new List<Vector3>(); var t = new List<int>(); var col = new List<Color32>(); float top = Ladder.y + high + 2.1f; var R = new[] { 2.7f, 1.56f, 1.44f, 1.34f, 1.42f, 1.24f, 1.20f, 1.32f, 1.16f, 1.10f }; int B = R.Length;
             for (int j = 0; j < B; j++) for (int i = 0; i <= A; i++)
             {
-                float a = (i % A) * Mathf.PI * 2 / A, n = (Field.Noise(Mathf.Cos(a) * 2.1f + 7, Mathf.Sin(a) * 2.1f + 7, s0 + 31) - .5f) * .5f + (Field.Noise(Mathf.Cos(a) * 5 + 7, Mathf.Sin(a) * 5 + j * .7f, s0 + 33) - .5f) * .22f, r = R[j] + n * Mathf.Min(1, j * .6f), x = c.SX + Mathf.Cos(a) * r, z = c.SZ + Mathf.Sin(a) * r, u = j / (B - 1f);
-                float rough = (Field.Noise(x * 1.9f, z * 1.9f, s0 + 1) - .5f) * .30f + (Field.Noise(x * 4.3f, z * 4.3f, s0 + 3) - .5f) * .13f, y = c.Roof(x, z) + rough * 1.6f + .10f; if (j > 0) { float y0 = c.Roof(c.SX + Mathf.Cos(a) * 1.5f, c.SZ + Mathf.Sin(a) * 1.5f); y = Mathf.Lerp(y0, top, Mathf.Pow(u, .9f)) + n * .3f * (1 - u); }
+                float a = (i % A) * Mathf.PI * 2 / A, n = (Field.Noise(Mathf.Cos(a) * 2.1f + 7, Mathf.Sin(a) * 2.1f + 7, s0 + 31) - .5f) * .5f + (Field.Noise(Mathf.Cos(a) * 5 + 7, Mathf.Sin(a) * 5 + j * .7f, s0 + 33) - .5f) * .22f, r = R[j] + n * Mathf.Min(1, Mathf.Max(0, j - 1) * .6f), x = c.SX + Mathf.Cos(a) * r, z = c.SZ + Mathf.Sin(a) * r, u = Mathf.Max(0, j - 1) / (B - 2f);
+                float rough = (Field.Noise(x * 1.9f, z * 1.9f, s0 + 1) - .5f) * .30f + (Field.Noise(x * 4.3f, z * 4.3f, s0 + 3) - .5f) * .13f, y = c.Roof(x, z) + rough * 1.6f + (j == 0 ? .10f : .02f); if (j > 1) { float y0 = c.Roof(c.SX + Mathf.Cos(a) * 1.5f, c.SZ + Mathf.Sin(a) * 1.5f); y = Mathf.Lerp(y0, top, Mathf.Pow(u, .9f)) + n * .3f * (1 - u); }
                 v.Add(new Vector3(x, y, z)); col.Add(new Color32((byte)(255 * Mathf.Lerp(.55f, 1, u)), 255, 0, 255));
             }
             for (int j = 0; j < B - 1; j++) for (int i = 0; i < A; i++) { int a = j * (A + 1) + i, e = a + A + 1; t.Add(a); t.Add(a + 1); t.Add(e); t.Add(a + 1); t.Add(e + 1); t.Add(e); }

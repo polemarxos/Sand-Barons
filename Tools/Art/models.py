@@ -969,7 +969,7 @@ def cavemouth():
     for A, B in zip(g, g[1:]):
         for q in range(N): bm.faces.new((A[q], B[q], B[(q + 1) % N], A[(q + 1) % N]))
     # the ring is open at the bottom: recalc would turn it round, so the way the faces look is set by hand
-    inward(add(bm, 'rock', 0, True)); lathe([(2.3, -6.55), (0, -6.55)], 'hole', n=32)
+    inward(add(bm, 'rock', 0, True)); box((0, 0, -6.5), (5, 5, .2), 'hole', .001)
     for k in range(26):   # the topmost layer has broken into plates that lie loose round the edge
         a = k * 2 * pi / 26 * 2 + random.uniform(-.10, .10) + (.12 if k >= 13 else 0); ring = k >= 13; r = (1.74 if ring else 2.22) + random.uniform(-.07, .08); w_ = random.uniform(.30, .44) if ring else random.uniform(.36, .58)
         if ring and abs(a % (2 * pi) - pi / 2) < .30: continue
@@ -1300,9 +1300,9 @@ def shaft4(w, z, mat):
     for k in range(4):
         a = k * pi / 2; R = Euler((0, 0, a)).to_matrix(); n = 9
         for j in range(n): h = -z / n; [box(R @ Vector(((i - 1 + (.5 if j % 2 else 0)) * .96 * w - .0, w + .26 + random.uniform(-.02, .03), -.05 - h * (j + .5))), (.95 * w, .5, h * .97), mat, .03, (0, 0, a)) for i in range(3 if j % 2 == 0 else 2)]
-    [box(Euler((0, 0, k * pi / 2)).to_matrix() @ Vector((0, w + .42, z / 2 - .1)), (2 * w + 1, .3, -z), mat, .01, (0, 0, k * pi / 2)) for k in range(4)]; lathe([(2.2, z), (0, z)], 'hole', n=24)
+    [box(Euler((0, 0, k * pi / 2)).to_matrix() @ Vector((0, w + .42, z / 2 - .1)), (2 * w + 1, .3, -z), mat, .01, (0, 0, k * pi / 2)) for k in range(4)]; box((0, 0, z), (4, 4, .2), 'hole', .001)
 def shaft8(w, z, mat):
-    lathe([(w, -.15), (w, -1.6), (w + .03, -1.62), (w + .03, -1.70), (w, -1.72), (w, -3.2), (w + .03, -3.22), (w + .03, -3.3), (w, -3.32), (w, z)], mat, n=8, rot=(0, 0, pi / 8)); inward(cur['objs'][-1][0]); lathe([(2, z + .05), (0, z + .05)], 'hole', n=24)
+    lathe([(w, -.15), (w, -1.6), (w + .03, -1.62), (w + .03, -1.70), (w, -1.72), (w, -3.2), (w + .03, -3.22), (w + .03, -3.3), (w, -3.32), (w, z)], mat, n=8, rot=(0, 0, pi / 8)); inward(cur['objs'][-1][0]); box((0, 0, z + .05), (3, 3, .1), 'hole', .001)
 @model
 def tombmouth():
     """A square of cut stone round a shaft, with a broken lid and two jackals of stone."""

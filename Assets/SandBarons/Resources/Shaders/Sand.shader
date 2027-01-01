@@ -18,7 +18,9 @@ Shader "SB/Sand"
         float4 _Holes[12]; float4 _HoleY[12]; float _HoleN;   // mouths of caves: xz and radius, height of the rock there
         struct Input { float3 wp; float4 color : COLOR; float3 wn; };
         struct SO { fixed3 Albedo; fixed3 Normal; half3 Emission; half Rough; half Glint; fixed Alpha; half Occ; half Gloss; };
-        void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz; o.wn = UnityObjectToWorldNormal(v.normal); v.tangent = float4(1, 0, 0, -1); }
+        void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
+            // sand slides down to the lip of a cave mouth
+            for (int hk = 0; hk < 12; hk++) { if (hk >= (int)_HoleN || abs(_HoleY[hk].y) < 0.001) continue; float hd = distance(o.wp.xz, _Holes[hk].xy); if (hd < 4) o.wp.y = min(o.wp.y, _HoleY[hk].y + 0.16 + max(0, hd - 1.75) * 0.75); } v.vertex = mul(unity_WorldToObject, float4(o.wp, 1)); o.wn = UnityObjectToWorldNormal(v.normal); v.tangent = float4(1, 0, 0, -1); }
         // sand scatters: soft at the edge of light, a little warm glow against the sun, tiny glints
         half4 LightingDune (SO s, half3 V, UnityGI gi)
         {
