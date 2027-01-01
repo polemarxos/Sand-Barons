@@ -7,7 +7,7 @@ namespace SandBarons
         readonly Vector4[] holeAt = new Vector4[12], holeY = new Vector4[12]; float holeT; Transform rope;
         void Mouths(float dt)
         {
-            holeT -= dt; if (holeT > 0) return; holeT = .2f; int n = 0; foreach (var c in w.caves) { if (c.pyr || n >= 12 || !w.Open(c)) continue; holeAt[n] = new Vector4(c.x, c.z, c.hull ? 1.75f : c.tomb ? 1.62f : 1.74f, c.tomb ? 1 : 0); holeY[n] = new Vector4(c.y + (c.tomb ? .95f : .6f), c.tomb || c.hull ? 0 : c.y, Mathf.Sin(c.yaw * Mathf.Deg2Rad), Mathf.Cos(c.yaw * Mathf.Deg2Rad)); n++; }
+            holeT -= dt; if (holeT > 0) return; holeT = .2f; int n = 0; foreach (var c in w.caves) { if (c.pyr || n >= 12 || !w.Open(c)) continue; holeAt[n] = new Vector4(c.x, c.z, c.hull ? 1.75f : c.tomb ? 1.46f : 1.74f, c.tomb ? 1 : 0); holeY[n] = new Vector4(c.y + (c.tomb ? .95f : .6f), c.tomb || c.hull ? 0 : c.y, Mathf.Sin(c.yaw * Mathf.Deg2Rad), Mathf.Cos(c.yaw * Mathf.Deg2Rad)); n++; }
             Shader.SetGlobalVectorArray("_Holes", holeAt); Shader.SetGlobalVectorArray("_HoleY", holeY); Shader.SetGlobalFloat("_HoleN", n);
         }
         /// <summary>The rope down from the roof, "high" above the floor, with its loose end on the ground.</summary>
