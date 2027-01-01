@@ -16,11 +16,12 @@ Shader "SB/Crystal"
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
             float3 V = normalize(_WorldSpaceCameraPos - IN.wp), N = normalize(IN.wn); float nv = saturate(dot(N, V)), rim = pow(1 - nv, 2.5);
-            float v1 = vein(IN.op - IN.ov * 0.10), v2 = vein(IN.op * 1.7 - IN.ov * 0.45 + 5), cloudy = sb_noise(IN.op.xz * 1.4 + IN.op.y * 0.9);
-            float3 c = lerp(_Deep.rgb, _Color.rgb, saturate(0.25 + 0.55 * cloudy + rim * 0.6)); c += _Color.rgb * (v1 * 0.22 + v2 * 0.16); float3 fr = sb_noise(IN.op.xy * 9 + IN.op.z * 7) * sb_noise(IN.op.zy * 21 + 3); c = lerp(c, float3(0.62, 0.66, 0.66), saturate(fr * 0.8 + smoothstep(0.35, -0.1, IN.op.y) * 0.35));
-            float lum = dot(unity_AmbientSky.rgb, 0.333), thru = pow(saturate(dot(-V, normalize(_WorldSpaceLightPos0.xyz)) * 0.5 + 0.5), 4) * saturate(_WorldSpaceLightPos0.y * 4);
-            o.Albedo = c * 0.55; o.Metallic = 0; o.Smoothness = _Smooth - cloudy * 0.12; o.Occlusion = lerp(1, IN.color.r, 0.7);
-            o.Emission = _Color.rgb * ((v1 * 0.12 + v2 * 0.10 + rim * 0.30 + thru * 0.60) * lum * lerp(0.6, 1, IN.color.r) + _Glow * (0.5 + 0.4 * v1 + 0.3 * v2)); o.Alpha = 1;
+            // clear stone: what you see in it is the sky and the ground behind, bent by every face its own way, with clouds and a few cracks inside
+            float3 face = floor(N * 7 + 0.5); float h1 = sb_hash(face.xy + face.z * 3.7), h2 = sb_hash(face.zy + face.x * 5.1); float3 rd = refract(-V, N, 0.64); float bend = rd.y + (h1 - 0.5) * 0.9 + (sb_noise(IN.op.xy * 1.1 - IN.ov.xy * 0.6 + h2 * 9) - 0.5) * 0.5;
+            float3 sky = unity_AmbientSky.rgb * float3(0.95, 1.05, 1.15), gnd = unity_AmbientGround.rgb * 0.75, env = lerp(gnd, sky, smoothstep(-0.55, 0.35, bend)); float crack = pow(saturate(1 - abs(sb_noise(IN.op.zy * 1.6 - IN.ov.zy * 0.35 + IN.op.x * 1.3) - 0.5) * 22), 2) * smoothstep(0.45, 0.7, sb_noise(IN.op.xz * 2.1 + 3));
+            float milk = smoothstep(0.45, 0.85, sb_noise(IN.op.xy * 1.3 - IN.ov.xy * 0.25 + 7)) * 0.5 + smoothstep(0.30, 0.0, frac(IN.op.y * 0.02 + 0.5) - 0.5 + 0.1) * 0.25; float thru = pow(saturate(dot(-V, normalize(_WorldSpaceLightPos0.xyz)) * 0.5 + 0.5), 5) * saturate(_WorldSpaceLightPos0.y * 4);
+            float3 tint = lerp(_Deep.rgb * 1.6, _Color.rgb, saturate(0.45 + 0.35 * h2 + rim * 0.5)); o.Albedo = lerp(_Deep.rgb * 0.35, float3(0.50, 0.55, 0.57) * (_Color.rgb + 0.35), saturate(milk * 0.45 + crack * 0.35)); o.Metallic = 0; o.Smoothness = _Smooth; o.Occlusion = lerp(1, IN.color.r, 0.6);
+            o.Emission = env * tint * (0.62 + 0.25 * rim) * lerp(0.55, 1, IN.color.r) * (1 - milk * 0.4) + _LightColor0.rgb * _Color.rgb * thru * 0.35 + _Color.rgb * _Glow * (0.6 + crack); o.Alpha = 1;
         }
         ENDCG
     }

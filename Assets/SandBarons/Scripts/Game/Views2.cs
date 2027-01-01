@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>What a player can choose for the suit. Packed in one number: suit colour, trim colour, hat.</summary>
     public static class Looks
     {
-        public static readonly Color[] Trim = { H(0xE08A1E), H(0xC22F27), H(0x2F7FD0), H(0x3E9E4B), H(0x8A4BC2), H(0xE7C93A), H(0x2B2E33), H(0xF06FA8), H(0x35D0B8), H(0xF4F2EC), H(0xD4AF37), H(0x6C3FE0) }, Suit = { H(0xD2C5AC), H(0xDCD6CA), H(0x4A4F57), H(0x6E7F5A), H(0x9C5B3C), H(0x3F5C7A), H(0x1E2024), H(0xB8912F), H(0x7A2E2A), H(0x2F6F62) };
+        public static readonly Color[] Trim = { H(0xB97A35), H(0x9C3A30), H(0x3F6C98), H(0x557A4C), H(0x6F4E86), H(0xC3A44C), H(0x2B2E33), H(0xB9748C), H(0x4E938A), H(0xDAD5C8), H(0xB89842), H(0x574A96) }, Suit = { H(0xD2C5AC), H(0xDCD6CA), H(0x4A4F57), H(0x6E7F5A), H(0x9C5B3C), H(0x3F5C7A), H(0x1E2024), H(0xB8912F), H(0x7A2E2A), H(0x2F6F62) };
         public static readonly string[] HatEn = { "None", "Crown", "Cowboy", "Antenna", "Top hat", "Miner", "Pharaoh", "Propeller", "Little worm", "Halo", "Teeth crown" }, HatEl = { "Τίποτα", "Κορώνα", "Καουμπόικο", "Κεραία", "Ημίψηλο", "Κράνος ορυχείου", "Φαραώ", "Έλικας", "Σκουληκάκι", "Φωτοστέφανο", "Στέμμα δοντιών" };
         static Color H(int h) => new Color((h >> 16) / 255f, (h >> 8 & 255) / 255f, (h & 255) / 255f);
         public static int Pack(int trim, int suit, int hat) => trim | suit << 4 | hat << 8; public static int T(int l) => (l & 15) % Trim.Length; public static int S(int l) => (l >> 4 & 15) % Suit.Length; public static int Hat(int l) => (l >> 8 & 15) % HatEn.Length;
