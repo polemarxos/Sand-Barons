@@ -237,7 +237,7 @@ namespace SandBarons
 
     public partial class Avatar : MonoBehaviour
     {
-        public Player p; public Vector3? seat; public World w; public Dust dust; public bool plain, wave; public readonly Gait gait = new Gait(); public float Miss, emoteT; public int emote; Model m, tool; int toolN = -1, look = -1; public int face, job; public bool stand; Model kit, kit2, mask; float jobK, tapT, blink; Light lamp; Vector3 pos; float yaw, pitch, swing, kneel, work, suck, hy, idleT, idleK, stormK; int idleN; public int Force = -1; Spring hand;
+        public Player p; public Vector3? seat; public World w; public Dust dust; public bool plain, wave; public readonly Gait gait = new Gait(); public float Miss, emoteT; public int emote; Model m, tool; int toolN = -1, look = -1; public int face, job; public bool stand; Model kit, kit2, mask; float jobK, tapT, blink, seeK, seeY, seeP, standK, leanK; Light lamp; Vector3 pos; float yaw, pitch, swing, kneel, work, suck, hy, idleT, idleK, stormK; int idleN; public int Force = -1; Spring hand;
         static readonly string[] Side = { "L", "R" };
         public void Init(Player q)
         {
@@ -306,6 +306,15 @@ namespace SandBarons
                 default: { float s = Mathf.Abs(Mathf.Sin(T * 11)); aR.localRotation = E(-62, -20 - 14 * s, 0); aL.localRotation = E(-62, 20 + 14 * s, 0); fR.localRotation = E(-46, -22, 0); fL.localRotation = E(-46, 22, 0); break; }
             }
         }
+        /// <summary>People look at whoever comes up to them, for a while, and then back at what they were doing.</summary>
+        void Glance(bool own, bool busy, float dt)
+        {
+            bool on = false; float ty = yaw, tp = pitch; if (!own && (plain || face > 0) && !busy && w != null && Mathf.Repeat(Time.time * .13f + p.id * .61f, 1) < .72f)
+            {
+                float bd = 7; foreach (var q in w.players.Values) { float dx = q.x - p.x, dz = q.z - p.z, d = Mathf.Sqrt(dx * dx + dz * dz); if (d > bd || d < .4f || q.id == p.id || Mathf.Abs(q.y - p.y) > 3) continue; float a = Mathf.Atan2(dx, dz) * Mathf.Rad2Deg; if (Mathf.Abs(Mathf.DeltaAngle(gait.yaw, a)) > 78) continue; bd = d; on = true; ty = a; tp = Mathf.Atan2(p.y - q.y, d) * Mathf.Rad2Deg; }
+            }
+            seeK = Mathf.MoveTowards(seeK, on ? 1 : 0, dt * 2); if (on) { seeY = seeK < .05f ? ty : Mathf.LerpAngle(seeY, ty, 1 - Mathf.Exp(-dt * 5)); seeP = Mathf.Lerp(seeP, tp, 1 - Mathf.Exp(-dt * 5)); }
+        }
         public void Tick(float dt)
         {
             bool own = p.id == Game.I.myId;
@@ -315,9 +324,13 @@ namespace SandBarons
             kneel = Mathf.MoveTowards(kneel, busy && n < 2 && gait.k < .1f ? 1 : 0, dt * 2.8f); float kn = kneel * kneel * (3 - 2 * kneel), wk = work * work * (3 - 2 * work); gait.Tick(pos, yaw, kn, dt); float k = gait.k, cy = gait.Cycle * 6.2832f;
             // body: hips over the feet, chest turned to where he looks, head steady
             var ln = gait.Lean; transform.SetPositionAndRotation(pos, Quaternion.Euler(0, gait.yaw, 0)); var fL = transform.InverseTransformPoint(gait.f[0].p); var fR = transform.InverseTransformPoint(gait.f[1].p); float sway = Mathf.Sin(cy + .6f) * .018f * k, tw = Mathf.Clamp((fR.z - fL.z) * 14, -9, 9) * k, turn = Mathf.DeltaAngle(gait.yaw, yaw);
-            hips.localPosition = new Vector3(sway, hy - gait.Down, -.05f * kn); hips.localRotation = Quaternion.Euler(ln.x * .35f, -tw, ln.z * .5f + Mathf.Sin(cy + .6f) * 2.2f * k);
-            Swing.At(n, n >= 3 ? suck : swing, out var sp3, out var sr, out bool load); float dig = n < 3 && swing > 0 ? Mathf.Sin(Mathf.Clamp01(swing / .72f) * Mathf.PI) : 0; chest.localRotation = Quaternion.Euler(ln.x * .65f + wk * (n == 2 ? 12 + 12 * dig : n >= 3 ? 6 : 14 + 12 * dig) + Mathf.Sin(br) * .9f, turn + tw * 1.7f + wk * (n == 2 ? 14 - 20 * dig : 0), ln.z * .5f - Mathf.Sin(cy + .6f) * 1.6f * k);
-            var see = Quaternion.Euler(Mathf.Clamp(pitch + wk * 8, -50, 48) + Mathf.Sin(br * .37f) * 1.2f * (1 - k), yaw + Mathf.Sin(br * .23f) * 2.5f * (1 - k) * (1 - wk), 0); head.rotation = Quaternion.Slerp(chest.rotation, see, .92f);
+            // standing: the weight rests on one leg, then on the other; in a storm the whole body leans against the wind
+            standK = Mathf.MoveTowards(standK, k < .05f && kn <= 0 && !gait.air && !busy ? 1 : 0, dt * 1.5f); float rest = Mathf.Sin(Time.time * .31f + p.id * 2.1f); rest = Mathf.Sign(rest) * Mathf.SmoothStep(0, 1, Mathf.Clamp01(Mathf.Abs(rest) * 2.2f)) * standK * standK * (3 - 2 * standK); sway += rest * .034f;
+            leanK = Mathf.MoveTowards(leanK, Env.Storm > .4f && !World.Below(p.y) && !World.InTent(p.x, p.z) ? 1 : 0, dt * .8f); var wind = Quaternion.Euler(0, -gait.yaw, 0) * new Vector3(Rules.WindX, 0, Rules.WindZ) * (leanK * (7 + 3 * Mathf.PerlinNoise(Time.time * .9f, p.id))); ln += new Vector3(-wind.z, 0, wind.x);
+            hips.localPosition = new Vector3(sway, hy - gait.Down - Mathf.Abs(rest) * .008f, -.05f * kn); hips.localRotation = Quaternion.Euler(ln.x * .35f, -tw, ln.z * .5f + Mathf.Sin(cy + .6f) * 2.2f * k + rest * 3.4f);
+            Swing.At(n, n >= 3 ? suck : swing, out var sp3, out var sr, out bool load); float dig = n < 3 && swing > 0 ? Mathf.Sin(Mathf.Clamp01(swing / .72f) * Mathf.PI) : 0; chest.localRotation = Quaternion.Euler(ln.x * .65f + wk * (n == 2 ? 12 + 12 * dig : n >= 3 ? 6 : 14 + 12 * dig) + Mathf.Sin(br) * .9f, turn + tw * 1.7f + wk * (n == 2 ? 14 - 20 * dig : 0), ln.z * .5f - Mathf.Sin(cy + .6f) * 1.6f * k - rest * 4.6f);
+            Glance(own, busy, dt);
+            var see = Quaternion.Euler(Mathf.Clamp(Mathf.Lerp(pitch, seeP, seeK) + wk * 8, -50, 48) + Mathf.Sin(br * .37f) * 1.2f * (1 - k), Mathf.LerpAngle(yaw, seeY, seeK) + Mathf.Sin(br * .23f) * 2.5f * (1 - k) * (1 - wk), 0); head.rotation = Quaternion.Slerp(chest.rotation, see, .92f);
             emoteT -= dt; if (emoteT > 0) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Pose(br); return; } if (!plain && (p.song & 7) != 0) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Music(dt); return; } if (gear) { Destroy(gear.gameObject); gear = null; gearN = 0; } if (job == 5) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Job(k, dt); return; } if (kit && !plain) kit.gameObject.SetActive(false); if (plain) { Swim(fL, k, br); Feet(); if (job > 0) Job(k, dt); return; }
             if (toolN != n) { if (tool) Destroy(tool.gameObject); toolN = n; tool = Model.Make("tool" + n, chest); foreach (var q in new[] { "handR", "handL" }) if (tool.P(q)) tool.P(q).gameObject.SetActive(false); hand.v += new Vector3(0, -2.2f, -.6f); } var ld = tool.P("load"); if (ld) ld.gameObject.SetActive(load || n >= 3);
             float down = Mathf.Clamp(pitch, -30, 60) * .45f; var h = hand.To(new Vector3(0, Mathf.Clamp(gait.Dip * .5f, -.1f, .05f) + Mathf.Sin(cy * 2) * .010f * k, 0), dt, 2.6f, .6f);
