@@ -92,7 +92,8 @@ Shader "SB/Machine"
             #ifdef INSTANCING_ON
             float4 tn = UNITY_ACCESS_INSTANCED_PROP(P, _Tint); base = lerp(base, tn.rgb, tn.a);
             #endif
-            o.Albedo = min(base, 0.64); o.Normal = normalize(float3(n.xy, max(n.z, 0.2))); o.Metallic = saturate(metal); o.Smoothness = saturate(gls); o.Occlusion = occ; o.Emission = _Emit.rgb * _Emit.a; o.Alpha = 1;
+            float bl = max(base.r, max(base.g, base.b)); if (bl > 0.34) base *= (0.34 + 0.13 * (1 - exp(-(bl - 0.34) * 2.4))) / bl;   // nothing in the sun is as white as paper: keeps its weave and colour
+            o.Albedo = base; o.Normal = normalize(float3(n.xy, max(n.z, 0.2))); o.Metallic = saturate(metal); o.Smoothness = saturate(gls); o.Occlusion = occ; o.Emission = _Emit.rgb * _Emit.a; o.Alpha = 1;
             if (_Fuzz > 0.01) { float rim = 1 - saturate(dot(normalize(_WorldSpaceCameraPos - IN.worldPos), IN.wn)); o.Emission += base * (unity_AmbientSky.rgb * 0.5 + _LightColor0.rgb * 0.16) * rim * rim * rim * _Fuzz * occ; }
         }
         ENDCG
