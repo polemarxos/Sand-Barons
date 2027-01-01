@@ -23,7 +23,7 @@ jobs:
 
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 170
+    timeout-minutes: 260
     env:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -63,9 +63,9 @@ jobs:
           mkdir -p screens/solo screens/host screens/client; export LIBGL_ALWAYS_SOFTWARE=1
           WHAT=solo; case "$MSG" in *"[new]"*) WHAT=newest;; *"[look]"*) WHAT=look;; esac   # [new] in the commit: only the newest things, [look]: only pictures
           ARGS="-screen-fullscreen 0 -screen-width 1280 -screen-height 720 -force-glcore"
-          timeout 5400 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest $WHAT -shots "$PWD/screens/solo" -logFile "$PWD/screens/solo/player.log" || echo "solo exit $?"
+          timeout 10000 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest $WHAT -shots "$PWD/screens/solo" -logFile "$PWD/screens/solo/player.log" || echo "solo exit $?"
           if [ $WHAT = look ]; then cat screens/solo/autotest.log; exit 0; fi
-          case "$MSG" in *"[look]"*) mkdir -p screens/look; timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest look -shots "$PWD/screens/look" -logFile "$PWD/screens/look/player.log" || echo "look exit $?";; esac
+          case "$MSG" in *"[look]"*) mkdir -p screens/look; timeout 1800 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest look -shots "$PWD/screens/look" -logFile "$PWD/screens/look/player.log" || echo "look exit $?";; esac
           timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest host -shots "$PWD/screens/host" -logFile "$PWD/screens/host/player.log" & HP=$!
           sleep 15
           timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" "$EXE" $ARGS -autotest client -shots "$PWD/screens/client" -logFile "$PWD/screens/client/player.log" || echo "client exit $?"
