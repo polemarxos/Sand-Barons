@@ -4,25 +4,6 @@ namespace SandBarons
     /// <summary>What came with 0.8: the front of the giant storm, tombs with their traps, people of the city, the inside of the tent, the truck and the giant digger.</summary>
     public partial class Views
     {
-        // ---------------- the giant storm comes over the horizon
-        GameObject front; readonly List<Material> frontM = new List<Material>();
-        /// <summary>How far away the wall of dust is, or -1. It needs two minutes from the horizon to the camp.</summary>
-        public float FrontAt => w == null ? -1 : w.giant && w.storm > 0 ? w.storm > 92 ? 0 : -1 : w.GiantNext && w.stormIn < 120 && w.ending == 0 ? 60 + w.stormIn * 13 : -1;
-        void Front(Vector3 cam)
-        {
-            float d = FrontAt; if (d < 0 || World.Below(cam.y)) { if (front) front.SetActive(false); return; }
-            if (!front)
-            {
-                front = new GameObject("storm front"); front.transform.SetParent(transform, false); for (int l = 0; l < 3; l++)
-                {
-                    var v = new List<Vector3>(); var n = new List<Vector3>(); var u = new List<Vector2>(); var t = new List<int>(); const int A = 64, B = 14; for (int j = 0; j <= B; j++) for (int i = 0; i <= A; i++) { float a = (i / (float)A - .5f) * 2.5f, k = j / (float)B, r = 1 + .10f * Mathf.Sin(k * 3.1f) - .05f * l; v.Add(new Vector3(Mathf.Sin(a) * 1500 * r, k * (340 - 70 * l) - 25, Mathf.Cos(a) * 1500 * r - 1500 + (l - 1) * 35)); n.Add(new Vector3(-Mathf.Sin(a), .3f, -Mathf.Cos(a)).normalized); u.Add(new Vector2(i / (float)A, k)); }
-                    for (int j = 0; j < B; j++) for (int i = 0; i < A; i++) { int q = j * (A + 1) + i; t.Add(q); t.Add(q + A + 1); t.Add(q + 1); t.Add(q + 1); t.Add(q + A + 1); t.Add(q + A + 2); }
-                    var m = new Mesh(); m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, u); m.SetTriangles(t, 0); m.bounds = new Bounds(Vector3.zero, Vector3.one * 8000); var g = new GameObject("layer"); g.transform.SetParent(front.transform, false); g.AddComponent<MeshFilter>().sharedMesh = m; var mt = new Material(Resources.Load<Shader>("Shaders/Haboob")); mt.SetFloat("_Layer", l); mt.renderQueue = 2958 + 2 - l; frontM.Add(mt); var r2 = g.AddComponent<MeshRenderer>(); r2.sharedMaterial = mt; r2.shadowCastingMode = ShadowCastingMode.Off; r2.receiveShadows = false;
-                }
-            }
-            front.SetActive(true); var wind = new Vector3(Rules.WindX, 0, Rules.WindZ); front.transform.SetPositionAndRotation(new Vector3(cam.x, 0, cam.z) * .5f - wind * d, Quaternion.LookRotation(-wind)); float day = Env.DayK, hz = Mathf.Clamp01(d / 2600) * .75f; var tint = Color.Lerp(new Color(.045f, .035f, .035f), new Color(.62f, .39f, .22f), day); foreach (var m in frontM) { m.SetVector("_Sun", Env.SunDir); m.SetColor("_Tint", tint); m.SetColor("_Haze", RenderSettings.fogColor.linear); m.SetFloat("_HazeK", hz); m.SetFloat("_K", d < 1 ? 1 - Env.Storm : 1); }
-        }
-
         // ---------------- tombs
         readonly List<(Cave.Trap t, Transform m)> traps = new List<(Cave.Trap, Transform)>(); readonly List<Vector3> torches = new List<Vector3>();
         static Mesh stoneM; void TombHall(Cave c)
@@ -89,7 +70,7 @@ namespace SandBarons
         /// <summary>Is a point inside the tracks or the body of a giant digger?</summary>
         public bool InTitan(Vector3 p) { foreach (var v in titans.Values) { var l = Quaternion.Inverse(v.rot) * (p - v.pos); if (Mathf.Abs(l.x) < 4.2f && Mathf.Abs(l.z) < 5.7f && l.y < 7) return true; } return false; }
 
-        void Tick6(Vector3 cam, float dt) { Front(cam); TombTick(dt); People(cam, dt); Titans(dt); if (tentAt && Time.frameCount % 20 == 0) Shelf(); }
-        void End6() { foreach (var d in folk.Values) { Destroy(d.a.gameObject); Destroy(d.torch); } folk.Clear(); foreach (var l in folkL) l.enabled = false; foreach (var v in titans.Values) Destroy(v.m.gameObject); titans.Clear(); if (front) front.SetActive(false); tentAt = shelfAt = null; traps.Clear(); torches.Clear(); }
+        void Tick6(Vector3 cam, float dt) { StormFx.Tick(w, cam); TombTick(dt); People(cam, dt); Titans(dt); if (tentAt && Time.frameCount % 20 == 0) Shelf(); }
+        void End6() { foreach (var d in folk.Values) { Destroy(d.a.gameObject); Destroy(d.torch); } folk.Clear(); foreach (var l in folkL) l.enabled = false; foreach (var v in titans.Values) Destroy(v.m.gameObject); titans.Clear(); tentAt = shelfAt = null; traps.Clear(); torches.Clear(); }
     }
 }

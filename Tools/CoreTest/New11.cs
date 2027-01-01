@@ -2,7 +2,7 @@ using System; using System.Linq; using System.Collections.Generic; using SandBar
 /// <summary>Version 0.11: belts join belts in every way somebody may drag them; no sand in the tent.</summary>
 static class New11
 {
-    static World Flat() { var w = new World(); w.New(7); w.money = 1L << 40; w.earned = 5000000; w.stormIn = w.wildIn = 1e9f; w.step = World.Steps; w.ship = false; for (int i = 0; i < w.f.h.Length; i++) { w.f.rock[i] = 0; w.f.h[i] = 3; } w.f.Virgin(); w.props.Clear(); w.caves.Clear(); w.pools.Clear(); foreach (var q in w.list.ToArray()) w.Drop(q); return w; }
+    static World Flat() { var w = new World(); w.New(7); w.money = 1L << 40; w.earned = 90000000; w.stormIn = w.wildIn = 1e9f; w.step = World.Steps; w.ship = false; for (int i = 0; i < w.f.h.Length; i++) { w.f.rock[i] = 0; w.f.h[i] = 3; } w.f.Virgin(); w.props.Clear(); w.caves.Clear(); w.pools.Clear(); foreach (var q in w.list.ToArray()) w.Drop(q); return w; }
     static bool Join(World w, int ax, int az, int bx, int bz, bool flip = false) { var l = w.Join(ax, az, bx, bz, 0, flip, out _); if (l.Count == 0 || l.Exists(c => c.err != 0)) { Console.WriteLine($"     {ax} {az} to {bx} {bz}: " + (l.Count == 0 ? "nothing" : "error " + l.Find(c => c.err != 0).err)); return false; } foreach (var c in l) w.Build(c.split ? BKind.Splitter : BKind.Belt, c.x, c.z, c.rot); return true; }
     static Building Silo(World w, int x, int z, int rot, int n) { w.Build(BKind.Silo, x, z, rot); var b = w.list.Last(); b.stock[1] = n; return b; }
     static void Run(World w, double s) { for (int i = 0; i < s * 20; i++) w.Tick(.05f); w.ev.Clear(); }

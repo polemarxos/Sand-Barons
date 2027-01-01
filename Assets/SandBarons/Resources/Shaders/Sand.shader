@@ -10,7 +10,7 @@ Shader "SB/Sand"
         #pragma target 3.5
         #include "SB.cginc"
         UNITY_DECLARE_TEX2DARRAY(_Floors); UNITY_DECLARE_TEX2DARRAY(_FloorsN); float _Lands;
-        float _Wind, _Ultra; float4 _Pools[9]; sampler2D _RunT, _Green, _Land; float4 _Cam;
+        float _Wind, _Ultra, _StormK; float4 _Pools[9]; sampler2D _RunT, _Green, _Land; float4 _Cam;
         // one sampler for all that tiles, or there would be too many
         UNITY_DECLARE_TEX2D(_Sand); UNITY_DECLARE_TEX2D_NOSAMPLER(_SandN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Dune); UNITY_DECLARE_TEX2D_NOSAMPLER(_DuneN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Bed); UNITY_DECLARE_TEX2D_NOSAMPLER(_BedN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Grav); UNITY_DECLARE_TEX2D_NOSAMPLER(_GravN);
         #define TS(t, uv) UNITY_SAMPLE_TEX2D_SAMPLER(t, _Sand, uv)
@@ -127,7 +127,7 @@ Shader "SB/Sand"
             // sand that is running: threads of it stream down the slope
             float run = tex2D(_RunT, (p + 160.25) / 320.5).r; if (run > 0.01) { float2 dn = normalize(IN.wn.xz + 1e-4); float t = _Time.y * 0.8, h0 = frac(t), h1 = frac(t + 0.5), s = lerp(sb_run(p - dn * h0 * 1.3, dn), sb_run(p - dn * h1 * 1.3 + 31.7, dn), abs(h0 * 2 - 1)); run = saturate(run * 1.5) * (1 - k); float th = saturate((s - 0.5) * 3.2 + 0.5); col = lerp(col, light * land.rgb * 2 * 0.92, run * 0.22); col *= 1 + (th - 0.45) * 0.26 * run; n.xy = lerp(n.xy, n.xy * 0.6 + float2(-dn.y, dn.x) * (th - 0.5) * 0.45, run); }
             // sand that the wind drives over the ground in low streams
-            if (_Wind > 0.01) { float wt = _Time.y, sw1 = (0.50 * sb_noise(float2(wu * 0.30 - wt * 1.7, wv * 2.2 + 3 * sb_noise(float2(wu * 0.35, wv * 0.5)))) + 0.30 * sb_noise(float2(wu * 0.9 - wt * 3.1, wv * 6)) + 0.20 * sb_noise(float2(wu * 5 - wt * 9, wv * 11))) * (0.55 + 0.9 * sb_noise(float2(wu * 0.09 - wt * 0.8, wv * 0.35))), far2 = saturate(1.3 - dist / 90) * saturate(dist / 3); sw1 = smoothstep(0.40, 1.05, sw1) * _Wind * far2 * saturate((IN.wn.y - 0.6) * 4) * (1 - 0.6 * k); col = lerp(col, light * land.rgb * 2 * 1.04, sw1 * 0.24); n.xy *= 1 - 0.25 * sw1; }
+            if (_Wind > 0.01) { float wt = _Time.y, sw1 = (0.50 * sb_noise(float2(wu * 0.30 - wt * 1.7, wv * 2.2 + 3 * sb_noise(float2(wu * 0.35, wv * 0.5)))) + 0.30 * sb_noise(float2(wu * 0.9 - wt * 3.1, wv * 6)) + 0.20 * sb_noise(float2(wu * 5 - wt * 9, wv * 11))) * (0.55 + 0.9 * sb_noise(float2(wu * 0.09 - wt * 0.8, wv * 0.35))), far2 = saturate(1.3 - dist / 90) * saturate(dist / 3); sw1 = smoothstep(0.40, 1.05, sw1) * _Wind * far2 * saturate((IN.wn.y - 0.6) * 4) * (1 - 0.6 * k); col = lerp(col, light * land.rgb * 2 * 1.04, sw1 * lerp(0.24, 0.62, _StormK)); n.xy *= 1 - 0.25 * sw1; }
             // quicksand: wet, darker, smooth, with slow rings
             float wet = 0; for (int pi = 0; pi < 9; pi++) { float4 pl = _Pools[pi]; if (pl.w < 0.5) continue; float2 pd = p - pl.xy; float pr = length(pd) + (sb_noise(p * 0.8 + pi * 7) - 0.5) * 1.3; float pw = smoothstep(pl.z + 0.25, pl.z - 0.7, pr) * (1 - k); if (pw <= wet) continue; wet = pw; float t = _Time.y * 0.35, rg = sin(length(pd) * 5.2 - t * 5 + sb_noise(p * 1.4) * 3), sw = sb_noise(p * 0.7 + float2(t * 0.35, -t * 0.25)) * 0.6 + sb_noise(p * 2.1 - t * 0.3) * 0.4; col = lerp(col, col * float3(0.40, 0.36, 0.33) * (0.80 + 0.45 * sw), pw * 0.9); n.xy = lerp(n.xy, n.xy * 0.18 + normalize(pd + 1e-3) * rg * 0.045 + (sw - 0.5) * 0.10, pw); gloss = max(gloss, pw * 0.55 * smoothstep(0.30, 0.62, sw)); }
             half pocc = 1; sb_prints(p, dist, (1 - k) * saturate((IN.wn.y - 0.6) * 5), col, n.xy, pocc);

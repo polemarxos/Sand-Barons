@@ -2,7 +2,7 @@ using System; using System.IO; using System.Linq; using System.Collections.Gener
 /// <summary>Version 0.16: the sweeper, the small worm, roles, the table in the tent.</summary>
 static class New16
 {
-    static World New(float h) { var w = new World(); w.New(7); w.money = 1L << 40; w.earned = 5000000; w.stormIn = w.wildIn = 1e9f; w.step = World.Steps; w.ship = false; for (int i = 0; i < w.f.h.Length; i++) { w.f.rock[i] = 0; w.f.h[i] = w.f.first[i] = h; } w.f.Virgin(); w.props.Clear(); w.caves.Clear(); w.pools.Clear(); foreach (var q in w.list.ToArray()) w.Drop(q); return w; }
+    static World New(float h) { var w = new World(); w.New(7); w.money = 1L << 40; w.earned = 90000000; w.stormIn = w.wildIn = 1e9f; w.step = World.Steps; w.ship = false; for (int i = 0; i < w.f.h.Length; i++) { w.f.rock[i] = 0; w.f.h[i] = w.f.first[i] = h; } w.f.Virgin(); w.props.Clear(); w.caves.Clear(); w.pools.Clear(); foreach (var q in w.list.ToArray()) w.Drop(q); return w; }
     static void Run(World w, double s) { for (int i = 0; i < s * 20; i++) w.Tick(.05f); w.ev.Clear(); }
     static double Vol(World w) { double v = 0; for (int i = 0; i < w.f.h.Length; i++) v += w.f.h[i] - w.f.rock[i]; return v * .25; }
     static World Copy(World w) { var ms = new MemoryStream(); using (var o = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) w.Write(o); ms.Position = 0; var v = new World(); if (!v.Read(new BinaryReader(ms)) || ms.Position != ms.Length) return null; return v; }

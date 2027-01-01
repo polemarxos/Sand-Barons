@@ -2,7 +2,7 @@ using System; using System.IO; using System.Linq; using SandBarons;
 /// <summary>Filter, train, caves, rates.</summary>
 static class New3
 {
-    static World W() { var w = new World(); w.New(7); w.money = 1000000000; w.earned = 5000000; w.stormIn = w.wildIn = 1e9f; w.time = Rules.DayLength * .1f; return w; }
+    static World W() { var w = new World(); w.New(7); w.money = 1L << 40; w.earned = 90000000; w.stormIn = w.wildIn = 1e9f; w.time = Rules.DayLength * .1f; return w; }
     static void Run(World w, float s) { for (int i = 0; i < s * 20; i++) w.Tick(.05f); w.ev.Clear(); }
     static World Copy(World w) { var ms = new MemoryStream(); using (var o = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) w.Write(o); ms.Position = 0; var v = new World(); if (!v.Read(new BinaryReader(ms))) return null; return v; }
     public static void All(Action<bool, string> Ok)

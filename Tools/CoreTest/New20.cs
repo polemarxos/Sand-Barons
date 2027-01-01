@@ -2,7 +2,7 @@ using System; using System.IO; using System.Linq; using System.Collections.Gener
 /// <summary>Version 0.20: the pyramid, the camp of the bandits, the garage.</summary>
 static class New20
 {
-    static World Real(int seed) { World.Tent = true; var w = new World(); w.New(seed); w.money = 1L << 40; w.earned = 5000000; w.stormIn = w.wildIn = w.misIn = 1e9f; w.step = World.Steps; return w; }
+    static World Real(int seed) { World.Tent = true; var w = new World(); w.New(seed); w.money = 1L << 40; w.earned = 90000000; w.stormIn = w.wildIn = w.misIn = 1e9f; w.step = World.Steps; return w; }
     static List<Ev> Run(World w, double s) { var l = new List<Ev>(); for (int i = 0; i < s * 20; i++) { w.Tick(.05f); l.AddRange(w.ev); w.ev.Clear(); } return l; }
     static World Copy(World w) { var ms = new MemoryStream(); using (var o = new BinaryWriter(ms, System.Text.Encoding.UTF8, true)) w.Write(o); ms.Position = 0; var v = new World(); if (!v.Read(new BinaryReader(ms)) || ms.Position != ms.Length) return null; return v; }
     static Building Near(World w, BKind k, float x, float z, int rot = 0) { for (int i = 0; i < 4000; i++) { double a = i * 2.4, d = Math.Sqrt(i) * .6; int X = (int)(x + Math.Cos(a) * d), Z = (int)(z + Math.Sin(a) * d); if (w.Check(k, X, Z, rot) == 0 && w.Build(k, X, Z, rot) == 0) return w.At(X, Z); } return null; }

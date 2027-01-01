@@ -2,7 +2,7 @@ using System; using System.Collections.Generic; using System.IO; using System.Li
 /// <summary>Do things join: belts with belts on any ground, and every machine from every side in every direction.</summary>
 static class Joins
 {
-    static World W(bool flat) { var w = new World(); w.New(7); w.money = 1000000000; w.earned = 5000000; w.stormIn = w.wildIn = 1e9f; if (flat) { for (int i = 0; i < w.f.h.Length; i++) w.f.Set(i, Math.Max(w.f.rock[i], 9), false); w.props.Clear(); } w.time = Rules.DayLength * .1f; return w; }
+    static World W(bool flat) { var w = new World(); w.New(7); w.money = 1L << 40; w.earned = 90000000; w.stormIn = w.wildIn = 1e9f; if (flat) { for (int i = 0; i < w.f.h.Length; i++) w.f.Set(i, Math.Max(w.f.rock[i], 9), false); w.props.Clear(); } w.time = Rules.DayLength * .1f; return w; }
     public static int Lay(World w, int ax, int az, int bx, int bz, bool flip = false) { var l = w.Join(ax, az, bx, bz, 0, flip, out _); int bad = 0; foreach (var c in l) if (c.err != 0) bad++; if (bad == 0) foreach (var c in l) w.Build(c.split ? BKind.Splitter : BKind.Belt, c.x, c.z, c.rot); return l.Count == 0 ? -1 : bad; }
     static void Run(World w, float s) { for (int i = 0; i < s * 20; i++) w.Tick(.05f); w.ev.Clear(); }
     public static void All(Action<bool, string> Ok)

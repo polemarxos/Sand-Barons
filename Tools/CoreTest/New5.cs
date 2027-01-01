@@ -3,7 +3,7 @@ using System; using System.IO; using System.Linq; using SandBarons;
 static class New5
 {
     static void Flat(World w, float x, float z, float r, float h, bool bare = false) { for (int i = 0; i < w.f.h.Length; i++) { float X = i % Field.N * .5f - 160, Z = i / Field.N * .5f - 160; if ((X - x) * (X - x) + (Z - z) * (Z - z) < r * r) { if (bare) w.f.rock[i] = h; w.f.Set(i, h); } } }
-    static World New() { var w = new World(); w.New(77); w.money = 1 << 29; w.earned = 5000000; w.stormIn = w.wildIn = 1e9f; return w; }
+    static World New() { var w = new World(); w.New(77); w.money = 1L << 40; w.earned = 90000000; w.stormIn = w.wildIn = 1e9f; return w; }
     static void Run(World w, double s) { for (int i = 0; i < s * 20; i++) w.Tick(.05f); }
     static Building Put(World w, BKind k, int x, int z, int r, Action<bool, string> Ok) { int e = w.Build(k, x, z, r); if (e != 0) { Ok(false, "could not build " + k + ": " + e); return null; } return w.list[w.list.Count - 1]; }
     public static void All(Action<bool, string> Ok)

@@ -2,7 +2,7 @@ using System; using System.IO; using System.Linq; using SandBarons;
 /// <summary>Version 0.8: giant storm, tombs, the people of the city, the tent, the truck, the giant digger, the next desert.</summary>
 static class New8
 {
-    static World New(int seed = 77) { var w = new World(); w.New(seed); w.money = 1L << 40; w.earned = 5000000; w.stormIn = w.wildIn = 1e9f; return w; }
+    static World New(int seed = 77) { var w = new World(); w.New(seed); w.money = 1L << 40; w.earned = 90000000; w.stormIn = w.wildIn = 1e9f; return w; }
     static World Flat(float h) { var w = New(); for (int i = 0; i < w.f.h.Length; i++) { w.f.rock[i] = 0; w.f.h[i] = h; w.f.rich[i] = h / 4; } w.f.Virgin(); w.caves.Clear(); w.props.Clear(); w.f.Count(true); return w; }
     static void Run(World w, double s) { for (int i = 0; i < s * 20; i++) w.Tick(.05f); }
     static double Vol(World w) { double v = 0; foreach (float h in w.f.h) v += h; return v * .25; }

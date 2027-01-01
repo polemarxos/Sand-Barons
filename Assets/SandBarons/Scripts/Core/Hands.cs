@@ -33,7 +33,7 @@ namespace SandBarons
         void PayThin(Player p, int units, float worth) { long v = (long)Math.Max(1, Math.Round(units * Rules.Price(Item.Sand) * worth / Rules.UnitsPerLoad * Deal * ThinPay)); money += v; Earn(v); swept += units; p.hoseV += v; Did(p, d => d.cash += v); } public long swept;
 
         // ---------------- workers: people of the city who dig and repair for a wage. st: 0 looks round, 1 to the sand, 2 digs, 3 to the pad, 4 to a machine, 5 at the machine, 6 home or into the tent, 7 rests
-        public const int WorkMax = 12, WorkLoad = 40; public const float WorkRate = 1.5f; public int Workers { get { int n = 0; foreach (var b in beasts) if (b.kind == BeastKind.Worker) n++; return n; } } public long HireCost => (long)(28000 * Math.Pow(1.6, Workers)); public const int Wage = 1600; public bool Broke; float wageT;
+        public const int WorkMax = 12, WorkLoad = 40; public const float WorkRate = 1.5f; public int Workers { get { int n = 0; foreach (var b in beasts) if (b.kind == BeastKind.Worker) n++; return n; } } public long HireCost => (long)(28000 * Math.Pow(1.6, Workers)); public const int Wage = 320; public bool Broke; float wageT;
         /// <summary>0 done, 1 licence, 2 money, 20 nobody free in the city, 21 enough.</summary>
         public int CanHire() => LicenceLevel < 3 ? 1 : Workers >= WorkMax ? 21 : Workers >= Folk ? 20 : money < HireCost ? 2 : 0;
         public bool Hire()

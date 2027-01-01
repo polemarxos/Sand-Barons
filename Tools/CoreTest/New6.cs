@@ -2,7 +2,7 @@ using System; using System.IO; using System.Linq; using System.Collections.Gener
 /// <summary>The digger's crater, vehicles with weight, things that are solid.</summary>
 static class New6
 {
-    static World Dune(float h) { var w = new World(); w.New(77); w.money = 1 << 29; w.earned = 5000000; w.stormIn = w.wildIn = 1e9f; for (int i = 0; i < w.f.h.Length; i++) { w.f.rock[i] = 0; w.f.h[i] = h; } w.caves.Clear(); return w; }
+    static World Dune(float h) { var w = new World(); w.New(77); w.money = 1L << 40; w.earned = 90000000; w.stormIn = w.wildIn = 1e9f; for (int i = 0; i < w.f.h.Length; i++) { w.f.rock[i] = 0; w.f.h[i] = h; } w.caves.Clear(); return w; }
     public static void All(Action<bool, string> Ok)
     {
         {   // the crater
