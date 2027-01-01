@@ -163,7 +163,7 @@ namespace SandBarons
         }
         public void Drop(Building b)
         {
-            list.Remove(b); byId.Remove(b.id); for (int i = 0; i < b.W; i++) for (int j = 0; j < b.D; j++) at.Remove(Key(b.x + i, b.z + j));
+            list.Remove(b); byId.Remove(b.id); for (int i = 0; i < b.W; i++) for (int j = 0; j < b.D; j++) { var k = Key(b.x + i, b.z + j); if (at.TryGetValue(k, out var o) && o == b) at.Remove(k); }   // at a guest something else may stand there already
             beltOrder = null; layout++;
         }
         /// <summary>Splitters and filters stand on a belt.</summary>

@@ -83,7 +83,7 @@ namespace SandBarons
                 var t = new GameObject(p.name).transform; t.SetParent(go.transform, false); t.localPosition = p.pivot; mo.parts[p.name] = t; t.gameObject.layer = layer;
                 foreach (var m in p.m)
                 {
-                    var g = new GameObject(m.mat); g.layer = layer != 0 ? layer : Far(m.mat, m.mesh); g.transform.SetParent(t, false); g.AddComponent<MeshFilter>().sharedMesh = m.mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = over ? over : Mats.Get(m.mat);
+                    var g = new GameObject(m.mat); g.layer = layer != 0 ? layer : p.name == "fine1" ? Small : p.name == "fine2" ? Middle : Far(m.mat, m.mesh); g.transform.SetParent(t, false); g.AddComponent<MeshFilter>().sharedMesh = m.mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = over ? over : Mats.Get(m.mat);
                     r.shadowCastingMode = shadows && !over && m.mat != "tubeglass" ? ShadowCastingMode.On : ShadowCastingMode.Off; r.lightProbeUsage = LightProbeUsage.Off;
                 }
             }

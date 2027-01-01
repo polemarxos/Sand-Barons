@@ -6,7 +6,18 @@ from math import pi, sin, cos, atan2, radians
 from mathutils import Vector, Matrix, Euler
 from mathutils.bvhtree import BVHTree
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../Assets/SandBarons/Resources/Models')
-cur = None
+cur = None; LEAN = False; LEANS = {'digger', 'pump', 'silo', 'turbine', 'garage', 'truck', 'sweeper', 'airship', 'pyramid'}; SHINES = {'glow', 'lamp', 'floodlamp', 'heat', 'sign', 'green2', 'relicglow', 'cleanglow', 'eye', 'red'}
+def lean():
+    """Small things on the body go into parts of their own, which are not drawn from afar: fine1 bolts, fine2 handles."""
+    bpy.context.view_layer.update(); new = {}
+    for p in [q for q in parts if q['name'] == 'body']:
+        keep = []
+        for o, mat in p['objs']:
+            c = [v.co for v in o.data.vertices]; d = (Vector([max(v[i] for v in c) for i in range(3)]) - Vector([min(v[i] for v in c) for i in range(3)])).length if c else 9
+            if mat in SHINES or d > .5: keep.append((o, mat))
+            else: new.setdefault('fine1' if d < .16 else 'fine2', []).append((o, mat))
+        p['objs'] = keep
+    for n in sorted(new): parts.append({'name': n, 'pivot': Vector((0, 0, 0)), 'objs': new[n]})
 def part(name, pivot=(0, 0, 0)):
     global cur; cur = {'name': name, 'pivot': Vector(pivot), 'objs': []}; parts.append(cur); return cur
 def add(bm, mat, bevel=0.0, smooth=False, seg=2, cut=False):
@@ -19,7 +30,7 @@ def add(bm, mat, bevel=0.0, smooth=False, seg=2, cut=False):
     o = bpy.data.objects.new('o', me); bpy.context.scene.collection.objects.link(o)
     for f in me.polygons: f.use_smooth = smooth or bevel > 0
     if bevel > 0:
-        b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = seg; b.limit_method = 'ANGLE'; b.angle_limit = .6; b.harden_normals = True
+        b = o.modifiers.new('b', 'BEVEL'); b.width = bevel; b.segments = 1 if LEAN and bevel <= .0101 else seg; b.limit_method = 'ANGLE'; b.angle_limit = .6; b.harden_normals = True
     elif smooth:
         e = o.modifiers.new('e', 'EDGE_SPLIT'); e.split_angle = .7
     cur['objs'].append((o, mat)); return o
@@ -1807,10 +1818,10 @@ for _k, _f in UP.items():
     for _l in (1, 2): M['%s_up%d' % (_k, _l)] = (lambda f, l: lambda: f(l))(_f, _l)
 
 def bake(name):
-    global parts
+    global parts, LEAN; LEAN = name in LEANS
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     for m in list(bpy.data.meshes): bpy.data.meshes.remove(m)
-    parts = []; random.seed(1); M[name](); dg = bpy.context.evaluated_depsgraph_get(); allv, allf, data, odd = [], [], [], []
+    parts = []; random.seed(1); M[name](); lean() if LEAN else None; dg = bpy.context.evaluated_depsgraph_get(); allv, allf, data, odd = [], [], [], []
     for p in parts:
         mats = {}
         for o, mat in p['objs']:
