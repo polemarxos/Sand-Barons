@@ -8,7 +8,7 @@ namespace SandBarons
         public static void On(Model m, string names, float len, float reach)
         {
             var c = m.gameObject.AddComponent<Coat>(); c.len = len; c.reach = reach; var s = Resources.Load<Material>("Mats/Fur"); if (!s || !s.shader.isSupported || !SystemInfo.supportsInstancing) { Destroy(c); return; }
-            foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true)) { if (System.Array.IndexOf(names.Split(' '), r.name) < 0) continue; string on = r.transform.parent.name; float l = len * (on == "head" ? .30f : on.StartsWith("ear") ? .22f : on.StartsWith("shin") ? .34f : on.StartsWith("leg") ? .6f : on == "neck" ? 1.15f : 1); string k = r.name + l; if (!mats.TryGetValue(k, out var q) || !q) { q = mats[k] = new Material(s) { enableInstancing = true }; q.SetColor("_Color", r.sharedMaterial.GetColor("_Color")); q.SetFloat("_Len", l); q.SetFloat("_Fine", 3.4f / len); } c.skin.Add((r.GetComponent<MeshFilter>().sharedMesh, r.transform, q)); }
+            foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true)) { if (System.Array.IndexOf(names.Split(' '), r.name) < 0) continue; string on = r.transform.parent.name; float l = len * (on == "head" ? .30f : on.StartsWith("ear") ? .22f : on.StartsWith("shin") ? .34f : on.StartsWith("leg") ? .6f : on == "neck" ? 1.15f : 1); string k = r.name + l; if (!mats.TryGetValue(k, out var q) || !q) { q = mats[k] = new Material(s) { enableInstancing = true }; q.SetColor("_Color", r.sharedMaterial.GetColor("_Color")); q.SetFloat("_Len", l); q.SetFloat("_Dense", 3.4f / len); } c.skin.Add((r.GetComponent<MeshFilter>().sharedMesh, r.transform, q)); }
         }
         void LateUpdate()
         {

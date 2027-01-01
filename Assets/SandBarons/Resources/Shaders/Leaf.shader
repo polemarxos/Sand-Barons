@@ -23,7 +23,7 @@ Shader "SB/Leaf"
         half4 LightingLeaf (LO s, half3 V, UnityGI gi)
         {
             half3 L = gi.light.dir; half nl = dot(s.Normal, L), f = saturate(nl * 0.9 + 0.1), b = saturate(-nl * 0.8 + 0.25) * s.Thru; half3 H = normalize(L + V); half sp = pow(saturate(dot(s.Normal, H)), 22) * 0.10;
-            half3 thru = s.Albedo * s.Albedo * half3(5.5, 6.0, 2.2); half4 c; c.rgb = s.Albedo * (gi.light.color * f + gi.indirect.diffuse * s.Occ) + gi.light.color * (thru * b * (0.55 + 0.9 * pow(saturate(dot(-V, L)), 3)) + sp); c.a = 1; return c;
+            half3 thru = s.Albedo * s.Albedo * half3(3.6, 3.7, 1.7); half4 c; c.rgb = s.Albedo * (gi.light.color * f + gi.indirect.diffuse * s.Occ) + gi.light.color * (thru * b * (0.55 + 0.9 * pow(saturate(dot(-V, L)), 3)) + sp); c.a = 1; return c;
         }
         void LightingLeaf_GI (LO s, UnityGIInput data, inout UnityGI gi) { gi = UnityGlobalIllumination(data, 1, s.Normal); }
         void surf (Input IN, inout LO o)
