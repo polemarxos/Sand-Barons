@@ -989,18 +989,27 @@ def well():
     box((1.42, .9, .5), (.6, 1.3, .7), 'paint', .06); motor((1.42, 1.45, .55), s=.7); [box((1.42 + x, .55, 1.35), (.09, .14, 1.3), 'dark', .02) for x in (-.18, .18)]; tube((1.0, -.75, .15), (1.0, -.75, .95), .10, 'steel'); pipe(bend([(1.0, -.75, .95), (1.0, -.75, 1.25), (.55, -.62, 1.28), (.35, -.55, .85)], .12), .065, 'copper'); panel((1.42, 1.56, .6), .3, .4, (0, 0, 0)); rail([(-1.85, 1.85, .2), (.9, 1.85, .2)]); lamp((1.42, .9, .9), 'cleanglow', .06)
     part('beam', (1.42, .55, 1.95)); box((1.42, 0, 1.95), (.14, 2.6, .18), 'paint', .03); hull([(1.32, -1.25, 1.75), (1.52, -1.25, 1.75), (1.52, -1.5, 1.95), (1.32, -1.5, 1.95), (1.32, -1.2, 2.2), (1.52, -1.2, 2.2)], [(0, 1, 2, 3), (0, 1, 5, 4), (1, 2, 5), (0, 3, 4), (3, 2, 5, 4)], 'dark', .02); box((1.42, 1.25, 1.95), (.34, .5, .5), 'dark', .05)
     part('splash', (.35, -.55, .4)); lathe([(.045, .85), (.05, .6), (.075, .40), (.0, .40)], 'water', (.35, -.55, 0), n=14)
-def frond(a, l, rise, droop, at, w=.16):
-    """One palm leaf: a bent spine with leaflets down both sides."""
-    P = [Vector(at) + Vector((cos(a) * l * t, sin(a) * l * t, rise * sin(t * 1.9) - droop * t * t)) for t in [k / 9 for k in range(10)]]; pipe(P, .022, 'leafstem', 5); v = []; f = []; sd = Vector((-sin(a), cos(a), 0))
-    for i in range(1, 10):
-        q = P[i]; d = (P[i] - P[i - 1]).normalized(); ln = w * l * (1.25 - abs(i / 9 - .45) * 1.5)
-        for s in (-1, 1): b = len(v); tip = q + sd * s * ln + d * ln * .7 - Vector((0, 0, ln * .55)); v += [q - d * .05 * l, q + d * .05 * l, tip]; f += [(b, b + 1, b + 2)]
-    hull(v, f, 'leaf', 0, True) if False else leaf(v, f)
+def frond(a, l, rise, droop, at, w=.16, mat='leaf', n=24):
+    """One palm leaf: a bent spine with narrow leaflets down both sides, folded up a little like a V, hanging at their tips."""
+    g = random.Random(int(a * 1000) % 9973 + int(l * 977)); S = lambda t: Vector(at) + Vector((cos(a) * l * t, sin(a) * l * t, rise * sin(t * 1.9) - droop * t * t)); pipe([S(k / 9) for k in range(10)], .016 if l > 1 else .010, 'leafstem', 5); v = []; f = []; sd = Vector((-sin(a), cos(a), 0))
+    for i in range(1, n + 1):
+        t = .10 + .90 * i / n; q = S(t); d = (S(min(1, t + .02)) - S(t - .02)).normalized(); up = sd.cross(d).normalized(); up = -up if up.z < 0 else up; ln = w * l * (.55 + 1.5 * sin(min(1, t * 1.05) * 2.75) ** .8 if t < .97 else .55)
+        for s in (-1, 1):
+            if g.random() < .04: continue
+            k = ln * g.uniform(.85, 1.12); dr = (sd * s * g.uniform(.78, .95) + d * g.uniform(.50, .75) + up * .30).normalized(); m = q + dr * k * .5; tip = m + (dr - Vector((0, 0, g.uniform(.5, .95)))).normalized() * k * .55; wd = d * l * .0125; b = len(v); v += [q - wd * .6, q + wd * .6, m + wd, m - wd, tip]; f += [(b, b + 1, b + 2, b + 3), (b + 3, b + 2, b + 4)]
+    leaf(v, f, mat)
 def leaf(v, f, mat='leaf'):
     bm = bmesh.new(); g = [bm.verts.new(p) for p in v]; [bm.faces.new([g[i] for i in q]) for q in f]; g2 = [bm.verts.new(Vector(p) - Vector((0, 0, .004))) for p in v]; [bm.faces.new([g2[i] for i in reversed(q)]) for q in f]; add(bm, mat, 0, True)
 def palmtree(x, y, h, lean, seed, dates=True):
-    r = random.Random(seed); P = bend([(x, y, 0), (x + lean * .25, y, h * .4), (x + lean, y, h)], .9); n = len(P); pipe(P, .135, 'trunk', 10); t = P[-1]
-    for k in range(13): frond(k * 2.4 + r.random() * .3, r.uniform(1.35, 1.75), r.uniform(.25, .75), r.uniform(.6, 1.1), t)
+    r = random.Random(seed); P = bend([(x, y, 0), (x + lean * .25, y, h * .4), (x + lean, y, h)], .9); n = len(P); t = P[-1]
+    # the trunk: the stumps of old leaves lie over each other in rings
+    def at(u): i = min(n - 2, int(u * (n - 1))); k = u * (n - 1) - i; return Vector(P[i]).lerp(Vector(P[i + 1]), k)
+    pipe(P, .105, 'trunk', 10); R = int(h / .115)
+    for i in range(R):
+        u = i / R; c = at(u); c2 = at(min(1, u + .035)); rr = .150 - .035 * u + .05 * max(0, .12 - u) * 8
+        for k in range(7): a = (k + (i % 2) * .5) * 2 * pi / 7 + r.uniform(-.08, .08); o = Vector((cos(a), sin(a), 0)); e = Vector((-sin(a), cos(a), 0)) * rr * .47; hull([tuple(c + o * rr * .55 - e), tuple(c + o * rr * .55 + e), tuple(c2 + o * (rr + .018) + e * .55), tuple(c2 + o * (rr + .018) - e * .55), tuple(c2 + o * rr * .6)], [(0, 1, 2, 3), (3, 2, 4), (0, 3, 4), (1, 4, 2)], 'trunk', 0)
+    for k in range(20): frond(k * 2.4 + r.random() * .3, r.uniform(1.55, 2.05), r.uniform(.35, 1.05) * (1.25 - k / 20), r.uniform(.5, 1.0) + k * .035, t)
+    for k in range(8): frond(k * .785 + r.random() * .5, r.uniform(1.1, 1.5), r.uniform(-.25, .0), r.uniform(.9, 1.3), tuple(Vector(t) - Vector((0, 0, .10))), .11, 'drygrass', 14)
     if dates:
         for k in range(4): a = k * 1.57 + .5; c = t + Vector((cos(a) * .32, sin(a) * .32, -.32)); tube(t, c, .015, 'leafstem', 5); [lathe([(0, -.05), (.03, -.02), (.03, .02), (0, .05)], 'date', c + Vector((r.uniform(-.09, .09), r.uniform(-.09, .09), r.uniform(-.22, .06))), n=6) for q in range(14)]
 @model

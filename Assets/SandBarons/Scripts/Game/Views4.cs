@@ -16,7 +16,7 @@ namespace SandBarons
         void Grow(Vector3 cam)
         {
             var wells = w.list.FindAll(b => b.kind == BKind.Well); if (!greenT) { greenT = new Texture2D(320, 320, TextureFormat.R8, false, true) { wrapMode = TextureWrapMode.Clamp }; Shader.SetGlobalTexture("_Green", greenT); greenT.LoadRawTextureData(green); greenT.Apply(); } if (wells.Count == 0 && !wasGreen) return; wasGreen = wells.Count > 0;
-            System.Array.Clear(green, 0, green.Length); if (plants == null) plants = new[] { Kind("grasstuft", false, "leaf"), Kind("bush", true, "leaf", "leafstem", "flower"), Kind("palm", true, "leaf", "leafstem", "trunk", "date") }; foreach (var s in plants) s.at.Clear();
+            System.Array.Clear(green, 0, green.Length); if (plants == null) plants = new[] { Kind("grasstuft", false, "leaf"), Kind("bush", true, "leaf", "leafstem", "flower"), Kind("palm", true, "leaf", "leafstem", "trunk", "date", "drygrass") }; foreach (var s in plants) s.at.Clear();
             foreach (var b in wells)
             {
                 float r = World.WaterReach * (.15f + .85f * b.cargo / 100f); int x0 = Mathf.FloorToInt(b.CX), z0 = Mathf.FloorToInt(b.CZ); for (int j = -16; j <= 16; j++) for (int i = -16; i <= 16; i++) { int X = x0 + i + 160, Z = z0 + j + 160; if (X < 0 || Z < 0 || X > 319 || Z > 319) continue; float d = Mathf.Sqrt((x0 + i + .5f - b.CX) * (x0 + i + .5f - b.CX) + (z0 + j + .5f - b.CZ) * (z0 + j + .5f - b.CZ)); if (d < r) green[Z * 320 + X] = (byte)Mathf.Max(green[Z * 320 + X], 255 * Mathf.Min(1, (r - d) / 3)); }
