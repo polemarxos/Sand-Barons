@@ -26,7 +26,7 @@ Shader "SB/Fur"
         float hair (float2 p, float h, out float id) { float2 i = floor(p), f = p - i - 0.5; float4 k = sb_h4(i + 91.7); id = k.w; f -= (k.xy - 0.5) * 0.5; return step(h, k.z * 0.55 + 0.45) * step(length(f), 0.50 * (1.10 - h * 0.92)); }
         void surf (Input IN, inout FO o)
         {
-            float h = UNITY_ACCESS_INSTANCED_PROP(P, _Shell); float3 a = abs(normalize(IN.on)); float2 q = a.y > a.x && a.y > a.z ? IN.op.xz : a.x > a.z ? IN.op.zy : IN.op.xy; float2 qs = float2(1, 0.30);   // hairs lie along the body float cl = sb_noise(q * 38) * 0.6 + sb_noise(q * 90) * 0.4; q += (cl - 0.5) * 0.012 * h;
+            float h = UNITY_ACCESS_INSTANCED_PROP(P, _Shell); float3 a = abs(normalize(IN.on)); float2 q = a.y > a.x && a.y > a.z ? IN.op.xz : a.x > a.z ? IN.op.zy : IN.op.xy; float2 qs = float2(1, 0.30); /* hairs lie along the body */ float cl = sb_noise(q * 38) * 0.6 + sb_noise(q * 90) * 0.4; q += (cl - 0.5) * 0.012 * h;
             float id, k = hair(q * _Dense * qs + float2(sb_noise(q * 24) * 1.5, 0), h, id); float px = max(fwidth(q.x), fwidth(q.y)) * _Dense; k = lerp(k, step(h, 0.35 + 0.65 * cl), saturate(px * 0.7 - 1)); clip(k - 0.5);
             float patch_ = sb_noise(IN.op.zy * 3.1 + IN.op.x * 2); o.Albedo = _Color.rgb * (0.30 + 0.95 * h) * (0.62 + 0.76 * id) * (0.82 + 0.36 * patch_) * (0.85 + 0.3 * cl); o.Normal = float3(0, 0, 1); o.Occ = IN.color.r * (0.45 + 0.55 * h); o.Tip = h; o.Emission = 0; o.Alpha = 1;
         }
