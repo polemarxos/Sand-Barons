@@ -34,6 +34,11 @@ def add(bm, mat, bevel=0.0, smooth=False, seg=2, cut=False):
     elif smooth:
         e = o.modifiers.new('e', 'EDGE_SPLIT'); e.split_angle = .7
     cur['objs'].append((o, mat)); return o
+def inward(o):
+    """A throat is seen from inside: turns an open skin round when it looks away from its axis."""
+    me = o.data; me.update(); k = sum((-p.normal.x * p.center.x - p.normal.y * p.center.y) * p.area for p in me.polygons if p.center.z < -.5 or p.center.z > .5)
+    if k < 0: me.flip_normals()
+    return o
 def place(bm, at, rot=(0, 0, 0)): bmesh.ops.transform(bm, matrix=Matrix.Translation(at) @ Euler(rot).to_matrix().to_4x4(), verts=bm.verts)
 def box(at, size, mat, bevel=.015, rot=(0, 0, 0)):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1); bmesh.ops.scale(bm, vec=size, verts=bm.verts); place(bm, at, rot); return add(bm, mat, min(bevel, min(size) * .3), cut=min(size) > .1)
@@ -964,7 +969,7 @@ def cavemouth():
     for A, B in zip(g, g[1:]):
         for q in range(N): bm.faces.new((A[q], B[q], B[(q + 1) % N], A[(q + 1) % N]))
     # the ring is open at the bottom: recalc would turn it round, so the way the faces look is set by hand
-    o = add(bm, 'rock', 0, True); lathe([(2.3, -6.55), (0, -6.55)], 'hole', n=32)
+    inward(add(bm, 'rock', 0, True)); lathe([(2.3, -6.55), (0, -6.55)], 'hole', n=32)
     for k in range(26):   # the topmost layer has broken into plates that lie loose round the edge
         a = k * 2 * pi / 26 * 2 + random.uniform(-.10, .10) + (.12 if k >= 13 else 0); ring = k >= 13; r = (1.74 if ring else 2.22) + random.uniform(-.07, .08); w_ = random.uniform(.30, .44) if ring else random.uniform(.36, .58)
         if ring and abs(a % (2 * pi) - pi / 2) < .30: continue
@@ -989,14 +994,6 @@ def ropeend():
     """What lies on the floor: a loose coil, and a lamp somebody left."""
     part('body'); P = [Vector((.02 * sin(t), .02 * cos(t), .5 - t * .05)) for t in [k * .5 for k in range(7)]]; P += [Vector(((.05 + .055 * t) * cos(t * 1.35 + .6), (.05 + .050 * t) * sin(t * 1.35 + .6), .035 + .018 * (1 + sin(t * 2.3)))) for t in [k * .25 for k in range(2, 23)]]; twine(P, .023)
     lathe([(.30, 0), (.27, .05), (.05, .06), (0, .06)], 'dark', (.9, 0, 0), n=20); tube((.9, 0, 0), (.9, 0, 1.6), .025, 'dark'); lamp((.9, 0, 1.58), 'lamp', .08)
-@model
-def cavesky():
-    """The hole in the roof, seen from below: z 0 is the roof, the throat goes up to the daylight."""
-    part('body'); N = 48; bm = bmesh.new(); g = []
-    for r, z, nr in ((2.5, .35, .1), (2.0, .02, .16), (1.66, -.16, .16), (1.40, -.10, .14), (1.30, .16, .12), (1.38, .5, .14), (1.20, .62, .13), (1.18, 1.1, .13), (1.32, 1.25, .13), (1.22, 1.9, .13)): g.append([bm.verts.new(((r + nr * nz(a, z, 3.0)) * cos(a), (r + nr * nz(a, z, 3.0)) * sin(a), z + .07 * nz(a, 0, 9.0))) for a in [k * 2 * pi / N for k in range(N)]])
-    for A, B in zip(g, g[1:]):
-        for q in range(N): bm.faces.new((A[q], B[q], B[(q + 1) % N], A[(q + 1) % N]))
-    add(bm, 'cave', 0, True); part('sky'); lathe([(1.5, 1.85), (0, 1.85)], 'skylight', n=32)
 @model
 def fprope():
     """A piece of the rope for the hands."""
@@ -1305,7 +1302,7 @@ def shaft4(w, z, mat):
         for j in range(n): h = -z / n; [box(R @ Vector(((i - 1 + (.5 if j % 2 else 0)) * .96 * w - .0, w + .26 + random.uniform(-.02, .03), -.05 - h * (j + .5))), (.95 * w, .5, h * .97), mat, .03, (0, 0, a)) for i in range(3 if j % 2 == 0 else 2)]
     [box(Euler((0, 0, k * pi / 2)).to_matrix() @ Vector((0, w + .42, z / 2 - .1)), (2 * w + 1, .3, -z), mat, .01, (0, 0, k * pi / 2)) for k in range(4)]; lathe([(2.2, z), (0, z)], 'hole', n=24)
 def shaft8(w, z, mat):
-    lathe([(w, -.15), (w, -1.6), (w + .03, -1.62), (w + .03, -1.70), (w, -1.72), (w, -3.2), (w + .03, -3.22), (w + .03, -3.3), (w, -3.32), (w, z)], mat, n=8, rot=(0, 0, pi / 8)); lathe([(2, z + .05), (0, z + .05)], 'hole', n=24)
+    lathe([(w, -.15), (w, -1.6), (w + .03, -1.62), (w + .03, -1.70), (w, -1.72), (w, -3.2), (w + .03, -3.22), (w + .03, -3.3), (w, -3.32), (w, z)], mat, n=8, rot=(0, 0, pi / 8)); inward(cur['objs'][-1][0]); lathe([(2, z + .05), (0, z + .05)], 'hole', n=24)
 @model
 def tombmouth():
     """A square of cut stone round a shaft, with a broken lid and two jackals of stone."""
@@ -1743,7 +1740,7 @@ def lostship():
     for k in range(-15, 16):
         x = k * .32; ys = [s / 2 for s in range(-46, 47) if swide(s / 2) + .35 > abs(x) + .1]
         if len(ys) < 2: continue
-        bm = bmesh.new(); a, b = ys[0], ys[-1]; q = [a + (b - a) * i / 12 for i in range(13)]; V = [[bm.verts.new((x + u, y, sdeck(y) + .055 + random.uniform(0, .012))) for y in q] for u in (-.15, .15)]; [bm.faces.new((V[0][i], V[1][i], V[1][i + 1], V[0][i + 1])) for i in range(12)]; add(bm, 'wood', 0)
+        bm = bmesh.new(); a, b = ys[0], ys[-1]; NS = max(12, int((b - a) / .25)); q = [a + (b - a) * i / NS for i in range(NS + 1)]; V = [[bm.verts.new((x + u, y, sdeck(y) + .055 + random.uniform(0, .012))) for y in q] for u in (-.15, .15)]; [bm.faces.new((V[0][i], V[1][i], V[1][i + 1], V[0][i + 1])) for i in range(NS) if not (abs(x) < 1.75 and abs((q[i] + q[i + 1]) / 2 - 2.5) < 1.75)]; add(bm, 'wood', 0)
     # the bridge
     z = sdeck(-13.7); box((0, -13.75, z + 1.62), (6.3, 8.6, 3.5), 'white', .08); box((0, -13.6, z + 3.46), (6.9, 9.4, .16), 'wood', .03); box((0, -9.35, z + 2.35), (5.4, .08, .85), 'glassdark', .01); [box((-2.2 + k * .88, -9.30, z + 2.35), (.10, .08, .95), 'wood', .01) for k in range(6)]
     for sd in (-1, 1): [(cyl((sd * 3.17, -16.8 + k * 1.5, z + 2.0), .27, .06, 'copperold', (0, pi / 2, 0), n=24), cyl((sd * 3.19, -16.8 + k * 1.5, z + 2.0), .20, .05, 'glassdark', (0, pi / 2, 0), n=20)) for k in range(5)]; rail([(sd * 3.35, -18.2, z + 3.5), (sd * 3.35, -9.1, z + 3.75)], .95)

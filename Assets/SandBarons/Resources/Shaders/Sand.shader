@@ -70,7 +70,7 @@ Shader "SB/Sand"
         }
         void surf (Input IN, inout SO o)
         {
-            for (int hk = 0; hk < 12; hk++) { float2 hd = IN.wp.xz - _Holes[hk].xy; if (hk < (int)_HoleN && IN.wp.y < _HoleY[hk].x && dot(hd, hd) < _Holes[hk].z * _Holes[hk].z) discard; }
+            for (int hk = 0; hk < 12; hk++) { float2 hd = IN.wp.xz - _Holes[hk].xy; float hr = length(hd); if (_Holes[hk].w > 0.5) { float2 cs = _HoleY[hk].zw; hr = max(abs(hd.x * cs.y - hd.y * cs.x), abs(hd.x * cs.x + hd.y * cs.y)); } if (hk < (int)_HoleN && IN.wp.y < _HoleY[hk].x && hr < _Holes[hk].z) discard; }
             float2 p = IN.wp.xz; float dist = distance(IN.wp, _WorldSpaceCameraPos); float farK = saturate((dist - 12) / 60);
             float macro = sb_noise(p / 23) * 0.6 + sb_noise(p / 7.3) * 0.4;
             fixed3 a = TS(_Sand, p * 0.42).rgb, b = TS(_Dune, p * 0.043).rgb; float dug = IN.color.g, bare = IN.color.r;

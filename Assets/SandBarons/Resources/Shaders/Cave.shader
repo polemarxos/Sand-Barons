@@ -9,12 +9,12 @@ Shader "SB/Cave"
         #pragma surface surf Standard fullforwardshadows vertex:vert addshadow
         #pragma target 3.5
         #include "SB.cginc"
-        sampler2D _Tex, _Nor, _Cliff, _CliffN, _Sand, _SandN; float _Wet; float4 _Org; struct Input { float3 wp; float3 wn; float4 color : COLOR; };
+        sampler2D _Tex, _Nor, _Cliff, _CliffN, _Sand, _SandN; float _Wet; float4 _Org, _Vent; struct Input { float3 wp; float3 wn; float4 color : COLOR; };
         void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz - _Org.xyz; o.wn = UnityObjectToWorldNormal(v.normal); float3 a = abs(o.wn), t = a.y > a.x && a.y > a.z ? float3(1, 0, 0) : a.x > a.z ? float3(0, 0, 1) : float3(1, 0, 0); t = mul((float3x3)unity_WorldToObject, t); v.tangent = float4(normalize(t - v.normal * dot(t, v.normal)), -1); }
         float4 tri (sampler2D s, float3 p, float3 w) { return tex2D(s, p.zy) * w.x + tex2D(s, p.xz) * w.y + tex2D(s, p.xy) * w.z; }
         float n3 (float3 p) { return sb_noise(p.xz + p.y * 0.73) * 0.5 + sb_noise(p.xy * 1.13 + p.z * 0.61 + 7.7) * 0.5; }
         void surf (Input IN, inout SurfaceOutputStandard o)
-        {
+        { { float3 vp = IN.wp + _Org.xyz; float2 vd = vp.xz - _Vent.xy; if (IN.wn.y < -0.15 && vp.y > _Vent.w && dot(vd, vd) < _Vent.z * _Vent.z && IN.color.a > 0.9 && IN.color.g < 0.5) discard; }
             float3 p = IN.wp, N = normalize(IN.wn), w = pow(abs(N), 5); w /= dot(w, 1); float dist = distance(p + _Org.xyz, _WorldSpaceCameraPos), near = saturate(1.5 - dist / 9);
             float3 t1 = tri(_Tex, p * 0.24, w).rgb, t2 = tri(_Cliff, p * 0.62 + 3, w).rgb; float g1 = dot(t1, 0.333) / 0.155, g2 = dot(t2, 0.333) / 0.113; float3 n = UnpackNormal(tri(_Nor, p * 0.24, w)); float3 m = UnpackNormal(tri(_CliffN, p * 0.62 + 3, w)); n.xy = n.xy * 1.35 + m.xy * 0.85;
             float big = n3(p * 0.31), y = p.y + (big - 0.5) * 2.2 + sb_noise(p.xz * 0.22) * 1.4; float3 c = lerp(float3(0.235, 0.165, 0.120), float3(0.375, 0.285, 0.205), sb_noise(float2(y * 1.1, 4))); c = lerp(c, float3(0.170, 0.115, 0.105), smoothstep(0.62, 0.78, sb_noise(float2(y * 2.7, 19)))); c = lerp(c, float3(0.42, 0.36, 0.29), smoothstep(0.70, 0.80, sb_noise(float2(y * 4.3, 41))) * 0.7); c *= lerp(0.35, 1.45, saturate(g1 * 0.55)) * lerp(0.62, 1.30, saturate(g2 * 0.55)) * (0.80 + 0.40 * big);
