@@ -13,7 +13,7 @@ namespace SandBarons
         void LateUpdate()
         {
             if (PostFx.quality < 1 || !Game.I || !Game.I.cam) return; float d = (Game.I.cam.transform.position - transform.position).magnitude / transform.lossyScale.x; if (d > reach) return; int n = Mathf.Clamp(Mathf.RoundToInt(Mathf.Lerp(Most, 4, d / reach)) - (PostFx.quality < 2 ? 4 : 0), 3, Most);
-            if (shells == null) shells = new MaterialPropertyBlock[Most + 1]; if (shells[n] == null) { var f = new float[n]; for (int i = 0; i < n; i++) f[i] = (i + 1f) / n; shells[n] = new MaterialPropertyBlock(); shells[n].SetFloatArray("_Shell", f); }
+            if (shells == null) shells = new MaterialPropertyBlock[Most + 1]; if (shells[n] == null) { var f = new float[n]; for (int i = 0; i < n; i++) f[i] = .04f + .96f * i / (n - 1); shells[n] = new MaterialPropertyBlock(); shells[n].SetFloatArray("_Shell", f); }
             foreach (var (m, t, mat) in skin) { if (!t.gameObject.activeInHierarchy) continue; var w = t.localToWorldMatrix; for (int i = 0; i < n; i++) at[i] = w; Graphics.DrawMeshInstanced(m, 0, mat, at, n, shells[n], ShadowCastingMode.Off, true); }
         }
     }
