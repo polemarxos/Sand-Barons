@@ -18,7 +18,7 @@ namespace SandBarons
             while (true)
             {
                 while (!back.Wait(20000)) yield return null; if (over) break; if (Balance.Now != null && shown != Balance.Now) { shown = Balance.Now; G.myId = 1; G.paused = true; G.Resume(shown); G.ctl.enabled = false; Log("the bot plays desert " + shown.f.Seed); }
-                foreach (var e in heard) if (e.k != EvKind.End) G.OnEvent(e); heard.Clear(); if (shown != null && shown.time > 1800 && shown.ending == 0) { shown.money += 75000; shown.earned += 75000; }   // the real climb takes forty hours: after half an hour the test gets help
+                foreach (var e in heard) if (e.k != EvKind.End) G.OnEvent(e); heard.Clear(); if (shown != null && shown.time > 1800 && shown.ending == 0) { shown.money += 750000; shown.earned += 75000; }   // the real climb takes forty hours: after half an hour the test gets help
                 if (shown != null && shown.time / 60 > nextShot) { nextShot = shown.time / 60 + 20; var pad = shown.list[0]; float a = pic * .8f, r = 30 + pic * 5; var o = new Vector3(pad.CX + Mathf.Cos(a) * r, 0, pad.CZ + Mathf.Sin(a) * r); o.y = shown.f.Height(o.x, o.z) + 9 + pic * 1.5f; Free(o, new Vector3(pad.CX, pad.y, pad.CZ)); yield return Frames(3); yield return Shot("play_" + (pic++).ToString("00")); Log($"{shown.time / 60:0} min, {shown.list.Count} machines, sand {shown.LeftShown * 100:0.0}%, a frame {(frames > 0 ? sum / frames : 0):0.0} ms, at most {worst:0}; {Weight()}"); if (pic == 3) first = Profiler.GetTotalAllocatedMemoryLong(); sum = worst = frames = 0; }
                 sw.Restart(); yield return null; sw.Stop(); double ms = sw.Elapsed.TotalMilliseconds; sum += ms; worst = Math.Max(worst, ms); frames++; turn.Release();
             }

@@ -23,9 +23,9 @@ public static class Balance
         /// <summary>A machine near a spot, with room round it.</summary>
         Building Put(BKind k, float nx, float nz, float min, float max, int gap = 1)
         {
-            var d = Rules.Def(k); if (w.LicenceLevel < d.licence || w.money < d.cost) return null; for (int t = 0; t < 260; t++) { double a = r.NextDouble() * 6.283, q = min + r.NextDouble() * (max - min); int rot = r.Next(4), W = (rot & 1) == 0 ? d.w : d.d, D = (rot & 1) == 0 ? d.d : d.w, x = (int)Math.Round(nx + Math.Cos(a) * q - W * .5), z = (int)Math.Round(nz + Math.Sin(a) * q - D * .5); if (!Clear(x, z, W, D, gap)) continue; p.x = 140; p.z = 140; if (w.Build(k, x, z, rot) != 0) continue; n[k] = n.TryGetValue(k, out int c) ? c + 1 : 1; return w.list[w.list.Count - 1]; } return null;
+            var d = Rules.Def(k); if (w.LicenceLevel < d.licence || w.money < w.CostOf(k)) return null; for (int t = 0; t < 260; t++) { double a = r.NextDouble() * 6.283, q = min + r.NextDouble() * (max - min); int rot = r.Next(4), W = (rot & 1) == 0 ? d.w : d.d, D = (rot & 1) == 0 ? d.d : d.w, x = (int)Math.Round(nx + Math.Cos(a) * q - W * .5), z = (int)Math.Round(nz + Math.Sin(a) * q - D * .5); if (!Clear(x, z, W, D, gap)) continue; p.x = 140; p.z = 140; if (w.Build(k, x, z, rot) != 0) continue; n[k] = n.TryGetValue(k, out int c) ? c + 1 : 1; return w.list[w.list.Count - 1]; } return null;
         }
-        void Undo(Building b) { if (b == null || !w.byId.ContainsKey(b.id)) return; long m = w.money; w.Remove(b.id); w.money = m + b.Def.cost; n[b.kind]--; }
+        void Undo(Building b) { if (b == null || !w.byId.ContainsKey(b.id)) return; long m = w.money; w.Remove(b.id); w.money = m + Rules.Low(b.kind); n[b.kind]--; }
         /// <summary>A line from a machine to another, the way a player drags it.</summary>
         List<int> Wire(Building a, Building b)
         {
@@ -54,7 +54,7 @@ public static class Balance
         /// <summary>Sand of the storm: trees against the wind, a blower where many machines stand.</summary>
         public void Defend() { var b = w.list.Where(q => World.Fills(q.kind) && !w.Shelter(q.CX, q.CZ)).OrderBy(q => r.Next()).FirstOrDefault(); if (b == null) return; if (w.LicenceLevel >= 2 && w.money > 4000 && Power(5) && Put(BKind.Blower, b.CX, b.CZ, 3, 7, 0) != null) { Wait(4); return; } for (int t = 0; t < 3; t++) if (w.money > 100) Put(BKind.Tree, b.CX - Rules.WindX * 4, b.CZ - Rules.WindZ * 4, 0, 2, 0); Wait(3); }
         double cleanT; public int cleaned; public void Dust() { if (w.time < cleanT) return; cleanT = w.time + 8; var b = w.list.Where(q => q.silt > .35f).OrderByDescending(q => q.silt).FirstOrDefault(); if (b != null) { w.Clean(b.id); cleaned++; Wait(2.5); } }
-        public static double Cost(BKind k) => Rules.Def(k).cost * 1.5 + 200;
+        public double Cost(BKind k) => w.CostOf(k) * 1.5 + 200;
         int lastFail; public bool Camp() { for (int t = 0; t < 12; t++) { var from = w.list.Where(b => b.kind == BKind.Outpost).ToList(); float ox = 0, oz = 0; if (from.Count > 0 && r.Next(4) > 0) { var f = from[r.Next(from.Count)]; ox = f.CX; oz = f.CZ; } var o = Put(BKind.Outpost, ox, oz, 24, 40, 1); if (o == null) continue; Wait(10); var q = Put(BKind.TradePad, o.CX, o.CZ, 10, 26, 6); if (q == null) { Undo(o); continue; } pads.Add(q); Wait(8); return true; } return false; }
         /// <summary>A worm of your own: a dock with its sifter, somewhere with a call.</summary>
         public bool WormHome()
@@ -94,7 +94,7 @@ public static class Balance
             if (l < 1) { g.Upgrades(1); g.Hand(); continue; } g.Upgrades(l < 3 ? .45 : .35);
             int D = g.n.GetValueOrDefault(BKind.Digger); BKind want = BKind.Digger; g.Dust(); if (g.modules % 4 == 3 && w.money > 900 && defAt != g.modules) { defAt = g.modules; g.Defend(); }
             if (l == 1 && D >= 6) { g.Hand(); continue; } if (g.modules > 140) { if (l >= 4 && w.money > Rules.Def(BKind.Funnel).cost * 1.15) g.Funnel(); g.Wait(20); continue; }
-            if (w.money > Ply.Cost(want) * 1.15) { if (g.Module(want)) stuck = 0; else if (++stuck > 3) { g.Wait(10); } } else if (g.Rate() < 1500 && l < 3) g.Hand(); else g.Wait(5);
+            if (w.money > g.Cost(want) * 1.15) { if (g.Module(want)) stuck = 0; else if (++stuck > 3) { g.Wait(10); } } else if (g.Rate() < 1500 && l < 3) g.Hand(); else g.Wait(5);
         }
         if (w.LicenceLevel >= 5 && a.Length > 3)
         {

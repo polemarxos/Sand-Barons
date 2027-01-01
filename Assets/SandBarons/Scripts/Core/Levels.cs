@@ -11,15 +11,17 @@ namespace SandBarons
         public static float Times(BKind k, int lv) { int b = Better(k); return b == 0 ? 1 : b == 2 || b == 4 ? room[lv] : pace[lv]; }
         static float Pace(Building b) { int k = Better(b.kind); return k == 1 || k == 3 || k == 5 || k == 6 ? pace[b.lv] : 1; }
         public static int Cap(Building b) => (int)(b.Def.buffer * (b.kind == BKind.Digger || b.kind == BKind.Funnel || Better(b.kind) == 2 ? room[b.lv] : 1));
+        /// <summary>What the next one of these costs: the first few are cheap.</summary>
+        public int CostOf(BKind k) { int few = Rules.Few(k); if (few == 0) return Rules.Def(k).cost; foreach (var b in list) if (b.kind == k && --few <= 0) return Rules.Def(k).cost; return Rules.Low(k); }
         /// <summary>The price of the next level, or -1.</summary>
         public static int LevelCost(Building b) => Better(b.kind) == 0 || b.lv >= Levels - 1 ? -1 : (int)(Rules.Def(b.kind).cost * (b.lv == 0 ? 1.5f : 4.5f)) / 10 * 10;
         public static int LevelLicence(Building b) => Math.Max(b.Def.licence, b.lv + 2);
         /// <summary>What was paid for it in all.</summary>
-        public static int Worth(Building b) { int c = b.Def.cost; for (int i = 0; i < b.lv; i++) c += (int)(b.Def.cost * (i == 0 ? 1.5f : 4.5f)) / 10 * 10; return c; }
+        public static int Worth(Building b) { int c = Rules.Low(b.kind); for (int i = 0; i < b.lv; i++) c += (int)(b.Def.cost * (i == 0 ? 1.5f : 4.5f)) / 10 * 10; return b.old ? c / 10 : c; }
         public bool Improve(int id)
         {
             if (!byId.TryGetValue(id, out var b)) return false; int c = LevelCost(b); if (c < 0) return false; int e = LicenceLevel < LevelLicence(b) ? 1 : money < c ? 2 : 0; if (e != 0) { E(EvKind.Denied, b.CX, b.y, b.CZ, e); return false; }
-            money -= c; Thrift(c); b.lv++; b.made = b.wash = time; b.sent = -1; E(EvKind.Improved, b.CX, b.y, b.CZ, b.id, b.lv); return true;
+            money -= c; Thrift(c); b.lv++; b.old = false; b.made = b.wash = time; b.sent = -1; E(EvKind.Improved, b.CX, b.y, b.CZ, b.id, b.lv); return true;
         }
 
         // ---------------- belts

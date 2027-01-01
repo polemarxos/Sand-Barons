@@ -13,7 +13,7 @@ namespace SandBarons
     }
     public partial class World
     {
-        public readonly List<Rope> ropes = new List<Rope>(); public const float RopeMax = 150, RopeTop = 3.35f; public const int RopeCost = 80;
+        public readonly List<Rope> ropes = new List<Rope>(); public const float RopeMax = 150, RopeTop = 3.35f; public const int RopeCost = 800;
         public Rope RopeOf(int station) => ropes.Find(t => t.a == station || t.b == station);
         /// <summary>Joins a cable station to the nearest one that is alone. 0, or why not: 2 money, 12 none, 23 too far, 24 not enough room for the pylons.</summary>
         public int Hang(int id)

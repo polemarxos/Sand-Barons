@@ -24,6 +24,10 @@ static class New21
             for (int i = 0; i < 20 * 60; i++) { if (l[0].slot[0] == Item.None) l[0].slot[0] = (Item)1; w.Tick(.05f); } Ok(silo.Total > 20, "loads go over it: " + silo.Total);
             if (bend == 0) { var v = Copy(w); v.Holds(); Ok(v.list.Where(b => b.kind == BKind.Belt).All(b => Math.Abs(v.Shape(b).y - w.Shape(w.byId[b.id]).y) < .01f), "the same at a guest"); var mid = l[13]; w.Remove(mid.id); var m = Put(w, BKind.Battery, X, Z, 0); for (int i = 0; i < 30; i++) w.Tick(.05f); Ok(m.y > w.Bear(m.CX, m.CZ) - .01f, $"a machine stands on it: {m.y - w.Bear(m.CX, m.CZ):0.00}"); }
         }
+        {   // the new prices, and what was bought at the old ones
+            var w = Real(9); for (int i = 0; i < 7; i++) { int c = w.CostOf(BKind.Digger); Ok(c == (i < 5 ? 5000 : 22000), "digger " + (i + 1) + ": $" + c); Put(w, BKind.Digger, 20 + i * 5, 40, 0); } Ok(World.Worth(w.list.Last()) / 2 <= 5000, "no money made by selling diggers");
+            string f = new[] { "data/", "Tools/CoreTest/data/", "../../../data/" }.Select(d => d + "v15.sav").First(File.Exists); World.Tent = true; var v = new World(); using var r = new BinaryReader(File.OpenRead(f)); Ok(v.Read(r) && r.BaseStream.Position == r.BaseStream.Length && v.money == 1252159 && v.up[0] == 4, "a game of 0.20 opens, money $" + v.money); long m = v.money; v.Remove(v.list.Find(b => b.kind == BKind.Pump).id); Ok(v.money - m == 80000, "an old pump gives back $" + (v.money - m)); m = v.money; v.SellCar(v.cars.Find(c => c.kind == VKind.Truck).id); Ok(v.money - m == 75000, "an old truck gives back $" + (v.money - m)); var q = Copy(v); Ok(q != null && q.list.Find(b => b.kind == BKind.Digger).old, "still known as old after saving");
+        }
         {   // where nothing is buried all is as before
             var w = Real(7); w.props.Clear(); var b = Put(w, BKind.Belt, 20, 20, 1); var c = Put(w, BKind.Belt, 21, 20, 1); var q = w.Shape(b); Ok(Math.Abs(q.y + q.h1 - w.f.Height(21, 20.5f)) < 1e-4f && b.hold == World.NoHold, "without buried things belts lie on the sand");
         }

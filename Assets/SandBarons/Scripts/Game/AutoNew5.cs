@@ -41,7 +41,7 @@ namespace SandBarons
                 World.Wilds = true; var kept = W.time; W.time = Rules.DayLength * (16 + .93f - .34f); G.env.Now(W, 0); Walk(at.x, at.y, 40, 6); yield return Go(5); var la = new Building { id = 930011, kind = BKind.Lamp, x = Mathf.FloorToInt(at.x) + 2, z = Mathf.FloorToInt(at.y) + 6, y = W.f.Height(at.x + 2, at.y + 6), on = true, made = W.time, wash = W.time }; W.Add(la); float ch = W.charge; W.charge = 0; yield return Go(30); Ok(W.Lit(la.CX + 10, la.CZ), "a lamp shines without power"); yield return Shot("570_lamp"); W.Drop(la); W.charge = ch; W.time = kept; G.env.Now(W, 0); World.Wilds = false;
             }
             {
-                var own = (int[])W.up.Clone(); System.Array.Clear(W.up, 0, W.up.Length); W.money += 200000; for (int i = 0; i < 3; i++) W.Buy(Up.Tool); Ok(W.HasHose, "the hose comes with the sand vacuum"); Ok(!W.Buy(Up.Tyres) && W.Buy(Up.Engine) && W.up[(int)Up.Tyres] == 1 && W.up[(int)Up.Cargo] == 1, "tyres, blade and box come with the vehicles"); G.hud.Open("up"); yield return Go(6); yield return Shot("559_upgrades"); G.hud.Open(""); own.CopyTo(W.up, 0);
+                var own = (int[])W.up.Clone(); System.Array.Clear(W.up, 0, W.up.Length); W.money += 20000000; for (int i = 0; i < 3; i++) W.Buy(Up.Tool); Ok(W.HasHose, "the hose comes with the sand vacuum"); Ok(!W.Buy(Up.Tyres) && W.Buy(Up.Engine) && W.up[(int)Up.Tyres] == 1 && W.up[(int)Up.Cargo] == 1, "tyres, blade and box come with the vehicles"); G.hud.Open("up"); yield return Go(6); yield return Shot("559_upgrades"); G.hud.Open(""); own.CopyTo(W.up, 0);
             }
             hold = null; ctl.enabled = true; G.hud.cinematic = false; Still = was; Walk(at.x, at.y, 40, 10); yield return Go(5);
         }
