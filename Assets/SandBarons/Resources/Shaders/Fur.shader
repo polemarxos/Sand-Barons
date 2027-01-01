@@ -29,7 +29,7 @@ Shader "SB/Fur"
             float h = UNITY_ACCESS_INSTANCED_PROP(P, _Shell); float3 a = abs(normalize(IN.on)); float2 q = a.y > a.x && a.y > a.z ? IN.op.xz : a.x > a.z ? IN.op.zy : IN.op.xy; float2 qs = float2(1, 0.30); /* hairs lie along the body */ float cl = sb_noise(q * 38) * 0.6 + sb_noise(q * 90) * 0.4; q += (cl - 0.5) * 0.012 * h;
             float id, k = hair(q * _Dense * qs + float2(sb_noise(q * 24) * 1.5, 0), h, id); float px = max(fwidth(q.x), fwidth(q.y)) * _Dense; k = lerp(k, step(h, 0.35 + 0.65 * cl), saturate(px * 0.7 - 1)); clip(max(k, step(h, 0.05)) - 0.5);   // the lowest layer is the dark skin between the hairs
            
-            float patch_ = sb_noise(IN.op.zy * 3.1 + IN.op.x * 2); o.Albedo = _Color.rgb * (0.30 + 0.95 * h) * (0.62 + 0.76 * id) * (0.82 + 0.36 * patch_) * (0.85 + 0.3 * cl); o.Normal = float3(0, 0, 1); o.Occ = IN.color.r * (0.45 + 0.55 * h); o.Tip = h; o.Emission = o.Albedo * IN.lit * (0.04 + 0.055 * h); o.Alpha = 1;
+            float patch_ = sb_noise(IN.op.zy * 3.1 + IN.op.x * 2); o.Albedo = _Color.rgb * (0.30 + 0.95 * h) * (0.62 + 0.76 * id) * (0.82 + 0.36 * patch_) * (0.85 + 0.3 * cl); o.Normal = float3(0, 0, 1); o.Occ = IN.color.r * (0.45 + 0.55 * h); o.Tip = h; o.Emission = o.Albedo * IN.lit / (1 + 0.35 * max(IN.lit.r, IN.lit.b)) * (0.10 + 0.14 * h); o.Alpha = 1;
         }
         ENDCG
     }
