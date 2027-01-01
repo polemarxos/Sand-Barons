@@ -43,7 +43,7 @@ void sb_belt (float4 bend, float4 slope, inout float4 v, inout float3 n)
 float4 _LampP[8], _LampC[8], _LampD[8]; float _LampN;
 float3 sb_lamps (float3 wp, float3 n, float wrap, float thru)
 {
-    float3 sum = 0; for (int i = 0; i < 8; i++)
+    float3 sum = 0; if (_LampN < 0.5) return 0; for (int i = 0; i < 8; i++)
     {
         if (i >= (int)_LampN) break; float3 d = _LampP[i].xyz - wp; float q = dot(d, d) / (_LampP[i].w * _LampP[i].w); if (q >= 1) continue; d = normalize(d); float a = saturate((1 - q) * (1 - q)) / (1 + 25 * q);
         if (_LampD[i].w > 0.5) { float c = dot(-d, _LampD[i].xyz); a *= smoothstep(_LampC[i].w, lerp(_LampC[i].w, 1, 0.6), c); } float nl = dot(n, d); sum += _LampC[i].rgb * a * (saturate(nl * (1 - wrap) + wrap) + saturate(-nl) * thru);

@@ -20,7 +20,7 @@ Shader "SB/Sand"
         struct SO { fixed3 Albedo; fixed3 Normal; half3 Emission; half Rough; half Glint; fixed Alpha; half Occ; half Gloss; };
         void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz;
             // sand slides down to the lip of a cave mouth
-            for (int hk = 0; hk < 12; hk++) { if (hk >= (int)_HoleN || abs(_HoleY[hk].y) < 0.001) continue; float hd = distance(o.wp.xz, _Holes[hk].xy); if (hd < 4) o.wp.y = min(o.wp.y, _HoleY[hk].y + 0.16 + max(0, hd - 1.75) * 0.75); } v.vertex = mul(unity_WorldToObject, float4(o.wp, 1)); o.wn = UnityObjectToWorldNormal(v.normal); v.tangent = float4(1, 0, 0, -1); }
+            [branch] if (_HoleN > 0.5) for (int hk = 0; hk < 12; hk++) { if (hk >= (int)_HoleN) break; if (abs(_HoleY[hk].y) < 0.001) continue; float hd = distance(o.wp.xz, _Holes[hk].xy); if (hd < 4) o.wp.y = min(o.wp.y, _HoleY[hk].y + 0.16 + max(0, hd - 1.75) * 0.75); } v.vertex = mul(unity_WorldToObject, float4(o.wp, 1)); o.wn = UnityObjectToWorldNormal(v.normal); v.tangent = float4(1, 0, 0, -1); }
         // sand scatters: soft at the edge of light, a little warm glow against the sun, tiny glints
         half4 LightingDune (SO s, half3 V, UnityGI gi)
         {
@@ -72,7 +72,7 @@ Shader "SB/Sand"
         }
         void surf (Input IN, inout SO o)
         {
-            for (int hk = 0; hk < 12; hk++) { float2 hd = IN.wp.xz - _Holes[hk].xy; float hr = length(hd); if (_Holes[hk].w > 0.5) { float2 cs = _HoleY[hk].zw; hr = max(abs(hd.x * cs.y - hd.y * cs.x), abs(hd.x * cs.x + hd.y * cs.y)); } if (hk < (int)_HoleN && IN.wp.y < _HoleY[hk].x && hr < _Holes[hk].z) discard; }
+            [branch] if (_HoleN > 0.5) for (int hk = 0; hk < 12; hk++) { if (hk >= (int)_HoleN) break; float2 hd = IN.wp.xz - _Holes[hk].xy; float hr = length(hd); if (_Holes[hk].w > 0.5) { float2 cs = _HoleY[hk].zw; hr = max(abs(hd.x * cs.y - hd.y * cs.x), abs(hd.x * cs.x + hd.y * cs.y)); } if (hk < (int)_HoleN && IN.wp.y < _HoleY[hk].x && hr < _Holes[hk].z) discard; }
             float2 p = IN.wp.xz; float dist = distance(IN.wp, _WorldSpaceCameraPos); float farK = saturate((dist - 12) / 60);
             float macro = sb_noise(p / 23) * 0.6 + sb_noise(p / 7.3) * 0.4;
             fixed3 a = TS(_Sand, p * 0.42).rgb, b = TS(_Dune, p * 0.043).rgb; float dug = IN.color.g, bare = IN.color.r;
