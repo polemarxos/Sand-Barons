@@ -6,7 +6,7 @@ namespace SandBarons
     public class Building
     {
         public int id; public BKind kind; public int x, z, rot;   // x,z: lowest corner on the 1 m build grid; rot: 0 +z, 1 +x, 2 -z, 3 -x
-        public float y; public BDef Def => Rules.Def(kind);
+        public float hold = World.NoHold, root, y; public BDef Def => Rules.Def(kind);
         public int W => (rot & 1) == 0 ? Def.w : Def.d;
         public int D => (rot & 1) == 0 ? Def.d : Def.w;
         public float CX => x + W * 0.5f; public float CZ => z + D * 0.5f;
@@ -182,7 +182,7 @@ namespace SandBarons
         {
             int x0 = Field.CellX(b.x), z0 = Field.CellX(b.z), w = b.W * 2, d = b.D * 2; float sum = 0; int n = 0;
             for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) if (Field.In(x0 + i, z0 + j)) { sum += f.h[(z0 + j) * Field.N + x0 + i]; n++; }
-            float m = sum / n; b.y = m; if (b.W * b.D == 1) return;     // belts follow the ground
+            float m = sum / n; if (first) Holds(); if (b.hold > m) { b.y = b.hold; return; } b.y = m; if (b.W * b.D == 1) return;     // belts follow the ground
             // level it with exactly the sand that is there: none is made up, none is lost
             float L = m, off = 0; for (int k = 0; k < 6; k++) { float over = 0; int free = 0; for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) { int c = (z0 + j) * Field.N + x0 + i; if (!Field.In(x0 + i, z0 + j)) continue; over += Math.Max(L, f.rock[c]) - f.h[c]; if (L > f.rock[c]) free++; } if (free == 0) break; L -= over / free; if (Math.Abs(over) < 1e-4f) break; }
             for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) { int c = (z0 + j) * Field.N + x0 + i; if (Field.In(x0 + i, z0 + j)) off = Math.Max(off, Math.Abs(f.h[c] - Math.Max(L, f.rock[c]))); } if (off >= .008f) f.Even(x0, z0, w, d, L);
@@ -298,7 +298,7 @@ namespace SandBarons
             time += dt; f.Relax(12000); Sky(dt); RunBig(dt); RunLife(dt); RunTen(dt); RunTable(dt); RunHome(dt); RunSlides(dt); RunRopes(dt); Run17(dt); RunCare(dt); film.Run(this); Drive(); Finish(dt); RunTrains(dt); RunBots(dt); CountGreen(dt); Rates(dt);
             foreach (var p in players.Values) p.cool -= dt;
             beltT += dt; while (beltT >= BeltStep) { beltT -= BeltStep; StepBelts(); }
-            slowT += dt; if (slowT > 0.5f) { slowT = 0; f.Count(); foreach (var b in list) Settle(b); foreach (var c in caves) Drain(c); }
+            slowT += dt; if (slowT > 0.5f) { slowT = 0; f.Count(); Holds(); foreach (var b in list) Settle(b); foreach (var c in caves) Drain(c); }
             powerMade = powerUsed = 0; float pu = 1;
             SettleDust(dt); float sunk = Math.Min(1, Sun * 1.5f) * (storm > 0 ? .25f : 1), wind = storm > 0 ? 2 : 1; float made = 0;
             foreach (var b in list) { if (b.broken) continue; int p = b.Def.power; if (p < 0) made += -p * pu * Pace(b) * (b.kind == BKind.Solar ? sunk * Clear(b) : wind); else if (b.on) powerUsed += (int)(p * (1 + .6f * b.lv)); } powerMade = (int)(made + .5f);
@@ -325,7 +325,7 @@ namespace SandBarons
         /// <summary>One metre on its tracks. The belt grows behind it, so the line stays whole.</summary>
         bool Step(Building b)
         {
-            int dx = -DX(b.rot), dz = -DZ(b.rot); if (!Way(b, dx, dz)) return false; OutCell(b, out int ox, out int oz); bool line = At(ox, oz) != null; Drop(b); b.x += dx; b.z += dz; Add(b); Settle(b); b.sent = -1; E(EvKind.Moved, b.CX, b.y, b.CZ, b.id);
+            int dx = -DX(b.rot), dz = -DZ(b.rot); if (!Way(b, dx, dz)) return false; OutCell(b, out int ox, out int oz); bool line = At(ox, oz) != null; Drop(b); b.x += dx; b.z += dz; Add(b); Settle(b, true); b.sent = -1; E(EvKind.Moved, b.CX, b.y, b.CZ, b.id);
             if (line && At(ox + dx, oz + dz) == null) { var n = Put(BKind.Belt, ox + dx, oz + dz, b.rot); E(EvKind.Built, n.CX, n.y, n.CZ, n.id, (int)BKind.Belt); } return true;
         }
         /// <summary>For the others: the host says it stands somewhere else now.</summary>

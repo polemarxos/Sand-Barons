@@ -46,7 +46,7 @@ if __name__ == '__main__':
         for k in range(1, 5): load('hat%d' % k, (12 + (k % 2) * .5, -8.6 + k * .3, 1.0 if 0 else 0), .4, 2)
         shoot((1, -27, 12), (0, 2, 1.6), 33, out)
     elif kind == 'v4':
-        for n, x, y, r, z in (('station', -5, 3, 2.75, 0), ('loco', 5, 3, 2.3, .1), ('wagon', 9, 5.5, 2.3, .1), ('filter', -2.5, -3.6, 2.6, 0), ('cavemouth', 2.2, -3, 2.8, 0), ('find_gem', 5.2, -4, 0, 0), ('find_egg', 7, -4, 0, 0), ('cavespike', 8.8, -4, 0, 0), ('caveshroom', -4.3, -4.6, 0, 0), ('caveladder', 12, 0, 3, 0)): load(n, (x, y, z), r)
+        for n, x, y, r, z in (('station', -5, 3, 2.75, 0), ('loco', 5, 3, 2.3, .1), ('wagon', 9, 5.5, 2.3, .1), ('filter', -2.5, -3.6, 2.6, 0), ('cavemouth', 2.2, -3, 2.8, 0), ('find_gem', 5.2, -4, 0, 0), ('find_egg', 7, -4, 0, 0), ('cavespike', 8.8, -4, 0, 0), ('caveshroom', -4.3, -4.6, 0, 0), (12, 0, 3, 0)): load(n, (x, y, z), r)
         shoot((1.5, -17, 7), (1.5, 1, .8), 30, out)
     elif kind == 'v5':
         for n, x, y, r, z in (('well', -9, 4, 2.7, 0), ('garden', -4, 4, 2.7, 0), ('robothub', 1, 3, 2.7, 0), ('harpoon', 5, 3, 2.6, 0), ('cannon', 9, 3, 2.5, 0), ('drum', -6.5, -3, 2.8, 0), ('bot', .3, -1.4, 2.8, .9), ('palm', -11.6, -1.5, 0, 0), ('grasstuft', -2.6, -3.6, 0, 0), ('bush', -1.4, -3.6, 0, 0), ('dates', 0, -4.2, 0, 0), ('shell', 1.2, -4.2, 0, .2), ('hat10', 2.2, -4.4, 2.8, .1)): load(n, (x, y, z), r)

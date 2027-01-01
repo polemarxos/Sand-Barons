@@ -7,7 +7,7 @@ namespace SandBarons
         public void Around(float x, float z, float r, Near n)
         {
             foreach (var g in scenery) { if (!g) continue; var p = g.transform.position; if (Mathf.Abs(p.x - x) > r + 9 || Mathf.Abs(p.z - z) > r + 9) continue; var m = g.GetComponent<Model>(); if (!m || m.kind == "cavemouth" || m.kind == "shiphatch" || m.kind == "lostship") continue; var s = Solids.Of(g, m.kind); if (Mathf.Abs(p.x - x) < r + s.radius && Mathf.Abs(p.z - z) < r + s.radius) n.l.Add((s, p, null, g.transform)); }
-            if (plants != null) foreach (var m in plants[2].at) { float X = m.m03, Z = m.m23; if (Mathf.Abs(X - x) < r && Mathf.Abs(Z - z) < r) n.rounds.Add(new Near.Round { x = X, z = Z, r = .2f, lo = m.m13, hi = m.m13 + 3 }); }
+            LegsNear(x, z, r, n); if (plants != null) foreach (var m in plants[2].at) { float X = m.m03, Z = m.m23; if (Mathf.Abs(X - x) < r && Mathf.Abs(Z - z) < r) n.rounds.Add(new Near.Round { x = X, z = Z, r = .2f, lo = m.m13, hi = m.m13 + 3 }); }
             foreach (var t in w.tracks) for (int i = 4; i < t.x.Length; i += 4) { if (Mathf.Abs(t.x[i] - x) > r || Mathf.Abs(t.z[i] - z) > r || i * t.Step < 8.5f || t.len - i * t.Step < 8.5f) continue; float y = t.Y(i); if (y - w.f.Height(t.x[i], t.z[i]) < .8f) continue; float dx = t.x[Mathf.Min(t.x.Length - 1, i + 1)] - t.x[i - 1], dz = t.z[Mathf.Min(t.x.Length - 1, i + 1)] - t.z[i - 1], d = Mathf.Sqrt(dx * dx + dz * dz); foreach (float o in new[] { -.85f, .85f }) n.rounds.Add(new Near.Round { x = t.x[i] + dz / d * o, z = t.z[i] - dx / d * o, r = .14f, lo = -99, hi = y }); }
         }
         Light tentLamp; Transform tentFlag;
@@ -57,18 +57,21 @@ namespace SandBarons
         /// <summary>Sand lies on and round a machine that a storm has filled.</summary>
         void Silted(BView v)
         {
-            float k = v.b.silt; if (Mathf.Abs(k - v.silt) < .02f && (k > 0) == (v.silt > 0)) return; v.silt = k;
-            v.aged = -1;
+            float k = v.b.silt; if (v.b.y - w.f.Height(v.b.CX, v.b.CZ) > .5f) k = 0;   // on legs: nothing for it to lie on
+            bool same = Mathf.Abs(k - v.silt) < .02f && (k > 0) == (v.silt > 0); if (same && (k <= .01f || Time.time < v.heapIn)) return; float lies = v.b.y * 3 + v.b.CX + v.b.CZ * 7; if (k > .01f) { float a = v.b.W * .5f + .7f, d = v.b.D * .5f + .7f; for (int i = 0; i < 9; i++) if (i != 4) lies += w.f.Height(v.b.CX + (i % 3 - 1) * a, v.b.CZ + (i / 3 - 1) * d) * (1 + i * .37f); }
+            v.heapIn = Time.time + ((new Vector3(v.b.CX, v.b.y, v.b.CZ) - Game.I.cam.transform.position).sqrMagnitude < 2500 ? .5f : 3); if (same && Mathf.Abs(lies - v.lies) < .03f) return; v.lies = lies; if (!same) v.aged = -1; v.silt = k;
             if (!v.heap) { if (k <= 0) return; v.heap = new GameObject("heap").transform; v.heap.SetParent(v.m.transform, true); v.heap.gameObject.layer = 8; v.heap.gameObject.AddComponent<OwnMesh>(); v.heap.gameObject.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = "drift" }; v.heap.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Ground.Mat; } v.heap.gameObject.SetActive(k > .01f); if (k <= .01f) return;
             // the drift is real ground: it grows out of the sand round the machine, higher on the side of the wind, and runs out to nothing
             var f = w.f; var at = new Vector3(v.b.CX, 0, v.b.CZ); v.heap.SetPositionAndRotation(at, Quaternion.identity); var ps = v.heap.parent.lossyScale; v.heap.localScale = new Vector3(1 / ps.x, 1 / ps.y, 1 / ps.z); bool side = (v.b.rot & 1) == 1; float hw = (side ? v.b.Def.d : v.b.Def.w) * .5f, hd = (side ? v.b.Def.w : v.b.Def.d) * .5f, far = 1.1f + .9f * k, top = .22f + .62f * k; const int N = 26; var vs = new Vector3[(N + 1) * (N + 1)]; var cs = new Color32[vs.Length]; var ts = new List<int>();
             for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++)
             {
                 float x = (i / (float)N * 2 - 1) * (hw + far), z = (j / (float)N * 2 - 1) * (hd + far), X = at.x + x, Z = at.z + z; float g = f.Height(X, Z), ox = Mathf.Max(0, Mathf.Abs(x) - hw * .75f) / (far + hw * .25f), oz = Mathf.Max(0, Mathf.Abs(z) - hd * .75f) / (far + hd * .25f), o = Mathf.Clamp01(Mathf.Sqrt(ox * ox + oz * oz) * (1 + .5f * (Mathf.PerlinNoise(X * .9f + 50, Z * .9f + 50) - .5f))); float lee = (x * Rules.WindX + z * Rules.WindZ) / (hw + hd + far), h = top * Mathf.Pow(1 - o, 1.6f) * (.82f - .38f * lee) * (.80f + .40f * Mathf.PerlinNoise(X * .55f + 9, Z * .55f + 9)); int q = Field.CellX(Z) * Field.N + Field.CellX(X);
-                vs[j * (N + 1) + i] = new Vector3(x, Mathf.Max(g, v.b.y - .02f * (1 - o)) * (1 - o) + g * o + h - .05f * o - .012f, z); cs[j * (N + 1) + i] = new Color32(0, 0, 255, Field.G(f.Top(Mathf.Clamp(q, 0, Field.N * Field.N - 1)))); if (i < N && j < N) { int a = j * (N + 1) + i; ts.Add(a); ts.Add(a + N + 1); ts.Add(a + 1); ts.Add(a + 1); ts.Add(a + N + 1); ts.Add(a + N + 2); }
+                vs[j * (N + 1) + i] = new Vector3(x, Drift(g, v.b.y, Mathf.Max(Mathf.Abs(x) - hw, Mathf.Abs(z) - hd)) + h - .05f * o - .012f, z); cs[j * (N + 1) + i] = new Color32(0, 0, 255, Field.G(f.Top(Mathf.Clamp(q, 0, Field.N * Field.N - 1)))); if (i < N && j < N) { int a = j * (N + 1) + i; ts.Add(a); ts.Add(a + N + 1); ts.Add(a + 1); ts.Add(a + 1); ts.Add(a + N + 1); ts.Add(a + N + 2); }
             }
             var m = v.heap.GetComponent<MeshFilter>().sharedMesh; m.Clear(); m.vertices = vs; m.colors32 = cs; m.triangles = ts.ToArray(); m.RecalculateNormals(); m.RecalculateBounds();
         }
+        /// <summary>The floor of a drift: on the pad of the machine, and beside it down to the sand as steep as sand lies, never through the air.</summary>
+        static float Drift(float g, float y, float off) => off <= 0 ? Mathf.Max(g, y - .02f) : y - g > .7f ? g : Mathf.Max(g, y - .02f - off * .75f);
         public void Sparks(Vector3 p) { for (int i = 0; i < 9; i++) dust.Hit(p); }
 
         // the links of the bulldozer's tracks go round

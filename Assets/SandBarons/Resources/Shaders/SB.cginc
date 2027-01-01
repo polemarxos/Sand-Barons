@@ -37,4 +37,17 @@ void sb_belt (float4 bend, float4 slope, inout float4 v, inout float3 n)
     float dh = bend.x * (6 * a2 - 6 * t) + slope.x * (3 * a2 - 4 * t + 1) + bend.y * (6 * t - 6 * a2) + slope.y * (3 * a2 - 2 * t) + slope.z * 32 * t * (1 - t) * (1 - 2 * t); if (abs(k) > 0.5) dh /= 0.785;
     h += (s < 0 ? s * slope.x : 0) + (s > 1 ? (s - 1) * slope.y : 0); v.xyz = p + float3(0, v.y + h, 0); n = normalize(r * n.x + float3(0, n.y, 0) + f * (n.z - n.y * dh) + float3(0, n.z * dh * 0.5, 0));
 }
+
+// What is drawn in many copies at once gets no light from lamps, so the nearest ones are handed over here (Lamps.cs).
+// P: place and range, C: colour (linear) and the cosine of half the cone, D: where a spot points and 1 for a spot
+float4 _LampP[8], _LampC[8], _LampD[8]; float _LampN;
+float3 sb_lamps (float3 wp, float3 n, float wrap, float thru)
+{
+    float3 sum = 0; for (int i = 0; i < 8; i++)
+    {
+        if (i >= (int)_LampN) break; float3 d = _LampP[i].xyz - wp; float q = dot(d, d) / (_LampP[i].w * _LampP[i].w); if (q >= 1) continue; d = normalize(d); float a = saturate((1 - q) * (1 - q)) / (1 + 25 * q);
+        if (_LampD[i].w > 0.5) { float c = dot(-d, _LampD[i].xyz); a *= smoothstep(_LampC[i].w, lerp(_LampC[i].w, 1, 0.6), c); } float nl = dot(n, d); sum += _LampC[i].rgb * a * (saturate(nl * (1 - wrap) + wrap) + saturate(-nl) * thru);
+    }
+    return sum;
+}
 #endif

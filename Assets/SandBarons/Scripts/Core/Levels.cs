@@ -37,7 +37,7 @@ namespace SandBarons
         public int Move(int id, int x, int z, int rot)
         {
             int e = CheckMove(id, x, z, rot); if (e != 0) { E(EvKind.Denied, x, 0, z, e); return e; } var b = byId[id]; rot &= 3; if (b.x == x && b.z == z && b.rot == rot) return 0; int ox = b.x, oz = b.z, or = b.rot; bool split = Split(b.kind);
-            if (split && At(x, z) is Building under && under != b) Remove(under.id); Drop(b); b.x = x; b.z = z; b.rot = rot; if (b.kind == BKind.Funnel) { b.turn = b.cargo = 0; b.work = b.fly = 0; } if (b.kind == BKind.Digger || b.kind == BKind.Pump) { b.fed = 0; b.turn = 0; b.work = 0; if (b.kind == BKind.Digger) b.cargo = 0; } Add(b); Settle(b); b.sent = -1; E(EvKind.Moved, b.CX, b.y, b.CZ, b.id, 1);
+            if (split && At(x, z) is Building under && under != b) Remove(under.id); Drop(b); b.x = x; b.z = z; b.rot = rot; if (b.kind == BKind.Funnel) { b.turn = b.cargo = 0; b.work = b.fly = 0; } if (b.kind == BKind.Digger || b.kind == BKind.Pump) { b.fed = 0; b.turn = 0; b.work = 0; if (b.kind == BKind.Digger) b.cargo = 0; } Add(b); Settle(b, true); b.sent = -1; E(EvKind.Moved, b.CX, b.y, b.CZ, b.id, 1);
             if (split && At(ox, oz) == null) { var n = Put(BKind.Belt, ox, oz, or); E(EvKind.Built, n.CX, n.y, n.CZ, n.id, (int)BKind.Belt); } return 0;   // the line it stood on stays whole
         }
     }

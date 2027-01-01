@@ -15,6 +15,7 @@ Shader "SB/Sand"
         UNITY_DECLARE_TEX2D(_Sand); UNITY_DECLARE_TEX2D_NOSAMPLER(_SandN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Dune); UNITY_DECLARE_TEX2D_NOSAMPLER(_DuneN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Bed); UNITY_DECLARE_TEX2D_NOSAMPLER(_BedN); UNITY_DECLARE_TEX2D_NOSAMPLER(_Grav); UNITY_DECLARE_TEX2D_NOSAMPLER(_GravN);
         #define TS(t, uv) UNITY_SAMPLE_TEX2D_SAMPLER(t, _Sand, uv)
         UNITY_DECLARE_TEX2D(_PrintT); UNITY_DECLARE_TEX2D_NOSAMPLER(_PrintF); float4 _PrintAt, _PrintFar; float3 _SbSun;
+        float4 _Holes[12]; float4 _HoleY[12]; float _HoleN;   // mouths of caves: xz and radius, height of the rock there
         struct Input { float3 wp; float4 color : COLOR; float3 wn; };
         struct SO { fixed3 Albedo; fixed3 Normal; half3 Emission; half Rough; half Glint; fixed Alpha; half Occ; half Gloss; };
         void vert (inout appdata_full v, out Input o) { UNITY_INITIALIZE_OUTPUT(Input, o); o.wp = mul(unity_ObjectToWorld, v.vertex).xyz; o.wn = UnityObjectToWorldNormal(v.normal); v.tangent = float4(1, 0, 0, -1); }
@@ -69,6 +70,7 @@ Shader "SB/Sand"
         }
         void surf (Input IN, inout SO o)
         {
+            for (int hk = 0; hk < 12; hk++) { float2 hd = IN.wp.xz - _Holes[hk].xy; if (hk < (int)_HoleN && IN.wp.y < _HoleY[hk].x && dot(hd, hd) < _Holes[hk].z * _Holes[hk].z) discard; }
             float2 p = IN.wp.xz; float dist = distance(IN.wp, _WorldSpaceCameraPos); float farK = saturate((dist - 12) / 60);
             float macro = sb_noise(p / 23) * 0.6 + sb_noise(p / 7.3) * 0.4;
             fixed3 a = TS(_Sand, p * 0.42).rgb, b = TS(_Dune, p * 0.043).rgb; float dug = IN.color.g, bare = IN.color.r;

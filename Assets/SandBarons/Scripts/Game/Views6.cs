@@ -23,7 +23,7 @@ namespace SandBarons
             foreach (float s in new[] { -10.8f, 10.4f }) foreach (int side in new[] { -1, 1 }) Torch(P(s + side, side * 1.88f, 1.9f), -sd * side);
             void Torch(Vector3 at, Vector3 to) { var m = Model.Make("torch", go); m.transform.SetPositionAndRotation(at, Quaternion.LookRotation(to)); torches.Add(at + to * .3f + Vector3.up * .8f); }
             foreach (var (bt, mt) in new[] { (wall, "tomb"), (floor, "tombfloor"), (gold, "gold"), (blue, "blue") }) bt.Put(mt, go, P(0, 0, 0));
-            var la = Model.Make("caveladder", go); la.transform.position = Ladder; la.transform.rotation = Quaternion.LookRotation(fw); var sa = Model.Make("sarcophagus", go); sa.transform.SetPositionAndRotation(P(Cave.GoldS, 0, 0), Quaternion.LookRotation(sd)); foreach (int side in new[] { -1, 1 }) { var st = Model.Make("statue", go); st.transform.SetPositionAndRotation(P(24.2f, side * 3.6f, 0), Quaternion.LookRotation(-fw)); st.transform.localScale = Vector3.one * .92f; }
+            Rope(go, Quaternion.LookRotation(fw), 6.5f); var sa = Model.Make("sarcophagus", go); sa.transform.SetPositionAndRotation(P(Cave.GoldS, 0, 0), Quaternion.LookRotation(sd)); foreach (int side in new[] { -1, 1 }) { var st = Model.Make("statue", go); st.transform.SetPositionAndRotation(P(24.2f, side * 3.6f, 0), Quaternion.LookRotation(-fw)); st.transform.localScale = Vector3.one * .92f; }
             Dress(c); foreach (var t in c.traps) { var m = Model.Make(t.kind == 0 ? "spikes" : "blade", go); m.transform.SetPositionAndRotation(P(t.s, 0, t.kind == 0 ? .0f : 3.1f), Quaternion.LookRotation(fw)); traps.Add((t, t.kind == 0 ? m.P("body") : m.transform)); }
         }
         float clack; void TombTick(float dt)

@@ -39,13 +39,13 @@ namespace SandBarons
         }
         public BeltShape Shape(Building b, Func<int, int, Building> at = null, int depth = 0)
         {
-            if (at == null) at = At; var q = new BeltShape(); Inputs(b, at, out bool back, out bool left, out bool right, out q.turn); q.fed = back || left || right; if (q.turn == 0) { q.left = left; q.right = right; }
+            if (at == null) { at = At; Holds(); } var q = new BeltShape(); Inputs(b, at, out bool back, out bool left, out bool right, out q.turn); q.fed = back || left || right; if (q.turn == 0) { q.left = left; q.right = right; }
             int r = b.rot, side = q.turn == 0 ? (r + 2) & 3 : q.turn < 0 ? (r + 3) & 3 : (r + 1) & 3, go = (side + 2) & 3; float cx = b.x + .5f, cz = b.z + .5f, len = q.turn == 0 ? 1 : .785f;
-            var from = at(b.x + DX(side), b.z + DZ(side)); bool mach = from != null && from.kind != BKind.Belt && Feeds(from, b.x, b.z, go); if (mach) q.h0 = from.y; else Ground(cx + DX(side) * .5f, cz + DZ(side) * .5f, go, out q.h0, out q.m0);
+            var from = at(b.x + DX(side), b.z + DZ(side)); bool mach = from != null && from.kind != BKind.Belt && Feeds(from, b.x, b.z, go); if (mach) q.h0 = from.y; else Edge(b, from, cx + DX(side) * .5f, cz + DZ(side) * .5f, go, false, out q.h0, out q.m0);
             var to = at(b.x + DX(r), b.z + DZ(r)); if (to != null && to.kind != BKind.Belt && Takes(to.kind)) { q.h1 = to.y; q.into = to; }
             else
             {
-                Ground(cx + DX(r) * .5f, cz + DZ(r) * .5f, r, out q.h1, out q.m1); q.ends = to == null || to.kind != BKind.Belt || to.rot == ((r + 2) & 3);
+                Edge(b, to, cx + DX(r) * .5f, cz + DZ(r) * .5f, r, true, out q.h1, out q.m1); q.ends = to == null || to.kind != BKind.Belt || to.rot == ((r + 2) & 3);
                 if (!q.ends && to.rot != r && depth < 4) { Inputs(to, at, out _, out _, out _, out int tt); if (tt == 0) { var s = Shape(to, at, depth + 1); q.h1 = s.y + s.H(.5f); q.m1 = 0; } }
             }
             q.y = (q.h0 + q.h1) / 2; q.h0 -= q.y; q.h1 -= q.y; q.m0 *= len; q.m1 *= len; q.lift = Math.Max(0, Math.Min(.4f, f.Height(cx, cz) - q.y - q.H(.5f))); return q;

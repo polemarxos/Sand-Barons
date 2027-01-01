@@ -15,12 +15,12 @@ namespace SandBarons
         /// <summary>The highest thing to stand on at a spot, not above "head".</summary>
         float Floor(float x, float z, float head)
         {
-            if (World.Below(head)) { var c = W.CaveAt(x, z); return c == null ? head : c.Floor(x, z); } near.At(W, x, z); float y = W.f.Height(x, z); foreach (var q in W.caves) { float ax = x - q.x, az = z - q.z, d = ax * ax + az * az; if (d < 4.2f && d > 1.7f && q.y + .8f > y && q.y + .8f <= head) y = q.y + .8f; }
+            if (World.Below(head)) { var c = W.CaveAt(x, z); return c == null ? head : c.Floor(x, z); } near.At(W, x, z); float y = W.f.Height(x, z); foreach (var q in W.caves) { float ax = x - q.x, az = z - q.z, d = ax * ax + az * az; if (q.pyr) continue; if (!q.hull && !q.tomb) { if (d < 5.3f && d > 1.9f && q.y + .34f > y) y = q.y + .34f * Mathf.Clamp01((5.3f - d) * 1.2f); continue; } if (d < 4.2f && d > 1.7f && q.y + .8f > y && q.y + .8f <= head) y = q.y + .8f; }
             y = Mathf.Max(y, near.Floor(x, z, head)); for (int i = 0; i < 8; i += 2) { y = Mathf.Max(y, near.Floor(x + Ring[i].x * .7f, z + Ring[i].y * .7f, head)); } for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { var b = W.At(Mathf.FloorToInt(x + i * .25f), Mathf.FloorToInt(z + j * .25f)); if (b != null && b.kind == BKind.Belt) { float t = b.y + Views.Solid[(int)b.kind]; if (t > y && t <= head) y = t; } } return y;
         }
         bool Blocked(float x, float z, float y)
         {
-            if (World.Below(y)) { var c = W.CaveAt(x, z); return c == null || !c.Free(x, z); } if (Mathf.Abs(x) > 153 || Mathf.Abs(z) > 153 || Near.Rim(W, x, z, y + .55f)) return true; near.At(W, x, z); foreach (var r in Ring) if (near.Hit(x + r.x, z + r.y, y + .58f, y + 1.72f)) return true; return near.Hit(x, z, y + .58f, y + 1.72f);
+            if (World.Below(y)) { var c = W.CaveAt(x, z); return c == null || !c.Free(x, z); } if (Mathf.Abs(x) > 153 || Mathf.Abs(z) > 153 || Near.Rim(W, x, z, y + .55f, true)) return true; near.At(W, x, z); foreach (var r in Ring) if (near.Hit(x + r.x, z + r.y, y + .58f, y + 1.72f)) return true; return near.Hit(x, z, y + .58f, y + 1.72f);
         }
         /// <summary>Something was put or came where he stands: the nearest way out.</summary>
         void Free(float dt) { if (Down || !Blocked(pos.x, pos.z, pos.y)) return; for (float r = .1f; r < 4; r += .15f) for (int i = 0; i < 16; i++) { float x = pos.x + Mathf.Sin(i * .3927f) * r, z = pos.z + Mathf.Cos(i * .3927f) * r; if (Blocked(x, z, Mathf.Max(pos.y, W.f.Height(x, z)))) continue; float k = Mathf.Min(1, dt * 4 / r); pos.x += (x - pos.x) * k; pos.z += (z - pos.z) * k; return; } }
@@ -127,7 +127,7 @@ namespace SandBarons
         void ClimbOut(Cave c) { float turn = c.yaw + (c.pyr ? 180 : 0); for (int i = 0; i < 12; i++) { var p = new Vector3(c.x, 0, c.z) + Quaternion.Euler(0, turn + (i + 1) / 2 * ((i & 1) == 0 ? 30 : -30), 0) * new Vector3(0, 0, 2.7f); float y = W.f.Height(p.x, p.z); if (Blocked(p.x, p.z, y) && i < 11) continue; pos = new Vector3(p.x, y + .1f, p.z); yaw = turn + (i + 1) / 2 * ((i & 1) == 0 ? 30 : -30); pitch = 0; break; } vel = Vector3.zero; vy = 0; }
         public void Leave(Cave c) { Gesture(FpClimb); Go(() => ClimbOut(c)); } public bool InPyr => Down && W.CaveAt(pos.x, pos.z)?.pyr == true; public bool InShip => Down && W.CaveAt(pos.x, pos.z)?.hull == true;
         /// <summary>An egg was taken in this cave.</summary>
-        public void Shake(int egg) { if (!Down) return; quake = IsGold(egg) ? 32 : 40; quakeEgg = egg; if (IsGold(egg)) { G.sfx.Play("rumble", 1); G.sfx.Play("thunder", .6f); G.hud.Pop(L.T("The tomb is falling in! 32 seconds to the ladder, and mind the traps", "Ο τάφος γκρεμίζεται! 32 δευτερόλεπτα ως τη σκάλα, και πρόσεχε τις παγίδες"), 2); return; } G.sfx.Play("roar", 1); G.sfx.Play("rumble", 1); G.hud.Pop(L.T("The mother worm is coming! 40 seconds to the ladder", "Έρχεται η μάνα! 40 δευτερόλεπτα ως τη σκάλα"), 2); }
+        public void Shake(int egg) { if (!Down) return; quake = IsGold(egg) ? 32 : 40; quakeEgg = egg; if (IsGold(egg)) { G.sfx.Play("rumble", 1); G.sfx.Play("thunder", .6f); G.hud.Pop(L.T("The tomb is falling in! 32 seconds to the rope, and mind the traps", "Ο τάφος γκρεμίζεται! 32 δευτερόλεπτα ως το σχοινί, και πρόσεχε τις παγίδες"), 2); return; } G.sfx.Play("roar", 1); G.sfx.Play("rumble", 1); G.hud.Pop(L.T("The mother worm is coming! 40 seconds to the ladder", "Έρχεται η μάνα! 40 δευτερόλεπτα ως τη σκάλα"), 2); }
         static bool Key(KeyCode k) => Pad.Get(k);
 
         /// <summary>At the wheel of a car or on the back of a worm: seen from behind.</summary>

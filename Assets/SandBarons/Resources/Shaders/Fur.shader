@@ -6,17 +6,17 @@ Shader "SB/Fur"
     {
         Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
         CGPROGRAM
-        #pragma surface surf Fur vertex:vert
+        #pragma surface surf Fur vertex:vert noforwardadd
         #pragma multi_compile_instancing
         #pragma target 3.5
         #include "SB.cginc"
         fixed4 _Color; float _Len, _Dense, _Wind; UNITY_INSTANCING_BUFFER_START(P) UNITY_DEFINE_INSTANCED_PROP(float, _Shell) UNITY_INSTANCING_BUFFER_END(P)
-        struct Input { float3 op; float3 on; float4 color : COLOR; };
+        struct Input { float3 op; float3 on; float3 lit; float4 color : COLOR; };
         struct FO { fixed3 Albedo; fixed3 Normal; half3 Emission; fixed Alpha; half Occ; half Tip; };
         void vert (inout appdata_full v, out Input o)
         {
             UNITY_INITIALIZE_OUTPUT(Input, o); float h = UNITY_ACCESS_INSTANCED_PROP(P, _Shell); o.op = v.vertex.xyz; o.on = v.normal; float3 dn = mul((float3x3)unity_WorldToObject, float3(0.8 * _Wind * sin(_Time.y * 7 + v.vertex.y * 9) * 0.5, -1, 0)); float long_ = _Len * (0.65 + 0.9 * sb_noise(v.vertex.yz * 5 + v.vertex.x * 3));
-            v.vertex.xyz += (v.normal * h + dn * h * h * 0.75) * long_; v.normal = normalize(v.normal + dn * h * 0.5);
+            v.vertex.xyz += (v.normal * h + dn * h * h * 0.75) * long_; v.normal = normalize(v.normal + dn * h * 0.5); o.lit = sb_lamps(mul(unity_ObjectToWorld, v.vertex).xyz, UnityObjectToWorldNormal(v.normal), 0.25, 0);
         }
         half4 LightingFur (FO s, half3 V, UnityGI gi)
         {
@@ -29,7 +29,7 @@ Shader "SB/Fur"
             float h = UNITY_ACCESS_INSTANCED_PROP(P, _Shell); float3 a = abs(normalize(IN.on)); float2 q = a.y > a.x && a.y > a.z ? IN.op.xz : a.x > a.z ? IN.op.zy : IN.op.xy; float2 qs = float2(1, 0.30); /* hairs lie along the body */ float cl = sb_noise(q * 38) * 0.6 + sb_noise(q * 90) * 0.4; q += (cl - 0.5) * 0.012 * h;
             float id, k = hair(q * _Dense * qs + float2(sb_noise(q * 24) * 1.5, 0), h, id); float px = max(fwidth(q.x), fwidth(q.y)) * _Dense; k = lerp(k, step(h, 0.35 + 0.65 * cl), saturate(px * 0.7 - 1)); clip(max(k, step(h, 0.05)) - 0.5);   // the lowest layer is the dark skin between the hairs
            
-            float patch_ = sb_noise(IN.op.zy * 3.1 + IN.op.x * 2); o.Albedo = _Color.rgb * (0.30 + 0.95 * h) * (0.62 + 0.76 * id) * (0.82 + 0.36 * patch_) * (0.85 + 0.3 * cl); o.Normal = float3(0, 0, 1); o.Occ = IN.color.r * (0.45 + 0.55 * h); o.Tip = h; o.Emission = 0; o.Alpha = 1;
+            float patch_ = sb_noise(IN.op.zy * 3.1 + IN.op.x * 2); o.Albedo = _Color.rgb * (0.30 + 0.95 * h) * (0.62 + 0.76 * id) * (0.82 + 0.36 * patch_) * (0.85 + 0.3 * cl); o.Normal = float3(0, 0, 1); o.Occ = IN.color.r * (0.45 + 0.55 * h); o.Tip = h; o.Emission = o.Albedo * IN.lit * (0.55 + 0.45 * h); o.Alpha = 1;
         }
         ENDCG
     }

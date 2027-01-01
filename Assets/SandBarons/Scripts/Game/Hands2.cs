@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>What his own hands do besides digging: they push and pull, climb, turn a wrench, hold the wheel, and turn a new tool over to look at it.</summary>
     public partial class PlayerCtl
     {
-        public const int FpPress = 1, FpClimb = 2, FpRepair = 3, FpInspect = 4; int gest; float gestT; Model palmL, palmR, wrench; int palmLook = -1; static readonly float[] Long = { 0, .42f, 1.05f, 1.15f, 1.6f };
+        public const int FpPress = 1, FpClimb = 2, FpRepair = 3, FpInspect = 4; int gest; float gestT; Model palmL, palmR, wrench, ropeM; int palmLook = -1; static readonly float[] Long = { 0, .42f, 1.05f, 1.15f, 1.6f };
         public void Gesture(int kind) { if (G.Me == null || G.Me.veh != 0 || G.Me.ride != 0) return; if (gest == kind && gestT < Long[kind] * .5f) return; gest = kind; gestT = 0; }
         /// <summary>For the self-test: one moment of a gesture, 0 to 1.</summary>
         public void TestGesture(int kind, float k) { gest = kind; gestT = Long[kind] * k; testHold = true; } bool testHold; public void TestDone() { testHold = false; gest = 0; }
@@ -17,7 +17,7 @@ namespace SandBarons
         void Hands(float dt)
         {
             if (palmLook != G.myLook) { foreach (var m in new[] { palmL, palmR, wrench }) if (m) Destroy(m.gameObject); palmL = palmR = wrench = null; palmLook = G.myLook; }
-            if (gest != 0 && !testHold) { gestT += dt; if (gestT >= Long[gest]) gest = 0; } bool see = !G.hud.cinematic; Show(wrench, gest == FpRepair && see); Show(palmR, gest == FpClimb && see); Show(palmL, (gest == FpClimb || gest == FpPress) && see); if (gest == 0 || gest == FpInspect || !see) { if (tool) Grip(true); return; } float k = gestT / Long[gest]; Grip(gest != FpPress);
+            if (gest != 0 && !testHold) { gestT += dt; if (gestT >= Long[gest]) gest = 0; } bool see = !G.hud.cinematic; Show(wrench, gest == FpRepair && see); Show(ropeM, gest == FpClimb && see); Show(palmR, gest == FpClimb && see); Show(palmL, (gest == FpClimb || gest == FpPress) && see); if (gest == 0 || gest == FpInspect || !see) { if (tool) Grip(true); return; } float k = gestT / Long[gest]; Grip(gest != FpPress);
             if (gest == FpPress)
             {
                 // the left hand goes out, pushes, and comes back
@@ -25,8 +25,8 @@ namespace SandBarons
             }
             else if (gest == FpClimb)
             {
-                // hand over hand on the rungs
-                float inK = S(k / .16f) * S((1 - k) / .14f); for (int i = 0; i < 2; i++) { float ph = Mathf.Repeat(k * 2.6f + i * .5f, 1), up = ph < .4f ? S(ph / .4f) : 1 - (ph - .4f) / .6f, reach = ph < .4f ? Bell(ph / .4f) : 0; var m = i == 0 ? Palm(ref palmL, "fpalm") : Palm(ref palmR, "fpalmr"); Show(m, true); m.transform.localPosition = new Vector3((i == 0 ? -.135f : .135f), -.30f + .34f * up, .43f - .07f * reach) - Vector3.up * (.4f * (1 - inK)); m.transform.localRotation = Quaternion.Euler(-44 + 22 * up, i == 0 ? 6 : -6, 0); }
+                // hand over hand along the rope
+                float inK = S(k / .16f) * S((1 - k) / .14f); { var q = Palm(ref ropeM, "fprope"); Show(q, true); q.transform.localPosition = new Vector3(.004f, -.06f - .5f * k, .475f) - Vector3.up * (1.3f * (1 - inK)); q.transform.localRotation = Quaternion.Euler(4 + Mathf.Sin(k * 14) * 1.5f, 0, Mathf.Sin(k * 9) * 2); } for (int i = 0; i < 2; i++) { float ph = Mathf.Repeat(k * 2.6f + i * .5f, 1), up = ph < .4f ? S(ph / .4f) : 1 - (ph - .4f) / .6f, reach = ph < .4f ? Bell(ph / .4f) : 0; var m = i == 0 ? Palm(ref palmL, "fpalm") : Palm(ref palmR, "fpalmr"); Show(m, true); m.transform.localPosition = new Vector3((i == 0 ? -.040f : .040f), -.30f + .34f * up, .43f - .07f * reach) - Vector3.up * (.4f * (1 - inK)); m.transform.localRotation = Quaternion.Euler(-44 + 22 * up, i == 0 ? 24 : -24, i == 0 ? -12 : 12); }
             }
             else
             {
