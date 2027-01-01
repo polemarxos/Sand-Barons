@@ -6,7 +6,7 @@ Shader "Hidden/SB/Post"
     CGINCLUDE
     #include "UnityCG.cginc"
     #include "SB.cginc"
-    float _Haze, _CloudSh; float4 _SunAt, _CamAt;
+    float _Haze, _CloudSh, _GrainK; float4 _SunAt, _CamAt;
     sampler2D _MainTex; float4 _MainTex_TexelSize; sampler2D _Bloom;
     float _Threshold, _Knee, _Intensity, _Vignette, _Exposure, _Saturation, _Contrast;
     float4 _Tint, _GradeLo, _GradeHi;
@@ -152,6 +152,7 @@ Shader "Hidden/SB/Post"
         col *= lerp(_GradeLo.rgb, _GradeHi.rgb, smoothstep(0.03, 0.55, l));   // per-area split tone
         float2 d = i.uv - 0.5;
         col *= saturate(1 - dot(d, d) * _Vignette);
+        col *= 1 + (frac(52.9829189 * frac(dot(floor(i.uv * _ScreenParams.xy) + _GrainK * 5.588, float2(0.06711056, 0.00583715)))) - 0.5) * 0.045 * (1 - 0.6 * l);   // the grain of a camera
         return half4(max(col, 0), c.a);
     }
     // camera motion blur: where was this pixel last frame (from depth + last frame's view-projection)?

@@ -1,0 +1,35 @@
+// Coat of an animal: the body is drawn again and again, a little larger each time, and only the hairs are kept.
+Shader "SB/Fur"
+{
+    Properties { _Color ("", Color) = (.5,.35,.2,1) _Len ("", Float) = .02 _Fine ("", Float) = 420 _Shell ("", Float) = 0 }
+    SubShader
+    {
+        Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
+        CGPROGRAM
+        #pragma surface surf Fur vertex:vert
+        #pragma multi_compile_instancing
+        #pragma target 3.5
+        #include "SB.cginc"
+        fixed4 _Color; float _Len, _Fine, _Wind; UNITY_INSTANCING_BUFFER_START(P) UNITY_DEFINE_INSTANCED_PROP(float, _Shell) UNITY_INSTANCING_BUFFER_END(P)
+        struct Input { float3 op; float3 on; float4 color : COLOR; };
+        struct FO { fixed3 Albedo; fixed3 Normal; half3 Emission; fixed Alpha; half Occ; half Tip; };
+        void vert (inout appdata_full v, out Input o)
+        {
+            UNITY_INITIALIZE_OUTPUT(Input, o); float h = UNITY_ACCESS_INSTANCED_PROP(P, _Shell); o.op = v.vertex.xyz; o.on = v.normal; float3 dn = mul((float3x3)unity_WorldToObject, float3(0.8 * _Wind * sin(_Time.y * 7 + v.vertex.y * 9) * 0.5, -1, 0)); float long_ = _Len * (0.65 + 0.9 * sb_noise(v.vertex.yz * 5 + v.vertex.x * 3));
+            v.vertex.xyz += (v.normal * h + dn * h * h * 0.75) * long_; v.normal = normalize(v.normal + dn * h * 0.5);
+        }
+        half4 LightingFur (FO s, half3 V, UnityGI gi)
+        {
+            half3 L = gi.light.dir; half nl = saturate(dot(s.Normal, L) * 0.75 + 0.25); half rim = pow(1 - saturate(dot(s.Normal, V)), 3) * saturate(dot(-V, L) * 0.5 + 0.6) * s.Tip; half4 c; c.rgb = s.Albedo * (gi.light.color * (nl + rim * 1.1) + gi.indirect.diffuse * s.Occ); c.a = 1; return c;
+        }
+        void LightingFur_GI (FO s, UnityGIInput data, inout UnityGI gi) { gi = UnityGlobalIllumination(data, 1, s.Normal); }
+        float hair (float2 p, float h, out float id) { float2 i = floor(p), f = p - i - 0.5; float4 k = sb_h4(i + 91.7); id = k.w; f -= (k.xy - 0.5) * 0.5; return step(h, k.z * 0.55 + 0.45) * step(length(f), 0.52 * (1.08 - h)); }
+        void surf (Input IN, inout FO o)
+        {
+            float h = UNITY_ACCESS_INSTANCED_PROP(P, _Shell); float3 a = abs(normalize(IN.on)); float2 q = a.y > a.x && a.y > a.z ? IN.op.xz : a.x > a.z ? IN.op.zy : IN.op.xy; float cl = sb_noise(q * 38) * 0.6 + sb_noise(q * 90) * 0.4; q += (cl - 0.5) * 0.012 * h;
+            float id, k = hair(q * _Fine, h, id); float px = max(fwidth(q.x), fwidth(q.y)) * _Fine; k = lerp(k, step(h, 0.35 + 0.65 * cl), saturate(px - 0.8)); clip(k - 0.5);
+            float patch_ = sb_noise(IN.op.zy * 3.1 + IN.op.x * 2); o.Albedo = _Color.rgb * (0.42 + 0.78 * h) * (0.78 + 0.44 * id) * (0.82 + 0.36 * patch_) * (0.85 + 0.3 * cl); o.Normal = float3(0, 0, 1); o.Occ = IN.color.r * (0.45 + 0.55 * h); o.Tip = h; o.Emission = 0; o.Alpha = 1;
+        }
+        ENDCG
+    }
+}

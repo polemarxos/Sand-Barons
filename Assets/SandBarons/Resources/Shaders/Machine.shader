@@ -7,7 +7,7 @@ Shader "SB/Machine"
         _Color ("Colour", Color) = (1,1,1,1) _Tex ("Detail", 2D) = "gray" {} _Nor ("Normal", 2D) = "bump" {} _Rgh ("Roughness", 2D) = "gray" {}
         _Scale ("Scale", Float) = 0.6 _Detail ("Detail strength", Float) = 0.6 _TexCol ("Texture colour", Float) = 0 _Bump ("Bump", Float) = 0.6
         _Metal ("Metal", Float) = 0 _Smooth ("Smooth", Float) = 0.5 _Wear ("Wear", Float) = 1 _WearCol ("Wear colour", Color) = (.45,.43,.40,1) _Dust ("Dust", Float) = 0.6
-        _Mean ("", Float) = 0.3 _Emit ("Glow", Color) = (0,0,0,0) _Scroll ("Scroll", Float) = 0 _Grain ("Grains", Float) = 0
+        _Gain ("Brightness of the texture", Float) = 1 _Mean ("", Float) = 0.3 _Emit ("Glow", Color) = (0,0,0,0) _Scroll ("Scroll", Float) = 0 _Grain ("Grains", Float) = 0
         _Seam ("Metres between the seams of the plates", Float) = 0 _Fold ("Folds of cloth", Float) = 0 _Fuzz ("Light in the fibres", Float) = 0 _Oil ("Grease and runs", Float) = 0 _Brush ("Brushed metal", Float) = 0
     }
     SubShader
@@ -18,7 +18,7 @@ Shader "SB/Machine"
         #pragma multi_compile_instancing
         #pragma target 3.5
         #include "SB.cginc"
-        fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh, _Flake, _FlakeN; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean, _Grain, _Seam, _Fold, _Fuzz, _Oil, _Brush, _Rich; float4 _Emit;
+        fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh, _Flake, _FlakeN; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean, _Grain, _Seam, _Fold, _Fuzz, _Oil, _Brush, _Rich, _Gain; float4 _Emit;
         UNITY_INSTANCING_BUFFER_START(P) UNITY_DEFINE_INSTANCED_PROP(float4, _Tint) UNITY_DEFINE_INSTANCED_PROP(float4, _Bend) UNITY_DEFINE_INSTANCED_PROP(float4, _Slope) UNITY_DEFINE_INSTANCED_PROP(float4, _Age) UNITY_INSTANCING_BUFFER_END(P)
         struct Input { float3 op; float3 on; float3 wn; float3 worldPos; float4 color : COLOR; };
         void vert (inout appdata_full v, out Input o)
@@ -35,7 +35,7 @@ Shader "SB/Machine"
             float3 p = op * _Scale; p.z -= _Scroll * _Time.y * _Scale * (UNITY_ACCESS_INSTANCED_PROP(P, _Slope).w > 0.5 ? UNITY_ACCESS_INSTANCED_PROP(P, _Bend).w : 1); float3 w = pow(an, 6); w /= dot(w, 1);
             float dist = distance(IN.worldPos, _WorldSpaceCameraPos), near = saturate(1.35 - dist / 16) * _Rich;
             float3 t = tri(_Tex, p, w).rgb; float g = saturate(dot(t, 0.333) / _Mean * 0.5); float3 n = UnpackNormal(tri(_Nor, p, w)); float r = tri(_Rgh, p, w).r; n.xy *= _Bump;
-            float3 base = lerp(_Color.rgb * lerp(1, saturate(g * 2.1), _Detail), t * _Color.rgb * 2, _TexCol); float metal = _Metal, gls = _Smooth * (1.35 - r * 0.7), H = 0, occ = IN.color.r;
+            float3 base = lerp(_Color.rgb * lerp(1, saturate(g * 2.1), _Detail), min(t * _Color.rgb * 2 * _Gain, 0.62), _TexCol); float metal = _Metal, gls = _Smooth * (1.35 - r * 0.7), H = 0, occ = IN.color.r;
             float2 q = an.y > an.x && an.y > an.z ? op.xz : an.x > an.z ? op.zy : op.xy; float px = max(fwidth(q.x), fwidth(q.y)) + 1e-5;   // the flat side we look at, in metres, and how big a pixel is there
             if (_Rich > 0.01)
             {

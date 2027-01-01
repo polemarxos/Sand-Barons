@@ -74,12 +74,12 @@ Shader "SB/Sand"
             fixed3 a = TS(_Sand, p * 0.42).rgb, b = TS(_Dune, p * 0.043).rgb; float dug = IN.color.g, bare = IN.color.r;
             half la = dot(a, half3(.3, .6, .1)), lb = dot(b, half3(.3, .6, .1));
             float shade = lerp(la * 2.05, 1, farK * 0.8) * lerp(0.86, 1.12, macro) * lerp(1, lb * 2.1, 0.35);
-            float3 light = float3(0.74, 0.50, 0.305), deep = float3(0.56, 0.335, 0.185);
+            float3 light = float3(0.70, 0.505, 0.335), deep = float3(0.52, 0.335, 0.200);
             float4 land = tex2D(_Land, p / 1024 + 0.5); float3 col = lerp(light, deep, saturate(dug * 0.55 + (1 - macro) * 0.4)) * shade * land.rgb * 2;
             half3 n = UnpackNormal(TS(_SandN, p * 0.42)); n.xy *= 0.8 * (1 - farK * 0.7); if (_Ultra > 0.5) { n.xy += UnpackNormal(TS(_SandN, p.yx * 1.63 + 0.37)).xy * 0.55 * (1 - farK) + UnpackNormal(TS(_DuneN, p * 0.13 + 0.21)).xy * 0.35; }
             // red sand lies under the light sand, black sand on the floor
             float ws = p.x * 0.8 + p.y * 0.6, wt2 = p.y * 0.8 - p.x * 0.6, w0 = IN.color.a * 5.1; float tong = sb_noise(float2(ws * 0.32, wt2 * 1.5)) * 0.40 + sb_noise(p * 0.9 + 20) * 0.25 + sb_noise(float2(ws * 1.9, wt2 * 7)) * 0.20 + sb_noise(p * 11) * 0.15; float worth = 1 + w0 + (tong - 0.5) * 2.1 * smoothstep(0.02, 0.45, w0) * (1 - 0.55 * smoothstep(3.5, 5, w0)), rd = smoothstep(1.02, 2.45, worth), bk = smoothstep(2.6, 5.2, worth); float grade = lerp(shade, 1, 0.35);
-            col = lerp(col, float3(0.47, 0.168, 0.076) * grade * lerp(0.85, 1.12, tong), rd * 0.90); col = lerp(col, float3(0.050, 0.044, 0.050) * grade, bk * 0.94); col *= 1 + 0.10 * sin(IN.wp.y * 21 + sb_noise(p * 0.8) * 4) * saturate(rd * 2) * saturate((1 - IN.wn.y) * 5);
+            col = lerp(col, float3(0.43, 0.185, 0.100) * grade * lerp(0.85, 1.12, tong), rd * 0.90); col = lerp(col, float3(0.050, 0.044, 0.050) * grade, bk * 0.94); col *= 1 + 0.10 * sin(IN.wp.y * 21 + sb_noise(p * 0.8) * 4) * saturate(rd * 2) * saturate((1 - IN.wn.y) * 5);
             // a side that was dug: the layers of a thousand years lie open, threads of grains hang down over them
             float wall = smoothstep(0.10, 0.20, 1 - IN.wn.y) * saturate(dug * 3) * saturate(1.5 - dist / 90) * (1 - bare);
             if (wall > 0.01)
@@ -123,7 +123,7 @@ Shader "SB/Sand"
             }
             col = lerp(col, fl, k); n = lerp(n, fn, k);
             // grass where water has reached bare rock
-            float gr = tex2D(_Green, p / 320 + 0.5).r; if (gr > 0.01) { float gn = sb_noise(p * 1.3 + 7), gf = sb_noise(p * 9) * 0.5 + sb_noise(p * 31) * 0.5; gr = smoothstep(0.25, 0.75, gr * 1.35 - 0.35 + (gn - 0.5) * 0.9 + (gf - 0.5) * 0.35) * smoothstep(0.25, 0.8, bare); float3 gc = lerp(float3(0.045, 0.075, 0.018), float3(0.155, 0.175, 0.05), gf * 0.75 + (gn - 0.5) * 0.5) * (0.75 + 0.5 * gf); col = lerp(col, gc, gr); n.xy = lerp(n.xy, float2(sb_noise(p * 23) - 0.5, sb_noise(p * 23 + 40) - 0.5) * 1.1, gr); k = max(k, gr); }
+            float gr = tex2D(_Green, p / 320 + 0.5).r; if (gr > 0.01) { float gn = sb_noise(p * 1.3 + 7), gf = sb_noise(p * 9) * 0.5 + sb_noise(p * 31) * 0.5; gr = smoothstep(0.25, 0.75, gr * 1.35 - 0.35 + (gn - 0.5) * 0.9 + (gf - 0.5) * 0.35) * smoothstep(0.25, 0.8, bare); float3 gc = lerp(float3(0.038, 0.050, 0.018), float3(0.115, 0.118, 0.048), gf * 0.75 + (gn - 0.5) * 0.5) * (0.75 + 0.5 * gf); col = lerp(col, gc, gr); n.xy = lerp(n.xy, float2(sb_noise(p * 23) - 0.5, sb_noise(p * 23 + 40) - 0.5) * 1.1, gr); k = max(k, gr); }
             // sand that is running: threads of it stream down the slope
             float run = tex2D(_RunT, (p + 160.25) / 320.5).r; if (run > 0.01) { float2 dn = normalize(IN.wn.xz + 1e-4); float t = _Time.y * 0.8, h0 = frac(t), h1 = frac(t + 0.5), s = lerp(sb_run(p - dn * h0 * 1.3, dn), sb_run(p - dn * h1 * 1.3 + 31.7, dn), abs(h0 * 2 - 1)); run = saturate(run * 1.5) * (1 - k); float th = saturate((s - 0.5) * 3.2 + 0.5); col = lerp(col, light * land.rgb * 2 * 0.92, run * 0.22); col *= 1 + (th - 0.45) * 0.26 * run; n.xy = lerp(n.xy, n.xy * 0.6 + float2(-dn.y, dn.x) * (th - 0.5) * 0.45, run); }
             // sand that the wind drives over the ground in low streams

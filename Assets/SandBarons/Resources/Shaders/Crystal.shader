@@ -17,10 +17,10 @@ Shader "SB/Crystal"
         {
             float3 V = normalize(_WorldSpaceCameraPos - IN.wp), N = normalize(IN.wn); float nv = saturate(dot(N, V)), rim = pow(1 - nv, 2.5);
             float v1 = vein(IN.op - IN.ov * 0.10), v2 = vein(IN.op * 1.7 - IN.ov * 0.45 + 5), cloudy = sb_noise(IN.op.xz * 1.4 + IN.op.y * 0.9);
-            float3 c = lerp(_Deep.rgb, _Color.rgb, saturate(0.25 + 0.55 * cloudy + rim * 0.6)); c += _Color.rgb * (v1 * 0.55 + v2 * 0.35);
+            float3 c = lerp(_Deep.rgb, _Color.rgb, saturate(0.25 + 0.55 * cloudy + rim * 0.6)); c += _Color.rgb * (v1 * 0.22 + v2 * 0.16); float3 fr = sb_noise(IN.op.xy * 9 + IN.op.z * 7) * sb_noise(IN.op.zy * 21 + 3); c = lerp(c, float3(0.62, 0.66, 0.66), saturate(fr * 0.8 + smoothstep(0.35, -0.1, IN.op.y) * 0.35));
             float lum = dot(unity_AmbientSky.rgb, 0.333), thru = pow(saturate(dot(-V, normalize(_WorldSpaceLightPos0.xyz)) * 0.5 + 0.5), 4) * saturate(_WorldSpaceLightPos0.y * 4);
             o.Albedo = c * 0.55; o.Metallic = 0; o.Smoothness = _Smooth - cloudy * 0.12; o.Occlusion = lerp(1, IN.color.r, 0.7);
-            o.Emission = _Color.rgb * ((v1 * 0.30 + v2 * 0.22 + rim * 0.34 + thru * 0.55) * lum * lerp(0.6, 1, IN.color.r) + _Glow * (0.35 + v1 + v2)); o.Alpha = 1;
+            o.Emission = _Color.rgb * ((v1 * 0.12 + v2 * 0.10 + rim * 0.30 + thru * 0.60) * lum * lerp(0.6, 1, IN.color.r) + _Glow * (0.5 + 0.4 * v1 + 0.3 * v2)); o.Alpha = 1;
         }
         ENDCG
     }
