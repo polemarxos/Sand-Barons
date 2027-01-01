@@ -14,7 +14,7 @@ namespace SandBarons
         IEnumerator WholeGame()
         {
             World.Wilds = true; var turn = new SemaphoreSlim(0); var back = new SemaphoreSlim(0); var heard = new List<Ev>(); Exception broke2 = null; bool over = false; float batch = 60; Balance.Now = null; Balance.Ply.Beat = (ev, n) => { heard.AddRange(ev); if (n % (int)batch != 0) return; back.Release(); turn.Wait(); };
-            var th = new Thread(() => { try { Balance.Run(new[] { "balance", "77", "340", "full" }); } catch (Exception e) { broke2 = e; } over = true; back.Release(); }, 1 << 24) { IsBackground = true }; th.Start(); World shown = null; double nextShot = 0; int pic = 0, frames = 0; double sum = 0, worst = 0; long first = 0; var sw = new System.Diagnostics.Stopwatch();
+            var th = new Thread(() => { try { Balance.Run(new[] { "balance", "77", "520", "full" }); } catch (Exception e) { broke2 = e; } over = true; back.Release(); }, 1 << 24) { IsBackground = true }; th.Start(); World shown = null; double nextShot = 0; int pic = 0, frames = 0; double sum = 0, worst = 0; long first = 0; var sw = new System.Diagnostics.Stopwatch();
             while (true)
             {
                 while (!back.Wait(20000)) yield return null; if (over) break; if (Balance.Now != null && shown != Balance.Now) { shown = Balance.Now; G.myId = 1; G.paused = true; G.Resume(shown); G.ctl.enabled = false; Log("the bot plays desert " + shown.f.Seed); }
