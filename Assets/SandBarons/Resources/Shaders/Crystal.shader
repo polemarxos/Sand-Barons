@@ -21,7 +21,7 @@ Shader "SB/Crystal"
             float3 sky = unity_AmbientSky.rgb * float3(0.95, 1.05, 1.15), gnd = unity_AmbientGround.rgb * 0.75, env = lerp(gnd, sky, smoothstep(-0.55, 0.35, bend)); float crack = pow(saturate(1 - abs(sb_noise(IN.op.zy * 1.6 - IN.ov.zy * 0.35 + IN.op.x * 1.3) - 0.5) * 22), 2) * smoothstep(0.45, 0.7, sb_noise(IN.op.xz * 2.1 + 3));
             float milk = smoothstep(0.45, 0.85, sb_noise(IN.op.xy * 1.3 - IN.ov.xy * 0.25 + 7)) * 0.5 + smoothstep(0.30, 0.0, frac(IN.op.y * 0.02 + 0.5) - 0.5 + 0.1) * 0.25; float thru = pow(saturate(dot(-V, normalize(_WorldSpaceLightPos0.xyz)) * 0.5 + 0.5), 5) * saturate(_WorldSpaceLightPos0.y * 4);
             float3 tint = lerp(_Deep.rgb * 1.6, _Color.rgb, saturate(0.45 + 0.35 * h2 + rim * 0.5)); o.Albedo = lerp(_Deep.rgb * 0.35, float3(0.50, 0.55, 0.57) * (_Color.rgb + 0.35), saturate(milk * 0.45 + crack * 0.35)); o.Metallic = 0; o.Smoothness = _Smooth; o.Occlusion = lerp(1, IN.color.r, 0.6);
-            o.Emission = env * tint * (0.62 + 0.25 * rim) * lerp(0.55, 1, IN.color.r) * (1 - milk * 0.4) + _LightColor0.rgb * _Color.rgb * thru * 0.35 + _Color.rgb * _Glow * (0.6 + crack); o.Alpha = 1;
+            env = lerp(dot(env, 0.333).xxx, env, 0.5); o.Emission = env * tint * (0.62 + 0.25 * rim) * lerp(0.55, 1, IN.color.r) * (1 - milk * 0.4) + _LightColor0.rgb * _Color.rgb * thru * 0.35 + _Color.rgb * _Glow * (0.6 + crack); o.Alpha = 1;
         }
         ENDCG
     }

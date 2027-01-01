@@ -7,7 +7,7 @@ namespace SandBarons
         const int Most = 14; static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>(); readonly List<(Mesh m, Transform t, Material mat)> skin = new List<(Mesh, Transform, Material)>(); static readonly Matrix4x4[] at = new Matrix4x4[Most]; static MaterialPropertyBlock[] shells; float len, reach;
         public static void On(Model m, string names, float len, float reach)
         {
-            var c = m.gameObject.AddComponent<Coat>(); c.len = len; c.reach = reach; var s = Resources.Load<Shader>("Shaders/Fur"); if (!s || !s.isSupported || !SystemInfo.supportsInstancing) { Destroy(c); return; }
+            var c = m.gameObject.AddComponent<Coat>(); c.len = len; c.reach = reach; var s = Resources.Load<Material>("Mats/Fur"); if (!s || !s.shader.isSupported || !SystemInfo.supportsInstancing) { Destroy(c); return; }
             foreach (var r in m.GetComponentsInChildren<MeshRenderer>(true)) { if (System.Array.IndexOf(names.Split(' '), r.name) < 0) continue; string k = r.name + len; if (!mats.TryGetValue(k, out var q) || !q) { q = mats[k] = new Material(s) { enableInstancing = true }; q.SetColor("_Color", r.sharedMaterial.GetColor("_Color")); q.SetFloat("_Len", len); q.SetFloat("_Fine", 7.5f / len); } c.skin.Add((r.GetComponent<MeshFilter>().sharedMesh, r.transform, q)); }
         }
         void LateUpdate()
