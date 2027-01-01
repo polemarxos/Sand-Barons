@@ -44,7 +44,7 @@ public static class Balance
             }
         }
         public int lines; Building Pad() => pads[r.Next(pads.Count)];
-        bool Power(int need) { int have = 0, use = 0; foreach (var b in w.list) { int q = b.Def.power; if (q < 0) have += (int)(-q * (b.kind == BKind.Solar ? .55f : 1)); else use += q; } float pu = 1 + .35f * w.up[(int)Up.Power]; for (int t = 0; t < 30 && have * pu < use + need; t++) { var k = w.LicenceLevel >= 3 && w.money > 1600 ? BKind.Turbine : BKind.Solar; var b = Put(k, 0, 0, 8, 38, 0); if (b == null) return false; have += k == BKind.Turbine ? 30 : 3; Wait(5); } while (w.LicenceLevel >= 1 && w.Store < use * 60 && w.money > 1200 && n.GetValueOrDefault(BKind.Solar) > 0) { if (Put(BKind.Battery, 0, 0, 8, 38, 0) == null) break; Wait(3); } return true; }
+        bool Power(int need) { int have = 0, use = 0; foreach (var b in w.list) { int q = b.Def.power; if (q < 0) have += (int)(-q * (b.kind == BKind.Solar ? .55f : 1)); else use += q; } float pu = 1; for (int t = 0; t < 30 && have * pu < use + need; t++) { var k = w.LicenceLevel >= 3 && w.money > 1600 ? BKind.Turbine : BKind.Solar; var b = Put(k, 0, 0, 8, 38, 0); if (b == null) return false; have += k == BKind.Turbine ? 30 : 3; Wait(5); } while (w.LicenceLevel >= 1 && w.Store < use * 60 && w.money > 1200 && n.GetValueOrDefault(BKind.Solar) > 0) { if (Put(BKind.Battery, 0, 0, 8, 38, 0) == null) break; Wait(3); } return true; }
         /// <summary>sand digger, then the chain of machines "k", then a pad. More inputs get their own feeders.</summary>
         Building Chain(BKind k, Building to, int depth)
         {
@@ -54,7 +54,7 @@ public static class Balance
         /// <summary>Sand of the storm: trees against the wind, a blower where many machines stand.</summary>
         public void Defend() { var b = w.list.Where(q => World.Fills(q.kind) && !w.Shelter(q.CX, q.CZ)).OrderBy(q => r.Next()).FirstOrDefault(); if (b == null) return; if (w.LicenceLevel >= 2 && w.money > 4000 && Power(5) && Put(BKind.Blower, b.CX, b.CZ, 3, 7, 0) != null) { Wait(4); return; } for (int t = 0; t < 3; t++) if (w.money > 100) Put(BKind.Tree, b.CX - Rules.WindX * 4, b.CZ - Rules.WindZ * 4, 0, 2, 0); Wait(3); }
         double cleanT; public int cleaned; public void Dust() { if (w.time < cleanT) return; cleanT = w.time + 8; var b = w.list.Where(q => q.silt > .35f).OrderByDescending(q => q.silt).FirstOrDefault(); if (b != null) { w.Clean(b.id); cleaned++; Wait(2.5); } }
-        public static double Cost(BKind k) => 520;
+        public static double Cost(BKind k) => Rules.Def(k).cost * 1.5 + 200;
         int lastFail; public bool Camp() { for (int t = 0; t < 12; t++) { var from = w.list.Where(b => b.kind == BKind.Outpost).ToList(); float ox = 0, oz = 0; if (from.Count > 0 && r.Next(4) > 0) { var f = from[r.Next(from.Count)]; ox = f.CX; oz = f.CZ; } var o = Put(BKind.Outpost, ox, oz, 24, 40, 1); if (o == null) continue; Wait(10); var q = Put(BKind.TradePad, o.CX, o.CZ, 10, 26, 6); if (q == null) { Undo(o); continue; } pads.Add(q); Wait(8); return true; } return false; }
         /// <summary>A worm of your own: a dock with its sifter, somewhere with a call.</summary>
         public bool WormHome()
@@ -74,8 +74,11 @@ public static class Balance
             if (fails > lastFail + 5 && w.LicenceLevel >= 3 && w.money > 5000) { lastFail = fails; Camp(); }
             var made = Chain(k, r.Next(2) == 0 ? pads[pads.Count - 1] : Pad(), 0); if (made == null) { fails++; Wait(5); return false; } modules++; Wait(12 + (k == BKind.Digger ? 0 : 20)); return true;
         }
+        /// <summary>Money that lies about goes into the machines that stand.</summary>
+        void Better() { if (w.LicenceLevel < 2 || modules < 14) return; for (int t = 0; t < 4; t++) { Building best = null; long bc = long.MaxValue; foreach (var q in w.list) { if (World.Better(q.kind) != 1 && World.Better(q.kind) != 3 || q.kind == BKind.Digger && q.turn < 0 || w.LicenceLevel < World.LevelLicence(q)) continue; int c = World.LevelCost(q); if (c > 0 && c < bc) { bc = c; best = q; } } if (best == null || bc > w.money * .5) return; if (!Power(best.Def.power > 0 ? 1 : 0)) return; w.Improve(best.id); better++; Wait(2); } } public int better;
         public void Upgrades(double part)
         {
+            Better();
             for (int t = 0; t < 3; t++) { int best = -1; double bc = 1e18; for (int i = 0; i < (int)Up.Count; i++) { if (i == (int)Up.Worm && w.worms.Count == 0 || (i == 0 || i == 1 || i == 2) && w.LicenceLevel > 2 || i == (int)Up.Worm && w.LicenceLevel < 4) continue; int c = Rules.UpCost((Up)i, w.up[i]); if (c > 0 && c < bc) { bc = c; best = i; } } if (best < 0 || bc > w.money * part) return; w.Buy((Up)best); Wait(1.5); }
         }
         public void Clean() { foreach (var d in w.list.Where(b => b.kind == BKind.Digger && b.turn < 0 && !b.on).ToList()) { w.money += 160; w.Remove(d.id); n[BKind.Digger]--; } }
@@ -87,10 +90,10 @@ public static class Balance
         int seed = a.Length > 1 ? int.Parse(a[1]) : 77; double max = a.Length > 2 ? double.Parse(a[2]) : 300; var g = new Ply(seed); var w = g.w; Now = w; Console.WriteLine("seed " + seed); int stuck = 0, defAt = -1; var r2 = new Random(1); double nextSay = 10;
         while (w.time < max * 60 && w.LicenceLevel < 5)
         {
-            int l = w.LicenceLevel; if (w.time / 60 > nextSay) { nextSay += 10; g.Say("..  modules " + g.modules + "  " + string.Join(" ", g.n.Where(q => q.Value > 0).Select(q => q.Key + ":" + q.Value))); g.Clean(); }
+            int l = w.LicenceLevel; if (w.time / 60 > nextSay) { nextSay += 30; g.Say("..  modules " + g.modules + " better " + g.better + "  " + string.Join(" ", g.n.Where(q => q.Value > 0).Select(q => q.Key + ":" + q.Value))); g.Clean(); }
             if (l < 1) { g.Upgrades(1); g.Hand(); continue; } g.Upgrades(l < 3 ? .45 : .35);
             int D = g.n.GetValueOrDefault(BKind.Digger); BKind want = BKind.Digger; g.Dust(); if (g.modules % 4 == 3 && w.money > 900 && defAt != g.modules) { defAt = g.modules; g.Defend(); }
-            if (l == 1 && D >= 6) { g.Hand(); continue; } if (g.modules > 140) { g.Wait(20); continue; }
+            if (l == 1 && D >= 6) { g.Hand(); continue; } if (g.modules > 140) { if (l >= 4 && w.money > Rules.Def(BKind.Funnel).cost * 1.15) g.Funnel(); g.Wait(20); continue; }
             if (w.money > Ply.Cost(want) * 1.15) { if (g.Module(want)) stuck = 0; else if (++stuck > 3) { g.Wait(10); } } else if (g.Rate() < 1500 && l < 3) g.Hand(); else g.Wait(5);
         }
         if (w.LicenceLevel >= 5 && a.Length > 3)

@@ -5,7 +5,7 @@ namespace SandBarons
     public partial class World
     {
         // ---------------- tunnels. The same loop as a cableway, only below: loads pass from mouth to mouth without power
-        public const float BoreMax = 140, BoreSpeed = 7, BorePace = 1.5f; public const int BoreCost = 22, BoreLevel = 3, BoreLoad = 14; public static bool Roped(BKind k) => k == BKind.Cable || k == BKind.Tunnel;
+        public const float BoreMax = 140, BoreSpeed = 7, BorePace = 1.5f; public const int BoreCost = 240, BoreLevel = 3, BoreLoad = 14; public static bool Roped(BKind k) => k == BKind.Cable || k == BKind.Tunnel;
         /// <summary>A worm of yours that is big enough and has nothing to do just now.</summary>
         public Worm Borer(bool any = false) => worms.Find(q => !q.wild && q.Level >= BoreLevel && (any || q.st == WormState.Waiting || q.st == WormState.Back && q.load == 0));
         /// <summary>Joins two lonely mouths. 0, or why not: 2 money, 12 no other mouth, 25 too far, 24 too near, 26 no worm big enough, 27 the worm is busy.</summary>

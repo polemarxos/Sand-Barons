@@ -14,7 +14,7 @@ namespace SandBarons
     }
     public partial class World
     {
-        public readonly List<Track> tracks = new List<Track>(); readonly Dictionary<int, float> railAt = new Dictionary<int, float>(); public const float LaneZ = -1.0f; public const int RailCost = 15; public int trackVer;
+        public readonly List<Track> tracks = new List<Track>(); readonly Dictionary<int, float> railAt = new Dictionary<int, float>(); public const float LaneZ = -1.0f; public const int RailCost = 90; public int trackVer;
         public Track TrackOf(int station) => tracks.Find(t => t.a == station || t.b == station);
         static void Lane(Building b, float lx, out float x, out float z) { float s = DZ(b.rot), c = DX(b.rot); x = b.CX + lx * s + LaneZ * c; z = b.CZ - lx * c + LaneZ * s; }
 

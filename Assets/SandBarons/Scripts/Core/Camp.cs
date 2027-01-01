@@ -45,7 +45,7 @@ namespace SandBarons
         }
 
         // ---------------- the garage
-        public const int FetchCost = 200;
+        public const int FetchCost = 1500;
         /// <summary>How well a vehicle pulls: 85% worn, 115% fresh from the garage.</summary>
         public static float Care(Vehicle c) => .85f + .30f * c.care;
         public Building GarageOf(Vehicle c) { foreach (var b in list) if (b.kind == BKind.Garage && Math.Abs(c.x - b.CX) < b.W * .5f - .4f && Math.Abs(c.z - b.CZ) < b.D * .5f - .4f && Math.Abs(c.y - b.y) < 2.5f) return b; return null; }
