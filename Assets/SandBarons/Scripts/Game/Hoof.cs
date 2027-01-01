@@ -3,6 +3,8 @@ namespace SandBarons
 {
     /// <summary>One foot of an animal: it stands where it was put until it is time to lift it.</summary>
     public struct Hoof { public Vector3 at, from; public bool up, set; public float t; }
+    /// <summary>Takes its mesh along when it goes.</summary>
+    public class OwnMesh : MonoBehaviour { void OnDestroy() { var f = GetComponent<MeshFilter>(); if (f) Destroy(f.sharedMesh); } }
     public partial class Views
     {
         static readonly float[] Turn4 = { .22f, 0, .72f, .5f };   // front left, back left, front right, back right: a walk; in a run both legs of a side go together

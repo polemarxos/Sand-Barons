@@ -54,13 +54,20 @@ namespace SandBarons
         }
 
         // ---------------- machines full of storm sand
-        static Mesh drift;
         /// <summary>Sand lies on and round a machine that a storm has filled.</summary>
         void Silted(BView v)
         {
             float k = v.b.silt; if (Mathf.Abs(k - v.silt) < .02f && (k > 0) == (v.silt > 0)) return; v.silt = k;
             v.aged = -1;
-            if (!v.heap) { if (k <= 0) return; if (!drift) drift = Lump(1, 1, 11); v.heap = new GameObject("heap").transform; v.heap.SetParent(v.m.transform, false); v.heap.gameObject.AddComponent<MeshFilter>().sharedMesh = drift; v.heap.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Mats.Get("sand"); } v.heap.gameObject.SetActive(k > .01f); var q = Quaternion.Inverse(v.m.transform.rotation) * new Vector3(-Rules.WindX, 0, -Rules.WindZ) * (v.b.Def.w * .22f); v.heap.localPosition = new Vector3(q.x, -.05f, q.z); v.heap.localScale = new Vector3(v.b.Def.w * .72f, .25f + .85f * k, v.b.Def.d * .72f);
+            if (!v.heap) { if (k <= 0) return; v.heap = new GameObject("heap").transform; v.heap.SetParent(v.m.transform, true); v.heap.gameObject.layer = 8; v.heap.gameObject.AddComponent<OwnMesh>(); v.heap.gameObject.AddComponent<MeshFilter>().sharedMesh = new Mesh { name = "drift" }; v.heap.gameObject.AddComponent<MeshRenderer>().sharedMaterial = Ground.Mat; } v.heap.gameObject.SetActive(k > .01f); if (k <= .01f) return;
+            // the drift is real ground: it grows out of the sand round the machine, higher on the side of the wind, and runs out to nothing
+            var f = w.f; var at = new Vector3(v.b.CX, 0, v.b.CZ); v.heap.SetPositionAndRotation(at, Quaternion.identity); var ps = v.heap.parent.lossyScale; v.heap.localScale = new Vector3(1 / ps.x, 1 / ps.y, 1 / ps.z); bool side = (v.b.rot & 1) == 1; float hw = (side ? v.b.Def.d : v.b.Def.w) * .5f, hd = (side ? v.b.Def.w : v.b.Def.d) * .5f, far = 1.1f + .9f * k, top = .22f + .62f * k; const int N = 26; var vs = new Vector3[(N + 1) * (N + 1)]; var cs = new Color32[vs.Length]; var ts = new List<int>();
+            for (int j = 0; j <= N; j++) for (int i = 0; i <= N; i++)
+            {
+                float x = (i / (float)N * 2 - 1) * (hw + far), z = (j / (float)N * 2 - 1) * (hd + far), X = at.x + x, Z = at.z + z; float g = f.Height(X, Z), ox = Mathf.Max(0, Mathf.Abs(x) - hw * .75f) / (far + hw * .25f), oz = Mathf.Max(0, Mathf.Abs(z) - hd * .75f) / (far + hd * .25f), o = Mathf.Clamp01(Mathf.Sqrt(ox * ox + oz * oz) * (1 + .5f * (Mathf.PerlinNoise(X * .9f + 50, Z * .9f + 50) - .5f))); float lee = (x * Rules.WindX + z * Rules.WindZ) / (hw + hd + far), h = top * Mathf.Pow(1 - o, 1.6f) * (.82f - .38f * lee) * (.80f + .40f * Mathf.PerlinNoise(X * .55f + 9, Z * .55f + 9)); int q = Field.CellX(Z) * Field.N + Field.CellX(X);
+                vs[j * (N + 1) + i] = new Vector3(x, Mathf.Max(g, v.b.y - .02f * (1 - o)) * (1 - o) + g * o + h - .05f * o - .012f, z); cs[j * (N + 1) + i] = new Color32(0, 0, 255, Field.G(f.Top(Mathf.Clamp(q, 0, Field.N * Field.N - 1)))); if (i < N && j < N) { int a = j * (N + 1) + i; ts.Add(a); ts.Add(a + N + 1); ts.Add(a + 1); ts.Add(a + 1); ts.Add(a + N + 1); ts.Add(a + N + 2); }
+            }
+            var m = v.heap.GetComponent<MeshFilter>().sharedMesh; m.Clear(); m.vertices = vs; m.colors32 = cs; m.triangles = ts.ToArray(); m.RecalculateNormals(); m.RecalculateBounds();
         }
         public void Sparks(Vector3 p) { for (int i = 0; i < 9; i++) dust.Hit(p); }
 
