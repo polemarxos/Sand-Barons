@@ -87,7 +87,7 @@ Shader "SB/Sand"
                 float3 c0 = col; half2 n0 = n.xy; float steep = smoothstep(0.80, 0.62, IN.wn.y);
                 float2 dn2 = normalize(IN.wn.xz + 1e-4); float down = IN.wp.y; float bend = (sb_noise(p * 0.16 + 11) - 0.5) * 1.6 + (sb_noise(p * 0.9 + 3) - 0.5) * 0.16, y = down + bend;
                 float l1 = sb_noise(float2(y * 3.1, 2.5)), l2 = sb_noise(float2(y * 11, 9.5)), l3 = sb_noise(float2(y * 34, sb_noise(p * 0.8) * 2)); float band = (l1 - 0.5) * 0.85 + (l2 - 0.5) * 0.55 + (l3 - 0.5) * 0.30 * saturate(1.4 - dist / 16);
-                float hang = 0; for (int wi = -2; wi <= 2; wi++) { float2 wq = p + dn2 * wi * 0.30; hang += sb_noise(wq * 1.9 + 4) * 0.12 + sb_noise(wq * 5.7) * 0.08; } float open = wall * smoothstep(0.62, 0.40, hang);
+                float hang = 0; for (int wi = -2; wi <= 2; wi++) { float2 wq = p + dn2 * wi * 0.30 + float2(0.31, -0.24) * down; hang += sb_noise(wq * 1.9 + 4) * 0.12 + sb_noise(wq * 5.7) * 0.08; } float open = wall * smoothstep(0.62, 0.40, hang) * lerp(1, 0.5, saturate((dist - 25) / 60));
                 col *= 1 + band * 0.80 * open; col = lerp(col, col * float3(0.80, 0.68, 0.60), smoothstep(0.60, 0.72, l1) * open * 0.7); n.xy = lerp(n.xy, n.xy * 0.5 + dn2 * band * 0.55, open); n.xy += float2(-dn2.y, dn2.x) * (hang - 0.5) * 0.45 * wall * (1 - open);
                 if (IN.wn.y < 0.72) { fixed3 s1 = lerp(TS(_Sand, float2(p.x, down) * 0.42).rgb, TS(_Sand, float2(p.y, down) * 0.42).rgb, step(abs(IN.wn.z), abs(IN.wn.x))); half l0 = dot(s1, half3(.3, .6, .1)); col *= lerp(1, l0 / max(la, 0.05), saturate((0.72 - IN.wn.y) * 5)); }
                 // where it stands almost upright: packed sand in beds, ledges, cracks and here and there a chute of loose grains

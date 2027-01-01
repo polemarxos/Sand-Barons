@@ -92,7 +92,7 @@ Shader "SB/Machine"
             #ifdef INSTANCING_ON
             float4 tn = UNITY_ACCESS_INSTANCED_PROP(P, _Tint); base = lerp(base, tn.rgb, tn.a);
             #endif
-            o.Albedo = min(base, 0.80); o.Normal = normalize(float3(n.xy, max(n.z, 0.2))); o.Metallic = saturate(metal); o.Smoothness = saturate(gls); o.Occlusion = occ; o.Emission = _Emit.rgb * _Emit.a; o.Alpha = 1;
+            o.Albedo = min(base, 0.64); o.Normal = normalize(float3(n.xy, max(n.z, 0.2))); o.Metallic = saturate(metal); o.Smoothness = saturate(gls); o.Occlusion = occ; o.Emission = _Emit.rgb * _Emit.a; o.Alpha = 1;
             if (_Fuzz > 0.01) { float rim = 1 - saturate(dot(normalize(_WorldSpaceCameraPos - IN.worldPos), IN.wn)); o.Emission += base * (unity_AmbientSky.rgb * 0.5 + _LightColor0.rgb * 0.16) * rim * rim * rim * _Fuzz * occ; }
         }
         ENDCG

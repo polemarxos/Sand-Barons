@@ -102,9 +102,11 @@ namespace SandBarons
             for (int j = 0; j < B; j++) for (int i = 0; i < B; i++)
             {
                 int q = j * B + i; float h = raw[q]; if (j < 2 || j > B - 3) { soft[q] = h; continue; } float m = (half[q - 2 * B] + 4 * half[q - B] + 6 * half[q] + 4 * half[q + B] + half[q + 2 * B]) * .0625f; int X = Mathf.Clamp(x0 + i - E, 0, Field.Cells), Z = Mathf.Clamp(z0 + j - E, 0, Field.Cells), g = Z * N + X;
-                float a = i > 0 && i < B - 1 ? raw[q + 1] - raw[q - 1] : 0, b = raw[q + B] - raw[q - B], k = Mathf.Max(Mathf.Clamp01((a * a + b * b - .03f) * 7), dug[g] / 160f), deep = h - f.rock[g]; k = Mathf.Min(k, 1) * Mathf.Clamp01((deep - .06f) * 5); soft[q] = k <= 0 ? h : Mathf.Max(f.rock[g] + .02f, h + Mathf.Clamp(m - h, -.16f, .16f) * k);
+                float a = i > 0 && i < B - 1 ? raw[q + 1] - raw[q - 1] : 0, b = raw[q + B] - raw[q - B], k = Mathf.Max(Mathf.Clamp01((a * a + b * b - .03f) * 7), dug[g] / 160f), deep = h - f.rock[g]; k = Mathf.Min(k, 1) * Mathf.Clamp01((deep - .06f) * 5); soft[q] = k <= 0 ? h : Mathf.Max(f.rock[g] + .02f, h + Mathf.Clamp(m - h, -Rim(a, b), Rim(a, b)) * k);
             }
         }
+        /// <summary>A steep edge runs across the squares of the ground in teeth: there it may be evened out much more.</summary>
+        static float Rim(float a, float b) => Mathf.Lerp(.16f, .70f, Mathf.Clamp01((a * a + b * b - .8f) * .5f));
         void Make(int k, int st)
         {
             lod[k] = st; v.Clear(); n.Clear(); c.Clear(); t.Clear(); int x0 = k % K * C, z0 = k / K * C, w = C / st + 1; Even(x0, z0);

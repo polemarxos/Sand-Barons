@@ -40,6 +40,7 @@ namespace SandBarons
         /// <summary>From the driver's seat: both hands on the wheel, which stays in the car while the head moves a little.</summary>
         void AtWheel(Vehicle v)
         {
+            if (G.hud.cinematic) { NoWheel(); return; }   // the camera is somewhere else: no hands in the air
             int kind = (int)v.kind; var rig = G.garage.Of(v.id); var q0 = rig != null ? Quaternion.Euler(rig.Pitch, rig.Yaw, rig.Roll) : Quaternion.Euler(v.pitch, v.yaw, v.roll); var at = rig != null ? Garage.U(rig.Ahead) : new Vector3(v.x, v.y, v.z); var l = Palm(ref palmL, "fpalm"); var r = Palm(ref palmR, "fpalmr"); Show(palmL, true); Show(palmR, true); Show(wrench, false); float shake = Mathf.Sin(Time.time * 31) * .0012f;
             if (v.kind == VKind.Dozer)
             {
