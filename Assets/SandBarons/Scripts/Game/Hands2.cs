@@ -50,6 +50,7 @@ namespace SandBarons
             var tr = G.views.CarAt(v.id); var sw = tr ? tr.GetComponent<Model>().P("sw") : null; if (!sw) { NoWheel(); return; } float t = Views.WheelLean(v.kind), R = v.kind == VKind.Buggy ? .160f : .190f, a = Views.WheelTurn(v.steer); var c = sw.localPosition; var up = new Vector3(0, Mathf.Sin(t), Mathf.Cos(t));
             for (int i = 0; i < 2; i++) { float q = ((i == 0 ? 158 : 22) - a * .62f) * Mathf.Deg2Rad; var m = i == 0 ? l : r; m.transform.SetPositionAndRotation(at + q0 * (c + new Vector3(Mathf.Cos(q) * R, 0, 0) + up * (Mathf.Sin(q) * R + shake)), q0 * Quaternion.Euler(50 - t * Mathf.Rad2Deg, 0, 0) * Quaternion.Euler(8, i == 0 ? 10 : -10, (i == 0 ? 62 : -62) - a * .5f)); }
         }
+        void OnDisable() { NoWheel(); }   // he does not steer now: no hands stay behind in the picture
         void NoWheel() { Show(palmL, false); Show(palmR, false); Show(wrench, false); }
 
         // ---------------- the camera walks over when he gets in or out
