@@ -7,7 +7,7 @@ namespace SandBarons
         IEnumerator New18()
         {
             IEnumerator Wait(int n) { for (int i = 0; i < n; i++) { W.Tick(.05f); foreach (var q in W.ev) G.OnEvent(q); W.ev.Clear(); if (i % 2 == 0) yield return null; } }
-            hold = null; W.storm = 0; W.stormIn = W.wildIn = W.misIn = W.trIn = 1e9f; W.earned = Math.Max(W.earned, 5000); W.time = Rules.DayLength * (15 + .42f - .34f); G.env.Now(W, 0); W.ev.Clear(); World.Wilds = false; L.El = true; var me = G.Me; long money; W.secrets = 0; G.hud.TestPlace();
+            hold = null; W.storm = 0; W.stormIn = W.wildIn = W.misIn = W.trIn = 1e9f; W.earned = Math.Max(W.earned, 40000); W.time = Rules.DayLength * (15 + .42f - .34f); G.env.Now(W, 0); W.ev.Clear(); World.Wilds = false; L.El = true; var me = G.Me; long money; W.secrets = 0; G.hud.TestPlace();
             // every kind of tracks, and the way to the first place on foot
             for (int k = 0; k < World.TKinds; k++)
             {

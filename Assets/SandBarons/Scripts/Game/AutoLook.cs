@@ -6,7 +6,7 @@ namespace SandBarons
     {
         IEnumerator Look()
         {
-            L.El = true; G.Play(-1, true, null); for (int i = 0; i < 10; i++) yield return null; W.earned = 400000; W.money = 9000000; W.stormIn = W.wildIn = W.misIn = 1e9f; W.step = World.Steps; void Hour(float day) { W.time = Rules.DayLength * (day - .34f + 1); G.env.Now(W, 0); } Hour(.36f);
+            L.El = true; G.Play(-1, true, null); for (int i = 0; i < 10; i++) yield return null; W.earned = 3000000; W.money = 9000000; W.stormIn = W.wildIn = W.misIn = 1e9f; W.step = World.Steps; void Hour(float day) { W.time = Rules.DayLength * (day - .34f + 1); G.env.Now(W, 0); } Hour(.36f);
             Game.Demo(W); for (int i = 0; i < 40 * 20; i++) { W.Tick(.05f); W.ev.Clear(); if (i % 100 == 0) yield return null; } foreach (var b in W.list) if (b.kind == BKind.Silo) { b.stock[1] = 30; b.stock[2] = 20; b.stock[3] = 10; } int seen = 0; IEnumerator Run(int n) { for (int i = 0; i < n; i++) { W.Tick(.05f); W.ev.Clear(); yield return null; } }
             // the sandstorm: from the horizon until it is over us, by day, against the sun, in the evening and by night
             { float yaw = Mathf.Atan2(-Rules.WindX, -Rules.WindZ) * Mathf.Rad2Deg; void See(float side, float pit, float high = 3.5f) { var b = new Vector3(4, W.f.Height(4, 4) + high, 4); Cam(4, high, 4, 0, 0, 0); Free(b, b + Quaternion.Euler(pit, yaw + side, 0) * Vector3.forward * 10); } void Giant(float left) { W.giant = false; W.storm = 0; W.stormNo = 3; W.stormIn = left; } void In(bool big, float gone) { W.stormIn = 1e9f; W.giant = big; W.storm = (big ? 100 : Rules.StormTime) - gone; }
