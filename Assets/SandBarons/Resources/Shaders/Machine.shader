@@ -14,11 +14,11 @@ Shader "SB/Machine"
     {
         Tags { "RenderType"="Opaque" }
         CGPROGRAM
-        #pragma surface surf Standard fullforwardshadows vertex:vert addshadow
+        #pragma surface surf Standard fullforwardshadows vertex:vert addshadow finalcolor:fin
         #pragma multi_compile_instancing
         #pragma target 3.5
         #include "SB.cginc"
-        fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh, _Flake, _FlakeN; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean, _Grain, _Seam, _Fold, _Fuzz, _Oil, _Brush, _Rich, _Gain, _Skin; float4 _Emit;
+        fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh, _Flake, _FlakeN; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean, _Grain, _Seam, _Fold, _Fuzz, _Oil, _Brush, _Rich, _Gain, _Skin, _SbNight; float4 _Emit;
         UNITY_INSTANCING_BUFFER_START(P) UNITY_DEFINE_INSTANCED_PROP(float4, _Tint) UNITY_DEFINE_INSTANCED_PROP(float4, _Bend) UNITY_DEFINE_INSTANCED_PROP(float4, _Slope) UNITY_DEFINE_INSTANCED_PROP(float4, _Age) UNITY_INSTANCING_BUFFER_END(P)
         struct Input { float3 op; float3 on; float3 wn; float3 worldPos; float4 color : COLOR; };
         void vert (inout appdata_full v, out Input o)
@@ -29,6 +29,8 @@ Shader "SB/Machine"
         float4 tri (sampler2D s, float3 p, float3 w) { return tex2D(s, p.zy) * w.x + tex2D(s, p.xz) * w.y + tex2D(s, p.xy) * w.z; }
         // noise in space: the same patches from every side
         float sb_n3 (float3 p) { return sb_noise(p.xz + p.y * 0.73) * 0.5 + sb_noise(p.xy * 1.13 + p.z * 0.61 + 7.7) * 0.5; }
+        // at night the eye sees no colour in what a metal mirrors: no blue spades
+        void fin (Input IN, SurfaceOutputStandard o, inout fixed4 c) { float l = dot(c.rgb, float3(0.35, 0.50, 0.15)); c.rgb = lerp(c.rgb, l * float3(0.96, 1.0, 1.07), o.Metallic * _SbNight * 0.8); }
         void surf (Input IN, inout SurfaceOutputStandard o)
         {
             float3 ob = float3(unity_ObjectToWorld._m03, unity_ObjectToWorld._m13, unity_ObjectToWorld._m23), op = IN.op, N = normalize(IN.on + 1e-5), an = abs(N);
