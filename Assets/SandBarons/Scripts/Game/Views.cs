@@ -35,7 +35,7 @@ namespace SandBarons
             End(); w = world; if (Game.I && Game.I.cam) Model.Reach(Game.I.cam, Env.sun, Mathf.Clamp(PostFx.quality, 0, 3)); if (!dust) dust = gameObject.AddComponent<Dust>(); if (im == null) { im = new[] { null, Lump(.25f, .13f, 1), Lump(.25f, .13f, 4), Lump(.25f, .13f, 7) }; mm = new[] { null, Mats.Get("sand"), Mats.Get("redsand"), Mats.Get("blacksand") }; foreach (var m in mm) if (m) m.enableInstancing = true; }
             filled = false; finds = new Model[w.finds.Count]; for (int i = 0; i < finds.Length; i++) if (!w.finds[i].taken) MakeFind(i); foreach (var c in w.caves) { if (c.pyr) continue; var m = Model.Make(c.hull ? "shiphatch" : c.tomb ? "tombmouth" : "cavemouth", transform); m.transform.position = new Vector3(c.x, c.y, c.z); m.transform.rotation = Quaternion.Euler(0, c.yaw, 0); m.name = "city"; scenery.Add(m.gameObject); }
             Tent();
-            var r = new System.Random(w.f.Seed + 3); Lands(new System.Random(w.f.Seed + 11)); for (int i = 0; i < 9; i++) { float a = i * .7f + (float)r.NextDouble() * .4f, d = 46 + 88 * (float)r.NextDouble(), x = Mathf.Cos(a) * d, z = Mathf.Sin(a) * d; var m = Model.Make(i % 3 == 0 ? "ruin_hull" : "ruin_arch", transform); m.transform.position = new Vector3(x, w.f.Rock(x, z) + (i % 3 == 0 ? .5f : .2f), z); m.transform.rotation = Quaternion.Euler(i * 3 % 7 - 3, i * 97, i * 5 % 9 - 4); scenery.Add(m.gameObject); } Wreckage(); Monument();
+            Lands(new System.Random(w.f.Seed + 11)); Wreckage(); Monument();
         }
         void MakeFind(int i)
         {
@@ -292,6 +292,14 @@ namespace SandBarons
                 }
             }
         }
+        float greetT = 9, greetWait; bool met;
+        /// <summary>Who comes close is greeted: the right hand on the heart and a small bow. Then they talk a little with the free hand.</summary>
+        void Greet(float dt)
+        {
+            greetWait -= dt; greetT += dt; var q = Game.I.ctl.pos; float d = new Vector2(q.x - p.x, q.z - p.z).magnitude; bool close = d < 3.6f && Mathf.Abs(q.y - p.y) < 2 && stand && !wave; if (close && !met && greetWait <= 0) { greetT = 0; greetWait = 40; } met = close; if (greetT > 3.4f || Force >= 0) return;
+            float s = Mathf.Clamp01(greetT / .45f) * Mathf.Clamp01((3.4f - greetT) / .6f); s = s * s * (3 - 2 * s); float bow = Mathf.Sin(Mathf.Clamp01((greetT - .35f) / 1.5f) * Mathf.PI) * s; var ch = m.P("chest"); var a = job == 2 ? m.P("armL") : m.P("armR"); var f = job == 2 ? m.P("foreL") : m.P("foreR"); float side = job == 2 ? -1 : 1; var r1 = a.localRotation; var r2 = f.localRotation;
+            if (job != 2) { ch.localRotation *= Quaternion.Euler(15 * bow, 0, 0); m.P("head").localRotation *= Quaternion.Euler(12 * bow, 0, 0); } if (kit && job != 2 && s > .3f) return; Swing.Reach(a, f, ch.TransformPoint(new Vector3(side * -.03f, .20f, .175f)), ch.right * (.9f * side) - ch.up * .8f); a.localRotation = Quaternion.Slerp(r1, a.localRotation, s); f.localRotation = Quaternion.Slerp(r2, f.localRotation, s);
+        }
         /// <summary>0 wave, 1 come here, 2 over there, 3 hurray, 4 busy hands, 5 dance, 6 clap.</summary>
         void Pose(float t)
         {
@@ -331,7 +339,7 @@ namespace SandBarons
             Swing.At(n, n >= 3 ? suck : swing, out var sp3, out var sr, out bool load); float dig = n < 3 && swing > 0 ? Mathf.Sin(Mathf.Clamp01(swing / .72f) * Mathf.PI) : 0; chest.localRotation = Quaternion.Euler(ln.x * .65f + wk * (n == 2 ? 12 + 12 * dig : n >= 3 ? 6 : 14 + 12 * dig) + Mathf.Sin(br) * .9f, turn + tw * 1.7f + wk * (n == 2 ? 14 - 20 * dig : 0), ln.z * .5f - Mathf.Sin(cy + .6f) * 1.6f * k - rest * 4.6f);
             Glance(own, busy, dt);
             var see = Quaternion.Euler(Mathf.Clamp(Mathf.Lerp(pitch, seeP, seeK) + wk * 8, -50, 48) + Mathf.Sin(br * .37f) * 1.2f * (1 - k), Mathf.LerpAngle(yaw, seeY, seeK) + Mathf.Sin(br * .23f) * 2.5f * (1 - k) * (1 - wk), 0); head.rotation = Quaternion.Slerp(chest.rotation, see, .92f);
-            emoteT -= dt; if (emoteT > 0) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Pose(br); return; } if (!plain && (p.song & 7) != 0) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Music(dt); return; } if (gear) { Destroy(gear.gameObject); gear = null; gearN = 0; } if (job == 5) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Job(k, dt); return; } if (kit && !plain) kit.gameObject.SetActive(false); if (plain) { Swim(fL, k, br); Feet(); if (job > 0) Job(k, dt); return; }
+            emoteT -= dt; if (emoteT > 0) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Pose(br); return; } if (!plain && (p.song & 7) != 0) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Music(dt); return; } if (gear) { Destroy(gear.gameObject); gear = null; gearN = 0; } if (job == 5) { if (tool) tool.gameObject.SetActive(false); Swim(fL, k, br); Feet(); Job(k, dt); return; } if (kit && !plain) kit.gameObject.SetActive(false); if (plain) { Swim(fL, k, br); Feet(); if (job > 0) Job(k, dt); if (face > 0) Greet(dt); return; }
             if (toolN != n) { if (tool) Destroy(tool.gameObject); toolN = n; tool = Model.Make("tool" + n, chest); foreach (var q in new[] { "handR", "handL" }) if (tool.P(q)) tool.P(q).gameObject.SetActive(false); hand.v += new Vector3(0, -2.2f, -.6f); } var ld = tool.P("load"); if (ld) ld.gameObject.SetActive(load || n >= 3);
             float down = Mathf.Clamp(pitch, -30, 60) * .45f; var h = hand.To(new Vector3(0, Mathf.Clamp(gait.Dip * .5f, -.1f, .05f) + Mathf.Sin(cy * 2) * .010f * k, 0), dt, 2.6f, .6f);
             tool.transform.localPosition = (n == 2 ? new Vector3(.21f, .05f, .20f) : n >= 3 ? new Vector3(.11f, .09f, .21f) : new Vector3(.19f, .02f, .30f)) + sp3 * (n == 2 ? 1.1f : 1.5f) + h; tool.transform.localRotation = Quaternion.Euler((n == 2 ? new Vector3(14 + down * .4f, -38, 0) : n >= 3 ? new Vector3(8 + down, -20, 0) : new Vector3(6 + down * .5f, -18, 0)) + sr);

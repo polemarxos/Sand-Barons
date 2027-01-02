@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>0.18: tracks in the sand that lead to something buried. Whoever follows them and digs finds one of ten hidden places. A storm wipes the tracks.</summary>
     public partial class World
     {
-        public const int Secrets = 10, TBoots = 0, TCamels = 1, TFox = 2, TDrag = 3, TWorm = 4, TKinds = 5; public const float TrailTime = 900, TrailWipe = 40; static readonly long[] secretPay = { 200, 1200, 7000, 36000, 200000, 700000 };
+        public const int Secrets = 10, TBoots = 0, TCamels = 1, TFox = 2, TDrag = 3, TWorm = 4, TKinds = 5; public const float TrailTime = 900, TrailWipe = 40; static readonly long[] secretPay = { 200, 700, 2200, 6000, 15000, 45000 };
         /// <summary>trOn: 0 nothing, 1 there are tracks. trFade: 0 fresh, 1 blown away. The place stays for a while when somebody has been near.</summary>
         public int trOn, trKind, trSeed, trWhat, secrets, secretN; public bool trNear; public float trX0, trZ0, trX, trZ, trY, trFade, trT, trIn = 420;
         public int SecretsFound { get { int n = 0; for (int i = 0; i < Secrets; i++) n += secrets >> i & 1; return n; } }

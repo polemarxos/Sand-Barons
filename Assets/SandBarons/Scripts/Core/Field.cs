@@ -189,6 +189,14 @@ namespace SandBarons
         static float[] Give { get { if (gives != null) return gives; var g = new float[N * N]; for (int z = 0, i = 0; z < N; z++) for (int x = 0; x < N; x++, i++) g[i] = (Noise(x / 7f, z / 7f, 91) - .5f) * .05f + (Noise(x / 2.3f, z / 2.3f, 92) - .5f) * .02f; return gives = g; } }
 
         /// <summary>Evens out a rectangle of cells to one height, with exactly the sand that is there.</summary>
+        /// <summary>Presses the sand in a round place flat, a little at a time. None is made and none is lost.</summary>
+        public void Press(float x, float z, float r, float step)
+        {
+            int c = (int)(r / Size), cx = CellX(x), cz = CellX(z), n = 0; float sum = 0; for (int j = -c; j <= c; j++) for (int i = -c; i <= c; i++) if (i * i + j * j <= c * c && In(cx + i, cz + j)) { sum += h[(cz + j) * N + cx + i]; n++; } if (n == 0) return; float m = sum / n, vol = 0, val = 0, room = 0;
+            for (int j = -c; j <= c; j++) for (int i = -c; i <= c; i++) { if (i * i + j * j > c * c || !In(cx + i, cz + j)) continue; int k = (cz + j) * N + cx + i; if (h[k] < m) room += Math.Min(step, m - h[k]); } if (room <= 0) return; float want = room;
+            for (int j = -c; j <= c && want > 0; j++) for (int i = -c; i <= c && want > 0; i++) { if (i * i + j * j > c * c || !In(cx + i, cz + j)) continue; int k = (cz + j) * N + cx + i; float t = Math.Min(Math.Min(step, want), Math.Min(h[k] - m, h[k] - rock[k])); if (t <= 0) continue; vol += t; val += Off(k, t); want -= t; }
+            if (vol <= 0) return; float part = vol / room; for (int j = -c; j <= c; j++) for (int i = -c; i <= c; i++) { if (i * i + j * j > c * c || !In(cx + i, cz + j)) continue; int k = (cz + j) * N + cx + i; if (h[k] < m) Put(k, Math.Min(step, m - h[k]) * part, val / vol); }
+        }
         public void Even(int x0, int z0, int w, int d, float to)
         {
             float vol = 0, val = 0; for (int pass = 0; pass < 2; pass++) for (int j = 0; j <= d; j++) for (int i = 0; i <= w; i++) { if (!In(x0 + i, z0 + j)) continue; int c = (z0 + j) * N + x0 + i; float t = Math.Max(to, rock[c]) - h[c]; if (Math.Abs(t) < 1e-5f) continue; if (pass == 0 && t < 0) { vol -= t; val += Off(c, -t); } else if (pass == 1 && t > 0) Put(c, t, vol > 0 ? val / vol : 1); }
@@ -208,7 +216,10 @@ namespace SandBarons
                 {
                     int X = x + DX8[d], Z = z + DZ8[d]; float far = d < 4 ? 1 : 1.41421f; if (!In(X, Z)) continue;
                     int j = Z * N + X; float diff = h[i] - h[j]; int hi = diff > 0 ? i : j, lo = diff > 0 ? j : i; diff = Math.Abs(diff); if (pin[hi]) continue;
-                    float rest = (Repose + give) * far * hold; if (diff <= (loose[j] || loose[i] ? rest + .004f : (Break + give) * far * hold)) continue;
+                    bool run = loose[j] || loose[i]; if (diff <= Repose * .5f * far * hold) continue; float lim = (run ? Repose + give : Break + give) * hold;
+                    // what the slope already falls to the side counts too: a pit becomes round, not a pyramid with eight sides
+                    int sx = -DZ8[d], sz = DX8[d]; if (In(x + sx, z + sz) && In(x - sx, z - sz)) { float side = (h[i + sz * N + sx] - h[i - sz * N - sx]) / (2 * far); lim = (float)Math.Sqrt(Math.Max(lim * lim * .25f, lim * lim - side * side)); }
+                    float rest = lim * far; if (diff <= (run ? rest + .004f : rest)) continue; if (!run) rest *= Repose / Break;
                     float t = Math.Min((diff - rest) * (d < 4 ? .2f : .12f), h[hi] - rock[hi]); if (t < 0.0008f) continue;
                     float wv = Take(hi, t); h[hi] -= t; Lay(lo, t, wv / t); h[lo] += t; Touch(hi); Touch(lo); loose[i] = loose[j] = true; Wake(j); moved = true;
                 }

@@ -70,7 +70,7 @@ namespace SandBarons
         readonly List<Building> pads = new List<Building>(); int padsAt = -1; bool anyLight; void Pads() { if (padsAt == layout) return; padsAt = layout; pads.Clear(); anyLight = false; foreach (var b in list) { if (b.kind == BKind.TradePad) pads.Add(b); if (b.kind == BKind.Lamp || b.kind == BKind.Fire) anyLight = true; } } bool AnyLight() => anyLight;
 
         // ---------------- the first hour: one small goal after the other, each with a reward
-        public const int Steps = 18; public int step; float stepT; public static readonly int[] StepPay = { 5, 15, 25, 40, 60, 80, 150, 200, 300, 400, 600, 800, 1500, 2500, 4000, 6000, 8000, 25000 };
+        public const int Steps = 18; public int step; float stepT; public static readonly int[] StepPay = { 5, 15, 25, 40, 60, 80, 150, 200, 300, 400, 600, 800, 1200, 1600, 2000, 3000, 4000, 8000 };
         int Many(BKind k) { int n = 0; foreach (var b in list) if (b.kind == k) n++; return n; }
         /// <summary>How far the goal of now has come.</summary>
         public void StepNow(out long have, out long need)

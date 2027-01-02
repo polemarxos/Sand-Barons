@@ -1,0 +1,13 @@
+using System; using System.IO; using System.Linq; using SandBarons;
+/// <summary>Version 0.22: ruins are part of the rules, sand pressed flat is not lost, pits are round, the pay fits the slow pace.</summary>
+static class New22
+{
+    public static void All(Action<bool, string> Ok)
+    {
+        int few = 99; bool same = true; for (int s = 1; s <= 12; s++) { var w = new World(); w.New(s * 31); var l = w.props.Where(q => q.kind >= World.PArch).ToList(); few = Math.Min(few, l.Count); int first = w.props.FindIndex(q => q.kind >= World.PArch); same &= first < 0 || w.props.Skip(first).All(q => q.kind >= World.PArch); var ms = new MemoryStream(); w.Write(new BinaryWriter(ms)); ms.Position = 0; var v = new World(); same &= v.Read(new BinaryReader(ms)) && v.props.Count == w.props.Count && v.props.Zip(w.props, (a, b) => a.kind == b.kind && Math.Abs(a.x - b.x) < .01f && Math.Abs(a.y - b.y) < .3f).All(q => q); }
+        Ok(few >= 2 && same, $"old arches and wrecks: at least {few} in a desert, the same after loading");
+        { var w = new World(); w.New(5); double V() => w.f.h.Zip(w.f.rock, (a, b) => (double)a - b).Sum(); w.f.Set(Field.CellX(60) * Field.N + Field.CellX(60), w.f.Height(60, 60) + 1.5f, false); double v0 = V(); for (int i = 0; i < 40; i++) w.f.Press(60, 60, 2.2f, .09f); float lo = 99, hi = -99; for (int k = 0; k < 8; k++) { float h = w.f.Height(60 + 1.4f * (float)Math.Cos(k * .785), 60 + 1.4f * (float)Math.Sin(k * .785)); lo = Math.Min(lo, h); hi = Math.Max(hi, h); } Ok(hi - lo < .1f && Math.Abs(V() - v0) < .05, $"pressed flat to {hi - lo:0.00} m, sand change {(V() - v0) * .25:0.000} m3"); }
+        { var w = new World(); w.New(38); var f = w.f; int c0 = Field.CellX(70); for (int k = 0; k < 2500; k++) { for (int j = 0; j < 9; j++) { int c = (c0 + j / 3) * Field.N + c0 + j % 3; float t = Math.Min(.5f, f.h[c] - f.rock[c] - .4f); if (t > .01f) f.Set(c, f.h[c] - t); } f.Relax(20000); } for (int k = 0; k < 400; k++) f.Relax(50000); float a = 0, b = 0, y0 = f.Height(70.5f, 70.5f); for (int k = 0; k < 8; k++) { a += f.Height(70.5f + 2 * (float)Math.Cos(k * .785398), 70.5f + 2 * (float)Math.Sin(k * .785398)) - y0; b += f.Height(70.5f + 2 * (float)Math.Cos(k * .785398 + .3927), 70.5f + 2 * (float)Math.Sin(k * .785398 + .3927)) - y0; } Ok(a > .8f * 2 && Math.Abs(a / b - 1) < .06f, $"a pit is round: {a / 8:0.00} m up on the axes, {b / 8:0.00} m between them"); }
+        { var w = new World(); w.New(7); bool ok = true; for (int g = 0; g < 5; g++) ok &= World.folkPay[g] < World.folkPay[g + 1]; Ok(ok && World.folkPay[3] < 10000 && World.folkPay[5] <= 50000, "jobs pay what an hour of slow digging brings, not a fortune"); }
+    }
+}

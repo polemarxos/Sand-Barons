@@ -8,7 +8,7 @@ Shader "SB/Machine"
         _Scale ("Scale", Float) = 0.6 _Detail ("Detail strength", Float) = 0.6 _TexCol ("Texture colour", Float) = 0 _Bump ("Bump", Float) = 0.6
         _Metal ("Metal", Float) = 0 _Smooth ("Smooth", Float) = 0.5 _Wear ("Wear", Float) = 1 _WearCol ("Wear colour", Color) = (.45,.43,.40,1) _Dust ("Dust", Float) = 0.6
         _Gain ("Brightness of the texture", Float) = 1 _Mean ("", Float) = 0.3 _Emit ("Glow", Color) = (0,0,0,0) _Scroll ("Scroll", Float) = 0 _Grain ("Grains", Float) = 0
-        _Seam ("Metres between the seams of the plates", Float) = 0 _Fold ("Folds of cloth", Float) = 0 _Fuzz ("Light in the fibres", Float) = 0 _Oil ("Grease and runs", Float) = 0 _Brush ("Brushed metal", Float) = 0
+        _Seam ("Metres between the seams of the plates", Float) = 0 _Fold ("Folds of cloth", Float) = 0 _Fuzz ("Light in the fibres", Float) = 0 _Oil ("Grease and runs", Float) = 0 _Brush ("Brushed metal", Float) = 0 _Skin ("Living skin", Float) = 0
     }
     SubShader
     {
@@ -18,7 +18,7 @@ Shader "SB/Machine"
         #pragma multi_compile_instancing
         #pragma target 3.5
         #include "SB.cginc"
-        fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh, _Flake, _FlakeN; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean, _Grain, _Seam, _Fold, _Fuzz, _Oil, _Brush, _Rich, _Gain; float4 _Emit;
+        fixed4 _Color, _WearCol; sampler2D _Tex, _Nor, _Rgh, _Flake, _FlakeN; float _Scale, _Detail, _TexCol, _Bump, _Metal, _Smooth, _Wear, _Dust, _Scroll, _Mean, _Grain, _Seam, _Fold, _Fuzz, _Oil, _Brush, _Rich, _Gain, _Skin; float4 _Emit;
         UNITY_INSTANCING_BUFFER_START(P) UNITY_DEFINE_INSTANCED_PROP(float4, _Tint) UNITY_DEFINE_INSTANCED_PROP(float4, _Bend) UNITY_DEFINE_INSTANCED_PROP(float4, _Slope) UNITY_DEFINE_INSTANCED_PROP(float4, _Age) UNITY_INSTANCING_BUFFER_END(P)
         struct Input { float3 op; float3 on; float3 wn; float3 worldPos; float4 color : COLOR; };
         void vert (inout appdata_full v, out Input o)
@@ -53,6 +53,11 @@ Shader "SB/Machine"
                     // cloth hangs in folds, long ones down and small creases across
                     float f1 = sb_noise(float2((op.x + op.z) * 13 + sb_noise(op.xy * 3) * 2.5, op.y * 2.6 + op.z)), f2 = sb_noise(float2(op.y * 21 + sb_noise(op.xz * 9) * 3, (op.x - op.z) * 7)); float f = f1 * 0.65 + f2 * 0.35; H += (f - 0.5) * 0.011 * _Fold; base *= 1 - (1 - smoothstep(0.18, 0.52, f)) * 0.30 * saturate(_Fold);
                 }
+                if (_Skin > 0.01)
+                {
+                    // skin: blood under it in patches, freckles of the sun, pores and fine lines, a little shine where it is smooth
+                    float mo = sb_n3(op * 23), fr = smoothstep(0.66, 0.80, sb_n3(op * 210 + 3)) * smoothstep(0.45, 0.65, sb_n3(op * 15 + 9)), po = sb_n3(op * 620), li = sb_noise(float2(op.y * 260 + sb_noise(op.xz * 40) * 3, (op.x + op.z) * 38)); base *= lerp(float3(1.06, 0.97, 0.92), float3(0.93, 1.00, 1.03), mo); base *= 1 - fr * 0.16; float nk = saturate(1.5 - px * 900) * _Skin; H += ((po - 0.5) * 0.00022 + (li - 0.5) * 0.00030) * nk; base *= 1 + (po - 0.5) * 0.14 * nk; gls += (mo - 0.5) * 0.16; base *= lerp(float3(0.90, 0.62, 0.52), 1, saturate(occ * 1.5));   // light that comes back out of a fold is red
+                }
                 if (_Brush > 0.01) { float b = sb_noise(float2(q.x * 7, q.y * 420)) * 0.6 + sb_noise(float2(q.x * 19 + 4, q.y * 900)) * 0.4; float bk = saturate(1.6 - px * 260) * _Brush; gls += (b - 0.5) * 0.30 * bk; base *= 1 + (b - 0.5) * 0.22 * bk; }
             }
             // worn edges: first the paint goes, under it the primer, then the bare metal
@@ -84,7 +89,7 @@ Shader "SB/Machine"
             dust = saturate(dust); base = lerp(base, float3(0.60, 0.42, 0.265), dust * 0.75); n.xy *= 1 - dust * 0.6; metal *= 1 - dust; gls = lerp(gls, 0.08, dust);
             if (_Grain > 0.5) { float gg = 0; sb_grains((an.y > 0.6 ? op.xz : an.x > an.z ? op.zy : op.xy) + 40, 1, base, n.xy, gg); gls += gg; }
             // the heights above turned into a tilt of the surface
-            if (_Rich > 0.01 && _Seam + _Fold > 0.01)
+            if (_Rich > 0.01 && _Seam + _Fold + _Skin > 0.01)
             {
                 float3 dx = ddx(op), dy = ddy(op), r1 = cross(dy, N), r2 = cross(N, dx); float det = dot(dx, r1); float3 gd = sign(det) * (ddx(H) * r1 + ddy(H) * r2) / max(abs(det), 1e-9);
                 float3 T = an.y > an.x && an.y > an.z ? float3(1, 0, 0) : an.x > an.z ? float3(0, 0, 1) : float3(1, 0, 0); T = normalize(T - N * dot(T, N)); float3 B = -cross(N, T); n.xy -= clamp(float2(dot(gd, T), dot(gd, B)), -1.2, 1.2) * _Rich;
@@ -94,6 +99,7 @@ Shader "SB/Machine"
             #endif
             float bl = max(base.r, max(base.g, base.b)); if (bl > 0.34) base *= (0.34 + 0.13 * (1 - exp(-(bl - 0.34) * 2.4))) / bl;   // nothing in the sun is as white as paper: keeps its weave and colour
             o.Albedo = base; o.Normal = normalize(float3(n.xy, max(n.z, 0.2))); o.Metallic = saturate(metal); o.Smoothness = saturate(gls); o.Occlusion = occ; o.Emission = _Emit.rgb * _Emit.a; o.Alpha = 1;
+            if (_Skin > 0.01) { float3 vd = normalize(_WorldSpaceCameraPos - IN.worldPos); float edge = 1 - saturate(dot(vd, IN.wn)); o.Emission += base * float3(1.0, 0.36, 0.20) * (unity_AmbientSky.rgb * 0.20 + _LightColor0.rgb * 0.10) * (0.35 + edge * edge) * occ * _Skin; }
             if (_Fuzz > 0.01) { float rim = 1 - saturate(dot(normalize(_WorldSpaceCameraPos - IN.worldPos), IN.wn)); o.Emission += base * (unity_AmbientSky.rgb * 0.5 + _LightColor0.rgb * 0.16) * rim * rim * rim * _Fuzz * occ; }
         }
         ENDCG

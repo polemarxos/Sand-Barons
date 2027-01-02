@@ -49,7 +49,8 @@ namespace SandBarons
         }
 
         // ---------------- people in the buried city
-        public int Folk { get { int n = 0; for (ulong v = folk; v != 0; v &= v - 1) n++; return n; } } float folkT; int folkAt; public bool Lives(int prop) => prop >= 0 && prop < 64 && (folk >> prop & 1) != 0;
+        public int Folk { get { int n = 0; for (ulong v = folk; v != 0; v &= v - 1) n++; return n; } } float folkT; int folkAt; /// <summary>For the pictures: somebody moves in.</summary>
+        public void ForTest(int prop) => folk |= 1ul << prop; public bool Lives(int prop) => prop >= 0 && prop < 64 && (folk >> prop & 1) != 0;
         /// <summary>How much sand still lies round a building of the old city, in metres.</summary>
         public float Round(Prop p) { float s = 0; for (int k = 0; k < 8; k++) { double a = k * .7854; float x = p.x + (float)Math.Cos(a) * (p.r + .8f), z = p.z + (float)Math.Sin(a) * (p.r + .8f); s += Math.Max(0, f.Height(x, z) - f.Rock(x, z)); } return s / 8; }
         const float FreeAt = .45f; public const int JClear = 1, JLamp = 2, JTrees = 3, JWell = 4, JArt = 5;
@@ -63,18 +64,23 @@ namespace SandBarons
         }
         public int Goal => job == JTrees ? 3 : 1;
         /// <summary>Somebody has something to ask: he waits by his house until a player talks to him.</summary>
+        // what people pay for a job goes with the licence: a few minutes of selling sand, never less than one and a half times what it costs to do
+        public static readonly long[] folkPay = { 300, 900, 2500, 6500, 16000, 45000 };
+        public long JobPay(int want) { double v = folkPay[LicenceLevel] * (want == JWell ? 3 : want == JLamp ? .6 : want == JTrees ? .8 : 1) * (1 + .05 * Math.Min(10, jobs)); v = Math.Max(v, 1.5 * (want == JLamp ? Rules.Def(BKind.Lamp).cost : want == JTrees ? 3 * Rules.Def(BKind.Tree).cost : 0)); return (long)(v * Deal); }
+        /// <summary>Money for a find. Treasures are worth a fifth of what was written on them before 0.22.</summary>
+        public long FindPay(Find q, Player p = null) => (long)((q.value >= 10000 ? q.value / 5 : q.value) * Deal * (p != null && p.role == Explorer ? 1.5f : 1));
         void Offer() { int n = rng.Next(Folk); for (int i = 0; i < props.Count && i < 64; i++) if (Lives(i) && n-- == 0) { jobBy = i; E(EvKind.JobNew, props[i].x, props[i].y, props[i].z, i); return; } }
         /// <summary>A player talked to the one who waits: here is the job.</summary>
         public bool Talk(Player p)
         {
             if (job != 0 || jobBy < 0 || Dist(p.x, p.z, props[jobBy].x, props[jobBy].z) > props[jobBy].r + 9) return false; var from = props[jobBy]; for (int t = 0; t < 12 && job == 0; t++)
             {
-                int want = 1 + rng.Next(5), to = -1; float best = 1e9f; for (int i = 0; i < props.Count; i++)
+                int want = 1 + rng.Next(5), to = -1; if (want == JWell && LicenceLevel < Rules.Def(BKind.Well).licence + 1) want = JClear; float best = 1e9f; for (int i = 0; i < props.Count; i++)
                 {
                     var q = props[i]; float d = Dist(q.x, q.z, from.x, from.z) + (float)rng.NextDouble() * 12; bool ok = want == JClear ? q.kind < 3 && i < 64 && !Lives(i) : want == JArt ? (q.kind == PFountain || q.kind == PStatue || q.kind == PColumns) && Round(q) > .8f : i < 64 && Lives(i); if (!ok || d > best) continue;
                     if (want == JLamp && list.Exists(b => b.kind == BKind.Lamp && Dist(b.CX, b.CZ, q.x, q.z) < 10) || want == JTrees && list.FindAll(b => b.kind == BKind.Tree && Dist(b.CX, b.CZ, q.x, q.z) < 12).Count > 0 || want == JWell && list.Exists(b => b.kind == BKind.Well && Dist(b.CX, b.CZ, q.x, q.z) < 40)) continue; best = d; to = i;
                 }
-                if (to < 0) continue; job = want; jobTo = to; jobN = 0; jobPay = (long)((want == JWell ? 40000 : want == JLamp ? 12000 : want == JTrees ? 14000 : 25000) * (1 + .25 * Math.Min(24, jobs)) * Deal);
+                if (to < 0) continue; job = want; jobTo = to; jobN = 0; jobPay = JobPay(want);
             }
             if (job == 0) { jobBy = -1; jobIn = 60; return false; } E(EvKind.JobTaken, props[jobTo].x, props[jobTo].y, props[jobTo].z, job, jobTo); return true;
         }

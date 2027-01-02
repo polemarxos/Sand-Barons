@@ -21,7 +21,7 @@ namespace SandBarons
         public const int Items = 4; public const float LastPart = .03f, GrowTime = 360, OasisBonus = .06f, BotSpeed = 6.5f, BotReach = 55, BotDig = 22, HarpoonReach = 45, HarpoonTime = 1.6f; public const int BotsPerHub = 3, BotLoad = 5, HarpoonHit = 3;
         public static readonly string[] ItemEn = { "", "light sand", "red sand", "black sand" }, ItemEl = { "", "ανοιχτή άμμος", "κόκκινη άμμος", "μαύρη άμμος" };
         /// <summary>Storms blow this way. A grown tree shelters 7 m behind it, a blower everything within 10 m.</summary>
-        public const float WindX = .8f, WindZ = .6f, TreeReach = 7, BlowReach = 10, TreeTime = 150, StormTime = 85, LandDone = .03f; public static readonly long[] LandPay = { 100000, 150000, 150000, 200000, 150000 };
+        public const float WindX = .8f, WindZ = .6f, TreeReach = 7, BlowReach = 10, TreeTime = 150, StormTime = 85, LandDone = .03f; public static readonly long[] LandPay = { 40000, 60000, 60000, 80000, 60000 };
         // a day is 20 minutes, the night a good five of them
         public const float DayLength = 1200, SunRise = .15f, SunSet = .88f, BatteryStore = 1200, LampReach = 17;
         /// <summary>How high the sun stands, 0 at the horizon and below, 1 at noon.</summary>

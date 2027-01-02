@@ -14,11 +14,20 @@ namespace SandBarons
                 switch (q.kind)
                 {
                     case 0: if (lx < 2.5f && lz < 2.5f) top = dome && r < 1.9f ? 4.3f : 3.55f; break; case 1: if (lx < 2.45f && lz < 2.45f) top = 7.5f; break; case 2: if (lx < 3.1f && lz < 3.1f) top = r < .5f ? 5.3f : r < 3 ? 4.55f : 2.6f; break;
-                    case PWhale: if (lx < 2.6f && lz < 7.8f) top = 2.3f; break; case PFountain: if (r < 3.3f) top = 2.75f; break; case PStatue: if (r < 1.4f) top = 4.5f; break; case PColumns: if (lx < 2.3f && lz < 5.4f) top = 5f; break; case PBasalt: if (r < 2.4f) top = 2.7f; break;
+                    case PWhale: if (lx < 2.6f && lz < 7.8f) top = 2.3f; break; case PFountain: if (r < 3.3f) top = 2.75f; break; case PStatue: if (r < 1.4f) top = 4.5f; break; case PColumns: if (lx < 2.3f && lz < 5.4f) top = 5f; break; case PBasalt: if (r < 2.4f) top = 2.7f; break; case PArch: if (lx < 3.3f && lz < .9f) top = 6.6f; break; case PHull: if (lx < 3.6f && lz < 6.4f) top = 2.8f; break;
                 }
                 if (top > 0) best = Math.Max(best, q.y + top + .05f);
             }
             return best;
+        }
+        /// <summary>Old arches and wrecks stand on the rock all over the desert. They come last in the list, so that saved numbers of houses stay right.</summary>
+        void MakeRuins()
+        {
+            props.RemoveAll(q => q.kind >= PArch); if (f.Gen < 2) return; var r = new Random(f.Seed + 3); for (int i = 0; i < 9; i++)
+            {
+                float a = i * .7f + (float)r.NextDouble() * .4f, d = 46 + 88 * (float)r.NextDouble(), x = (float)Math.Cos(a) * d, z = (float)Math.Sin(a) * d; bool hull = i % 3 == 0; float rad = hull ? 4.6f : 3.3f; if (ByPyr(x, z, 5) || ByHull(x, z, 5) || props.Exists(q => Dist(q.x, q.z, x, z) < q.r + rad + 1) || caves.Exists(c => !c.pyr && Dist(c.x, c.z, x, z) < rad + 5)) continue;
+                props.Add(new Prop { kind = hull ? PHull : PArch, x = x, z = z, r = rad, h = hull ? 2.9f : 6.2f, y = f.Rock(x, z) + (hull ? .5f : .2f), yaw = i * 97 % 360 });
+            }
         }
         /// <summary>The highest of what lies under a machine.</summary>
         float BearOf(Building b) { float h = NoHold; for (float x = b.x; x <= b.x + b.W + .01f; x += .5f) for (float z = b.z; z <= b.z + b.D + .01f; z += .5f) h = Math.Max(h, Bear(x, z, .1f)); return h; }

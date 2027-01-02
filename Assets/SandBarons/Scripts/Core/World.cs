@@ -66,7 +66,7 @@ namespace SandBarons
 
         public void New(int seed)
         {
-            f.Generate(seed); f.Count(true); MakeFinds(seed); MakeProps(); MakeCaves(); MakeTombs(); MakePools(true); FindShip(); Lay(); MakeLake(true); FindPyr(); LayPyr(); stormIn = 480; wildIn = 600; LevelTent(); f.Virgin();
+            f.Generate(seed); f.Count(true); MakeFinds(seed); MakeProps(); MakeCaves(); MakeTombs(); MakePools(true); FindShip(); Lay(); MakeLake(true); FindPyr(); LayPyr(); MakeRuins(); stormIn = 480; wildIn = 600; LevelTent(); f.Virgin();
             Put(BKind.TradePad, -2, 6, 0); LayBoat();
         }
 
@@ -102,7 +102,7 @@ namespace SandBarons
             if (relicsBelow) MakeBelow();
         }
         /// <summary>New deserts hide more on their floor. Old saves keep what they had.</summary>
-        public bool relicsBelow = true; public const int PWhale = 3, PFountain = 4, PStatue = 5, PColumns = 6, PBasalt = 7, PBlock = 8;
+        public bool relicsBelow = true; public const int PWhale = 3, PFountain = 4, PStatue = 5, PColumns = 6, PBasalt = 7, PBlock = 8, PArch = 9, PHull = 10;
         public static readonly int[] LandArt = { PWhale, PFountain, PBasalt };
         /// <summary>A whale on the floor of the old sea, a square with a fountain, statues and colonnades in the city, basalt pillars in the red deeps.</summary>
         void MakeBelow()
@@ -551,7 +551,7 @@ namespace SandBarons
         public bool Take(Player p, int i)
         {
             if (i < 0 || i >= finds.Count) return false; var q = finds[i]; if (!Exposed(q) || Dist(p.x, p.z, q.x, q.z) > 4 || Below(p.y) != Below(q.y)) return false;
-            q.taken = true; Did(p, d => d.finds++); if (q.kind == FindKind.Grain) { ending = 3; E(EvKind.Found, q.x, q.y, q.z, i, 3); E(EvKind.End); return true; } if (q.kind == FindKind.Piece) { pieces++; E(EvKind.Found, q.x, q.y, q.z, i, (int)q.kind); if (pieces % PerMap == 0 && pieces / PerMap <= Tombs) { var c = caves.Find(o => o.id == 4 + pieces / PerMap); if (c != null) E(EvKind.TombFound, c.x, c.y, c.z, c.id); } return true; } if (q.kind == FindKind.Key || q.kind == FindKind.Page || q.kind == FindKind.Seal) { E(EvKind.Found, q.x, q.y, q.z, i, (int)q.kind); ShipDoor(); PyrDoor(); return true; } if (q.kind == FindKind.Crown) crowned = true; if (q.kind == FindKind.Gold) golds++; if (q.kind == FindKind.Relic) relics++; else if (q.kind == FindKind.Egg) eggs++; else { long v = (long)(q.value * Deal * (p.role == Explorer ? 1.5f : 1)); money += v; Earn(v); }
+            q.taken = true; Did(p, d => d.finds++); if (q.kind == FindKind.Grain) { ending = 3; E(EvKind.Found, q.x, q.y, q.z, i, 3); E(EvKind.End); return true; } if (q.kind == FindKind.Piece) { pieces++; E(EvKind.Found, q.x, q.y, q.z, i, (int)q.kind); if (pieces % PerMap == 0 && pieces / PerMap <= Tombs) { var c = caves.Find(o => o.id == 4 + pieces / PerMap); if (c != null) E(EvKind.TombFound, c.x, c.y, c.z, c.id); } return true; } if (q.kind == FindKind.Key || q.kind == FindKind.Page || q.kind == FindKind.Seal) { E(EvKind.Found, q.x, q.y, q.z, i, (int)q.kind); ShipDoor(); PyrDoor(); return true; } if (q.kind == FindKind.Crown) crowned = true; if (q.kind == FindKind.Gold) golds++; if (q.kind == FindKind.Relic) relics++; else if (q.kind == FindKind.Egg) eggs++; else { long v = FindPay(q, p); money += v; Earn(v); }
             E(EvKind.Found, q.x, q.y, q.z, i, (int)q.kind); return true;
         }
 
@@ -628,7 +628,7 @@ namespace SandBarons
             n = r.ReadInt32(); for (int i = 0; i < n; i++) { var b = ReadB(r, ver); if (b.kind != BKind.Count) Add(b); }
             n = r.ReadInt32(); for (int i = 0; i < n; i++) worms.Add(new Worm { name = ver > 1 ? r.ReadString() : Rules.WormNames[i % Rules.WormNames.Length], xp = ver > 1 ? r.ReadInt32() : 0, wild = ver > 1 && r.ReadBoolean(), hp = ver > 1 ? r.ReadInt32() : 5, id = r.ReadInt32(), dock = r.ReadInt32(), st = (WormState)r.ReadByte(), x = r.ReadSingle(), y = r.ReadSingle(), z = r.ReadSingle(), yaw = r.ReadSingle(), t = r.ReadSingle(), tx = r.ReadSingle(), tz = r.ReadSingle(), load = r.ReadInt32(), rich = ver > 4 ? r.ReadSingle() : 1 });
             n = r.ReadInt32(); for (int k = 0; k < n; k++) { int t = r.ReadUInt16(); ForTile(t, i => { f.h[i] = Field.UQ(r.ReadUInt16()); if (ver > 4) { f.low[i] = Math.Min(f.h[i], Field.UQ(r.ReadUInt16())); f.mix[i] = Field.UG(r.ReadByte()); } else { f.low[i] = f.h[i]; f.mix[i] = 1; } }); } if (ver < 8) { FindShip(); Lay(); step = LicenceLevel >= 2 ? Steps : 0; }
-            foreach (var w in worms) if (w.st == WormState.Ridden) Home(w); if (ver < 13) MakeLake(true); if (ver < 15) { int l19 = 0; while (l19 < 5 && earned >= Rules.Licence19[l19 + 1]) l19++; earned = Math.Max(earned, Rules.Licence[l19]); for (int i = 0; i < (int)Up.Count; i++) if (Rules.Dull((Up)i)) { refund[0] += Rules.Paid((Up)i, up[i]); up[i] = 0; } Rails(); FindPyr(); LayPyr(); } else PyrDoor(); f.Count(true); back = refund[0]; money += back; if (ver < 5) { worms.RemoveAll(w => w.wild && w.st == WormState.Raid && !byId.ContainsKey(w.dock)); } Rails(); nextId = Math.Max(nextId, nid); if (Boat == null) LayBoat(); up[(int)Up.Engine] = Math.Max(up[(int)Up.Engine], Math.Max(up[(int)Up.Tyres], Math.Max(up[(int)Up.Blade], up[(int)Up.Cargo]))); Together(); return true;
+            foreach (var w in worms) if (w.st == WormState.Ridden) Home(w); if (ver < 13) MakeLake(true); if (ver < 15) { int l19 = 0; while (l19 < 5 && earned >= Rules.Licence19[l19 + 1]) l19++; earned = Math.Max(earned, Rules.Licence[l19]); for (int i = 0; i < (int)Up.Count; i++) if (Rules.Dull((Up)i)) { refund[0] += Rules.Paid((Up)i, up[i]); up[i] = 0; } Rails(); FindPyr(); LayPyr(); } else PyrDoor(); MakeRuins(); f.Count(true); back = refund[0]; money += back; if (ver < 5) { worms.RemoveAll(w => w.wild && w.st == WormState.Raid && !byId.ContainsKey(w.dock)); } Rails(); nextId = Math.Max(nextId, nid); if (Boat == null) LayBoat(); up[(int)Up.Engine] = Math.Max(up[(int)Up.Engine], Math.Max(up[(int)Up.Tyres], Math.Max(up[(int)Up.Blade], up[(int)Up.Cargo]))); Together(); return true;
         }
     }
 }

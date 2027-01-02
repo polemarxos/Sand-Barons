@@ -49,7 +49,7 @@ namespace SandBarons
         void Beat(Beast b, int d, int by)
         {
             if (b.hurt > 0 && by > 0) return; b.hurt = .4f; b.hp -= d; E(EvKind.BeastHit, b.x, f.Height(b.x, b.z), b.z, b.id, (int)b.kind); if (b.hp > 0) return;
-            if (b.kind == BeastKind.Scorpion) { long v = (long)(40 * Math.Pow(3, LicenceLevel) * Deal); money += v; Earn(v); E(EvKind.BeastGone, b.x, f.Height(b.x, b.z), b.z, (int)b.kind, (int)Math.Min(int.MaxValue, v)); beasts.Remove(b); return; }
+            if (b.kind == BeastKind.Scorpion) { long v = (long)(40 * Math.Pow(2, LicenceLevel) * Deal); money += v; Earn(v); E(EvKind.BeastGone, b.x, f.Height(b.x, b.z), b.z, (int)b.kind, (int)Math.Min(int.MaxValue, v)); beasts.Remove(b); return; }
             if (b.kind == BeastKind.Bandit && b.st != 3) { if (b.st > 3) { campMen = Math.Max(0, campMen - 1); if (campMen == 0) E(EvKind.CampFree, campX, f.Height(campX, campZ), campZ); } Run(b, true); }
         }
         bool HitBeast(Player p) { Beast t = null; float bd = 3.4f; foreach (var b in beasts) if ((b.kind == BeastKind.Scorpion || b.kind == BeastKind.Bandit && b.st != 3) && Dist(b.x, b.z, p.x, p.z) < bd) { bd = Dist(b.x, b.z, p.x, p.z); t = b; } if (t == null) return false; Beat(t, 1, p.id); return true; }
@@ -128,7 +128,7 @@ namespace SandBarons
         bool GunBeast(Building b, float dt) { Beast t = null; float bd = Rules.HarpoonReach; foreach (var q in beasts) if (q.kind == BeastKind.Bandit && q.st < 3) { float d = Dist(q.x, q.z, b.CX, b.CZ); if (d < bd) { bd = d; t = q; } } if (t == null) return false; b.on = true; b.turn = (int)((Math.Atan2(t.x - b.CX, t.z - b.CZ) * 180 / Math.PI + 360) % 360); if (b.work > 0) return true; b.work = Rules.HarpoonTime * 1.6f; E(EvKind.Shot, t.x, f.Height(t.x, t.z) + .3f, t.z, b.id, t.id); Beat(t, 1, 0); return true; }
 
         // ---------------- calls for help over the radio
-        public const int MPlane = 1, MLost = 2, MProbe = 3; public const float CallTime = 90, HelpTime = 480; static readonly long[] helpPay = { 600, 1500, 9000, 45000, 250000, 900000 };
+        public const int MPlane = 1, MLost = 2, MProbe = 3; public const float CallTime = 90, HelpTime = 480; static readonly long[] helpPay = { 300, 900, 3000, 8000, 20000, 60000 };
         /// <summary>on: 0 silence, 1 somebody calls, 2 the crew has said yes.</summary>
         public int mis, misOn, misGot, misDone, misOf; public float misT, misX, misZ, misY, misIn = 260; public long misPay; public readonly float[] misAx = new float[3], misAz = new float[3], misAy = new float[3]; public int MisGoal => mis == MPlane ? 3 : 1; public int MisN { get { int n = 0; for (int i = 0; i < 3; i++) n += misGot >> i & 1; return n; } }
         public void WriteLife(BinaryWriter o) { o.Write((byte)nights); o.Write((byte)mis); o.Write((byte)misOn); o.Write((byte)misGot); o.Write((ushort)misDone); o.Write(misT); o.Write(misIn); o.Write(misPay); if (misOn == 0) return; o.Write(misX); o.Write(misY); o.Write(misZ); for (int i = 0; i < 3; i++) { o.Write(misAx[i]); o.Write(misAy[i]); o.Write(misAz[i]); } }
@@ -149,7 +149,7 @@ namespace SandBarons
             for (int n = 0; n < 200; n++)
             {
                 double a = rng9.NextDouble() * 6.283, d = 55 + rng9.NextDouble() * 75; float x = (float)(Math.Cos(a) * d), z = (float)(Math.Sin(a) * d); if (Math.Abs(x) > 138 || Math.Abs(z) > 138 || Sand(x, z) < (kind == MProbe ? 1.8f : 1.3f) || Roomy != null && n < 170 && !Roomy(x, z, kind == MPlane ? 13 : 6)) continue; if (n < 170) { float lo = 99, hi = -99; for (int k = 0; k < 8; k++) { float h = f.Height(x + (float)Math.Cos(k * .785) * 7, z + (float)Math.Sin(k * .785) * 7); lo = Math.Min(lo, h); hi = Math.Max(hi, h); } if (hi - lo > 2.6f) continue; } bool ok = true; foreach (var b in list) if (Dist(b.CX, b.CZ, x, z) < 14) { ok = false; break; } foreach (var p in props) if (Dist(p.x, p.z, x, z) < p.r + 9) ok = false; foreach (var c in caves) if (Dist(c.x, c.z, x, z) < 12) ok = false; foreach (var p in pools) if (Dist(p.x, p.z, x, z) < p.r + 9) ok = false; if (!ok) continue;
-                mis = kind; misOn = 1; misT = CallTime; misGot = 0; misX = x; misZ = z; misY = f.Height(x, z); misPay = (long)(helpPay[LicenceLevel] * (1 + .1 * Math.Min(15, misDone)) * Deal); for (int i = 0; i < 3; i++) { double q = a + 1.1 + i * 2.1; float r = kind == MProbe ? 0 : 6.2f + i; misAx[i] = x + (float)Math.Cos(q) * r; misAz[i] = z + (float)Math.Sin(q) * r; float top = f.Height(misAx[i], misAz[i]), low = f.Rock(misAx[i], misAz[i]); misAy[i] = Math.Max(low + .1f, top - (kind == MProbe ? 1.0f : .55f)); } E(EvKind.MisNew, x, misY, z, kind, (int)Math.Min(int.MaxValue, misPay)); return true;
+                mis = kind; misOn = 1; misT = CallTime; misGot = 0; misX = x; misZ = z; misY = f.Height(x, z); misPay = (long)(helpPay[LicenceLevel] * (1 + .05 * Math.Min(10, misDone)) * Deal); for (int i = 0; i < 3; i++) { double q = a + 1.1 + i * 2.1; float r = kind == MProbe ? 0 : 6.2f + i; misAx[i] = x + (float)Math.Cos(q) * r; misAz[i] = z + (float)Math.Sin(q) * r; float top = f.Height(misAx[i], misAz[i]), low = f.Rock(misAx[i], misAz[i]); misAy[i] = Math.Max(low + .1f, top - (kind == MProbe ? 1.0f : .55f)); } E(EvKind.MisNew, x, misY, z, kind, (int)Math.Min(int.MaxValue, misPay)); return true;
             }
             return false;
         }

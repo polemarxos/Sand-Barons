@@ -36,7 +36,7 @@ namespace SandBarons
             if (!enabled) { return; } Turnover(dt, control); }
         void TickNow(float dt, bool control)
         {
-            var me = G.Me; if (me == null) return; Vector3 wish = Vector3.zero; if (!lamp) lamp = Views.Spot(cam.transform, new Vector3(.15f, .1f, .5f), 4, 34, 74, 1.9f); if (!lamp.cookie) { lamp.cookie = Beam(); lamp.GetComponent<Haze>().Much = .14f; } if (control && Pad.Hit(KeyCode.F)) { lampOn = !lampOn; G.sfx.Play("click", .5f); } lamp.enabled = lampOn && (Env.Dark || Down) && me.veh == 0; lamp.intensity = Down ? 1.5f : 1.9f; lamp.range = Down ? 24 : 34; lamp.spotAngle = Down ? 104 : 80; Dim(dt, me); if (fadeTo > 0) control = false; if (control && me.veh == 0 && me.ride == 0 && Pad.Hit(KeyCode.V)) { SetBehind(!Behind); G.hud.Pop(Behind ? L.T("Camera behind you (V)", "Κάμερα πίσω σου (V)") : L.T("Through your own eyes (V)", "Μέσα από τα μάτια σου (V)"), 0); }
+            var me = G.Me; if (me == null) return; Vector3 wish = Vector3.zero; if (!lamp) lamp = Views.Spot(cam.transform, new Vector3(.15f, .1f, .5f), 4, 34, 74, 1.9f); if (!lamp.cookie) { lamp.cookie = Beam(); lamp.GetComponent<Haze>().Much = .14f; } if (control && Pad.Hit(KeyCode.F)) { lampOn = !lampOn; G.sfx.Play("click", .5f); } lamp.enabled = lampOn && (Env.Dark || Down) && me.veh == 0; lamp.intensity = (Down ? 1.5f : 1.9f) * Ahead(dt); lamp.range = Down ? 24 : 34; lamp.spotAngle = Down ? 104 : 80; Dim(dt, me); if (fadeTo > 0) control = false; if (control && me.veh == 0 && me.ride == 0 && Pad.Hit(KeyCode.V)) { SetBehind(!Behind); G.hud.Pop(Behind ? L.T("Camera behind you (V)", "Κάμερα πίσω σου (V)") : L.T("Through your own eyes (V)", "Μέσα από τα μάτια σου (V)"), 0); }
             Climate(me, dt); if (me.veh == World.BoatId) { Playing(me, false); Sail(me, dt, control); return; } if (me.veh != 0 || me.ride != 0) { Playing(me, false); Unfurnish(); Mounted(me, dt, control); return; } camSet = false;
             if (control)
             {
@@ -113,6 +113,13 @@ namespace SandBarons
         }
         const bool lookTrainPush = true; float Land(float x, float z) => Down ? W.CaveAt(x, z).Floor(x, z) : W.f.Height(x, z);
         /// <summary>Black for a moment while you climb, and the shaking after an egg is taken.</summary>
+        float ahead = 1, lit = 9; readonly Near litNear = new Near();
+        /// <summary>Eyes get used to a thing lit close by: the lamp seems weaker on it, and strong again when it looks far.</summary>
+        float Ahead(float dt)
+        {
+            if (lamp.enabled && Time.frameCount % 5 == 0) { lit = 9; Vector3 o = cam.transform.position, f = cam.transform.forward; litNear.At(W, o.x + f.x * 3, o.z + f.z * 3); for (float d = .5f; d < 9; d += .5f) { var p = o + f * d; bool hit = !Down && (p.y < W.f.Height(p.x, p.z) || litNear.Hit(p.x, p.z, p.y - .1f, p.y + .1f)); if (!hit) foreach (var q in W.players.Values) if (q != G.Me && new Vector2(q.x - p.x, q.z - p.z).sqrMagnitude < .2f && p.y > q.y && p.y < q.y + 1.9f) hit = true; if (hit) { lit = d; break; } } }
+            return ahead = Mathf.MoveTowards(ahead, Mathf.Lerp(.26f, 1, Mathf.Sqrt(Mathf.Clamp01(lit / 9))), dt * 2.5f);
+        }
         void Dim(float dt, Player me)
         {
             fade = Mathf.MoveTowards(fade, fadeTo, dt * 3.2f); if (fadeTo > 0 && fade >= 1) { var a = atDark; atDark = null; fadeTo = 0; a?.Invoke(); }

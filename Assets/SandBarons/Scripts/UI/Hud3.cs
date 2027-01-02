@@ -1,4 +1,4 @@
-using UnityEngine;
+using System.Collections.Generic; using UnityEngine;
 namespace SandBarons
 {
     /// <summary>Screens and marks of 0.8: the giant storm's clock, jobs from the city, the tent, treasure maps, the way to the next desert.</summary>
@@ -8,9 +8,12 @@ namespace SandBarons
         public int free = -1;
         public static string JobText(World w, int j) => j == World.JClear ? L.T("Job: dig out the house of my friends", "Δουλειά: ξέθαψε το σπίτι των φίλων μου") : j == World.JLamp ? L.T("Job: put a flood light by this house", "Δουλειά: βάλε προβολέα δίπλα σε αυτό το σπίτι") : j == World.JTrees ? L.T("Job: plant 3 desert trees by this house", "Δουλειά: φύτεψε 3 δέντρα δίπλα σε αυτό το σπίτι") : j == World.JWell ? L.T("Job: build a water pump near this house", "Δουλειά: χτίσε αντλία νερού κοντά σε αυτό το σπίτι") : L.T("Job: dig out the old monument", "Δουλειά: ξέθαψε το παλιό μνημείο");
         /// <summary>A mark over something in the world, or at the edge of the screen when it is not in sight.</summary>
+        readonly List<Vector3> points = new List<Vector3>(); int pointF = -1;   // the labels of this frame: none on top of another
         void Point(Vector3 p, string t, Color c, float from = 0)
         {
-            float far = Vector3.Distance(p, G.cam.transform.position); if (far < from) return; float s = Screen.height / 1080f; var v = G.cam.WorldToScreenPoint(p); float x = v.x / s, y = H - v.y / s; if (v.z < 0) { x = W - x; y = H - 170; } bool off = v.z < 0 || x < 70 || x > W - 70 || y < 90 || y > H - 170; x = Mathf.Clamp(x, 70, W - 70); y = Mathf.Clamp(y, off ? 290 : 90, H - 170); string d = t + "  " + Mathf.RoundToInt(far) + L.T(" m", " μ."); float ww = Measure(d, 18) + 22; float bx = Mathf.Clamp(x - ww / 2, 10, W - ww - 10); Box(new Rect(bx, y - 44, ww, 28), new Color(Ink.r, Ink.g, Ink.b, .72f)); Txt(new Rect(bx, y - 44, ww, 28), d, 18, c, true, TextAnchor.MiddleCenter); GUI.color = c; var m = GUI.matrix; Spin(m, 45, new Vector2(x, y)); GUI.DrawTexture(new Rect(x - 6, y - 6, 12, 12), white); GUI.matrix = m; GUI.color = Color.white;
+            float far = Vector3.Distance(p, G.cam.transform.position); if (far < from) return; float s = Screen.height / 1080f; var v = G.cam.WorldToScreenPoint(p); float x = v.x / s, y = H - v.y / s; if (v.z < 0) { x = W - x; y = H - 170; } bool off = v.z < 0 || x < 70 || x > W - 70 || y < 90 || y > H - 170; x = Mathf.Clamp(x, 70, W - 70); y = Mathf.Clamp(y, off ? 290 : 90, H - 170); string d = t + "  " + Mathf.RoundToInt(far) + L.T(" m", " μ."); float ww = Measure(d, 18) + 22; if (y < 330 && x - ww / 2 < 480) { if (x < 480 + ww / 2 && y < 300 && x > 380) x = 490 + ww / 2; else y = 340; } if (y < 380 && x + ww / 2 > W - 560) y = 390; if (y < 130 && Mathf.Abs(x - W / 2) < 360) y = 140; if (y > H - 260 && Mathf.Abs(x - W / 2) < 260 + ww / 2) y = H - 270;
+            if (pointF != Time.frameCount) { pointF = Time.frameCount; points.Clear(); } if (Event.current.type == EventType.Repaint) { for (int k = 0; k < 6; k++) { bool hit = false; foreach (var q in points) if (Mathf.Abs(q.y - y) < 46 && Mathf.Abs(q.x - x) < (q.z + ww) / 2 + 6) { y = q.y + 48; hit = true; } if (!hit) break; } points.Add(new Vector3(x, y, ww)); }
+            float bx = Mathf.Clamp(x - ww / 2, 10, W - ww - 10); Box(new Rect(bx, y - 44, ww, 28), new Color(Ink.r, Ink.g, Ink.b, .72f)); Txt(new Rect(bx, y - 44, ww, 28), d, 18, c, true, TextAnchor.MiddleCenter); GUI.color = c; var m = GUI.matrix; Spin(m, 45, new Vector2(x, y)); GUI.DrawTexture(new Rect(x - 6, y - 6, 12, 12), white); GUI.matrix = m; GUI.color = Color.white;
         }
         static void Spin(Matrix4x4 m, float a, Vector2 p) { GUI.matrix = m * Matrix4x4.TRS(p, Quaternion.Euler(0, 0, a), Vector3.one) * Matrix4x4.Translate(-p); }
         void Extras(Player me)

@@ -67,7 +67,7 @@ namespace SandBarons
             var w = new Twist { id = nextId++, x = Math.Max(-140, Math.Min(140, x)), z = Math.Max(-140, Math.Min(140, z)), life = 60 + (float)rng9.NextDouble() * 40 }; double b = rng9.NextDouble() * 6.283; w.yaw = (float)Math.Atan2(px + Math.Cos(b) * 14 - w.x, pz + Math.Sin(b) * 14 - w.z); twists.Add(w); E(EvKind.TwistComes, w.x, f.Height(w.x, w.z), w.z, w.id); return w;
         }
         /// <summary>A blast in the middle of it takes its air away.</summary>
-        void Calm(float x, float z) { for (int i = twists.Count - 1; i >= 0; i--) { var w = twists[i]; if (Dist(w.x, w.z, x, z) > 8) continue; twists.RemoveAt(i); long v = (long)(200 * Math.Pow(3, LicenceLevel) * Deal); money += v; Earn(v); E(EvKind.TwistGone, w.x, f.Height(w.x, w.z), w.z, w.id, (int)Math.Min(int.MaxValue, v)); } }
+        void Calm(float x, float z) { for (int i = twists.Count - 1; i >= 0; i--) { var w = twists[i]; if (Dist(w.x, w.z, x, z) > 8) continue; twists.RemoveAt(i); long v = (long)(150 * Math.Pow(2, LicenceLevel) * Deal); money += v; Earn(v); E(EvKind.TwistGone, w.x, f.Height(w.x, w.z), w.z, w.id, (int)Math.Min(int.MaxValue, v)); } }
 
         // ---------------- the lost ship: its hull is part of the ground, so sand lies on it as on rock
         public bool ship, shipSeen; public float shipX, shipZ, shipY, shipYaw; public const float ShipLen = 23, ShipHalf = 4.7f; float shipS, shipC;

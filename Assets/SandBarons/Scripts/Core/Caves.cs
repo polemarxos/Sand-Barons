@@ -60,7 +60,7 @@ namespace SandBarons
         /// <summary>Once the rim is free, what lies in the hole falls down it, so the way in stays open.</summary>
         void Drain(Cave c) { if (Open(c) && f.Height(c.x, c.z) > c.y + .05f) f.Dig(c.x, c.z, 1.7f, .6f, Locked); }
         /// <summary>Too slow with an egg: the mother takes it back to the nest.</summary>
-        public void LoseEgg(int find) { if (find < 0 || find >= finds.Count || eggs < 1 && finds[find].kind == FindKind.Egg || finds[find].kind != FindKind.Egg && finds[find].kind != FindKind.Gold || !finds[find].taken) return; if (finds[find].kind == FindKind.Gold) { golds--; money = Math.Max(0, money - (long)(finds[find].value * Deal)); } else eggs--; finds[find].taken = false; E(EvKind.LostEgg, finds[find].x, finds[find].y, finds[find].z, find); }
+        public void LoseEgg(int find) { if (find < 0 || find >= finds.Count || eggs < 1 && finds[find].kind == FindKind.Egg || finds[find].kind != FindKind.Egg && finds[find].kind != FindKind.Gold || !finds[find].taken) return; if (finds[find].kind == FindKind.Gold) { golds--; money = Math.Max(0, money - FindPay(finds[find])); } else eggs--; finds[find].taken = false; E(EvKind.LostEgg, finds[find].x, finds[find].y, finds[find].z, find); }
         public Cave CaveAt(float x, float z) { Cave r = null; float d = 1e9f; foreach (var c in caves) { float q = Math.Max(Math.Abs(c.ox - x), Math.Abs(c.z - z)); if (q < d) { d = q; r = c; } } return r; }
         /// <summary>An egg in a free dock becomes a small worm of your own.</summary>
         public bool Hatch(int dock)
