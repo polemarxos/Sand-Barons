@@ -592,7 +592,7 @@ def face5():
     """A grandmother: white hair at the brow, a loose scarf, deep lines."""
     head_base(.95, 1.15, .85); brows('beard', .0052); lids(); drape([((-.046, .046, 1.768), (.046, .046, 1.768), .030, .030), ((-.046, .046, 1.768), (-.076, .020, 1.725), .030, .016), ((.046, .046, 1.768), (.076, .020, 1.725), .030, .016)], 'beard', .005, .006, .03)
     for s in (-1, 1): flesh([((s * .020, .0990, 1.655), (s * .037, .0850, 1.628), .0048, .0036), ((s * .040, .0905, 1.672), (s * .052, .0810, 1.666), .0040, .0026)], 'face', .0022)
-    drape([((0, -.034, 1.725), (0, -.022, 1.772), .112, .098), ((-.084, -.014, 1.730), (-.100, -.004, 1.560), .034, .046), ((.084, -.014, 1.730), (.100, -.004, 1.560), .034, .046), ((0, -.065, 1.70), (0, -.085, 1.50), .094, .104), ((-.105, -.005, 1.470), (.105, -.005, 1.470), .064, .064), ((-.09, .030, 1.500), (.05, .085, 1.440), .040, .034)], 'wrap', .010, .012, .06, .35, .4); [lathe([(.010, -.002), (.0125, 0), (.010, .002), (.0075, 0), (.010, -.002)], 'gold', (s * .096, .004, 1.650), (0, pi / 2, 0), 16) for s in (-1, 1)]
+    drape([((0, -.034, 1.725), (0, -.022, 1.772), .112, .098), ((-.084, -.014, 1.730), (-.082, .002, 1.620), .034, .034), ((.084, -.014, 1.730), (.082, .002, 1.620), .034, .034), ((-.078, .006, 1.610), (-.030, .050, 1.548), .034, .030), ((.078, .006, 1.610), (.030, .050, 1.548), .034, .030), ((0, -.055, 1.70), (0, -.050, 1.56), .094, .086)], 'wrap', .010, .012, .06, .35, .4); [lathe([(.010, -.002), (.0125, 0), (.010, .002), (.0075, 0), (.010, -.002)], 'gold', (s * .096, .004, 1.650), (0, pi / 2, 0), 16) for s in (-1, 1)]
 @model
 def face6():
     """A boyish man with curly hair and a short beard, no cloth on his head."""
@@ -693,13 +693,13 @@ def tool2():  # the spade: right hand at the back, left hand on the shaft
     v = []; nx, ny = 10, 14
     for th in (0, .005):
         for j in range(ny + 1):
-            for i in range(nx + 1): x = (i / nx - .5); y = j / ny; w = .235 * (1 if y < .45 else max(.16, cos((y - .45) / .55 * pi / 2) ** .6)); v.append((x * w, .72 + y * .32, -.012 + th + 1.35 * (x * w) ** 2 * 1.6 - .055 * y + .05 * (y - .3) ** 2))
+            for i in range(nx + 1): x = (i / nx - .5); y = j / ny; w = .235 * (1 if y < .45 else max(.16, cos((y - .45) / .55 * pi / 2) ** .6)); v.append((x * w, .72 + y * .36, -.012 + th + 1.35 * (x * w) ** 2 * 1.6 + .060 * y + .05 * (y - .3) ** 2))
     S = (nx + 1) * (ny + 1); f = []
     for j in range(ny):
         for i in range(nx): q = j * (nx + 1) + i; f += [(q, q + 1, q + nx + 2, q + nx + 1), (S + q, S + q + nx + 1, S + q + nx + 2, S + q + 1)]
     ed = [i for i in range(nx + 1)] + [j * (nx + 1) + nx for j in range(1, ny + 1)] + [ny * (nx + 1) + i for i in range(nx - 1, -1, -1)] + [j * (nx + 1) for j in range(ny - 1, 0, -1)]
     f += [(ed[k], S + ed[k], S + ed[(k + 1) % len(ed)], ed[(k + 1) % len(ed)]) for k in range(len(ed))]; hull(v, f, 'steel', 0, True); [box((s * .082, .717, .004), (.07, .012, .012), 'steel', .004) for s in (-1, 1)]
-    [cyl((0, y, .024), .0042, .006, 'steel', n=12, bevel=.0015) for y in (.64, .70)]; twine([(.0170 * cos(a * .9), .15 + .0030 * a + .0, .0170 * sin(a * .9)) for a in [k * .5 for k in range(104)]], .0016, .012, .004) if 0 else None; [lathe([(.0156, 0), (.0178, .0016), (.0178, .0060), (.0156, .0076)], 'hide', (0, .245 + k * .0078, 0), (-pi / 2, .03 * (-1) ** k, 0), 20) for k in range(22)]; [lathe([(.0205, 0), (.0225, .003), (.0205, .006)], 'dark', (0, y, 0), (-pi / 2, 0, 0), 24) for y in (-.350, .598)]; heap((0, .87, -.005), .095, .085, .125); hand(Matrix(), .0155, 'along', (.25, -.85, -.40)); hand(Matrix.Translation((0, .33, 0)), .0155, 'along', (-.62, -.55, -.50), -1)
+    [cyl((0, y, .024), .0042, .006, 'steel', n=12, bevel=.0015) for y in (.64, .70)]; twine([(.0170 * cos(a * .9), .15 + .0030 * a + .0, .0170 * sin(a * .9)) for a in [k * .5 for k in range(104)]], .0016, .012, .004) if 0 else None; [lathe([(.0156, 0), (.0178, .0016), (.0178, .0060), (.0156, .0076)], 'hide', (0, .245 + k * .0078, 0), (-pi / 2, .03 * (-1) ** k, 0), 20) for k in range(22)]; [lathe([(.0205, 0), (.0225, .003), (.0205, .006)], 'dark', (0, y, 0), (-pi / 2, 0, 0), 24) for y in (-.350, .598)]; heap((0, .87, .022), .095, .085, .125); hand(Matrix(), .0155, 'along', (.25, -.85, -.40)); hand(Matrix.Translation((0, .33, 0)), .0155, 'along', (-.62, -.55, -.50), -1)
 def vac(two):
     part('body')
     for y, h in ((0, .125), (.235, .105)): cyl((0, y, .018 - h / 2), .0165, h, 'rubber', (.10 if y == 0 else -.08, 0, 0), n=18, bevel=.006); [cyl((0, y + (.10 if y == 0 else -.08) * 0, -.012 - k * .02), .0185, .006, 'dark', (.10 if y == 0 else -.08, 0, 0), n=18, bevel=.002) for k in range(4)]
@@ -898,14 +898,14 @@ def wall_house(w, d, h, seed, tower=False):
             if s < 0 or abs(x + e / 2) > 1.0: box((x + e / 2, s * (d / 2 + .01), r.uniform(.07, .14)), (e - .03, .12, r.uniform(.22, .34)), 'stone', .04, (0, r.uniform(-.05, .05), 0))
             x += e
     # plaster that is still there
-    for sx in (-1, 1): [slab(patch(r, r.uniform(.7, 1.1), r.uniform(.5, .9)), (sx * (w / 2 + .004), y, z), (pi / 2, 0, sx * pi / 2), 'tomb') for y, z in ((-.10, 1.05), (1.35, h - .55), (-1.35, .75))]
-    [slab(patch(r, r.uniform(.8, 1.5), r.uniform(.6, 1.1)), (x, -d / 2 - .004, z), (pi / 2, 0, 0), 'tomb') for x, z in ((-.8, 1.5), (.9, .9), (.3, h - .5))]; [slab(patch(r, .62, .8), (s * 1.28, d / 2 + .004, z), (pi / 2, 0, pi), 'tomb') for s, z in ((-1, 1.65), (1, .95))]
+    for sx in (-1, 1): [slab(patch(r, r.uniform(.7, 1.1), r.uniform(.5, .9)), (sx * (w / 2 + .004), y, z), (pi / 2, 0, sx * pi / 2), 'plaster') for y, z in ((-.10, 1.05), (1.35, h - .55), (-1.35, .75))]
+    [slab(patch(r, r.uniform(.8, 1.5), r.uniform(.6, 1.1)), (x, -d / 2 - .004, z), (pi / 2, 0, 0), 'plaster') for x, z in ((-.8, 1.5), (.9, .9), (.3, h - .5))]; [slab(patch(r, .62, .8), (s * 1.28, d / 2 + .004, z), (pi / 2, 0, pi), 'plaster') for s, z in ((-1, 1.65), (1, .95))]
     # the door stands open to the inside: planks, two iron bands, nails, a ring
     hx, hy, an = -.54, d / 2 - t + .02, -1.28; C, S = cos(an), sin(an); at = lambda u, v, z: (hx + u * C - v * S, hy + u * S + v * C, z)
     for k in range(6): box(at(.09 + k * .176, r.uniform(-.006, .006), 1.06), (.168, .055, 1.98), 'wood', .012, (0, 0, an))
     for z in (.48, 1.68): box(at(.53, .036, z), (1.02, .022, .10), 'dark', .006, (0, 0, an)); box(at(.53, -.040, z), (1.0, .04, .12), 'wood', .01, (0, 0, an)); bolts([at(.09 + k * .176, .050, z) for k in range(6)], .018, 'steel', (pi / 2, 0, an))
     lathe([(.055, -.010), (.068, 0), (.055, .010), (.044, 0), (.055, -.010)], 'gold', at(.94, .055, 1.06), (pi / 2, 0, an), 20)
-    [box((s * .60, d / 2 - .06, 1.10), (.14, .24, 2.12), 'wood', .02) for s in (-1, 1)]; box((0, d / 2 + .0, 2.22), (1.66, .36, .17), 'wood', .025); box((0, d / 2 + .16, .06), (1.5, .55, .20), 'stone', .05); box((0, d / 2 - t / 2, .08), (1.1, t + .1, .16), 'stone', .03)
+    [box((s * .60, d / 2 - .06, 1.10), (.14, .24, 2.12), 'wood', .02) for s in (-1, 1)]; box((0, d / 2 + .0, 2.22), (1.66, .36, .17), 'wood', .025); box((0, d / 2 + .20, .06), (1.5, .62, .22), 'stone', .05); box((0, d / 2 - t / 2, .08), (1.1, t + .1, .32), 'stone', .03)
     for sx in (-1, 1):
         for y in (-.9, .7):
             X = sx * (w / 2 - .05); Z = h * .6; box((X + sx * .07, y, Z - .43), (.22, .80, .09), 'stone', .02); box((X + sx * .05, y, Z + .44), (.18, .84, .11), 'wood', .015); [box((X, y + s * .255, Z), (.09, .05, .78), 'wood', .008) for s in (-1, 1)]
@@ -914,8 +914,8 @@ def wall_house(w, d, h, seed, tower=False):
                 for s in (-1, 1):   # shutters on hinges, ledged
                     q = s * sx * .5; c = (X + sx * (.13 + .05 * (s > 0)), y + s * .40, Z); [box((c[0], c[1] + k * .088, Z), (.028, .082, .74), 'wood', .006, (0, 0, q)) for k in (-1, 0, 1)]; [box((c[0] + sx * .022, c[1], Z + z), (.02, .25, .05), 'wood', .005, (0, 0, q)) for z in (-.24, .24)]
     # inside: packed floor, beams, a rug, a bed, a low table, a shelf with jars, a lamp that hangs
-    a, b = w / 2 - t, d / 2 - t; box((0, 0, .02), (2 * a + .1, 2 * b + .1, .16), 'tombfloor', .01); [box((0, -b + .35 + k * .62, h - .09), (2 * a + .1, .13, .15), 'wood', .02) for k in range(int(2 * b / .62))]
-    sheet(lambda u, v: Vector((-.62 + 1.24 * u, -.75 + 1.7 * v, .112 + .006 * sin(u * 9) * sin(v * 11))), 14, 18, ('rug', 'rug2'), .014, 3)
+    a, b = w / 2 - t, d / 2 - t; box((0, 0, .10), (2 * a + .1, 2 * b + .1, .30), 'tombfloor', .01); [box((0, -b + .35 + k * .62, h - .09), (2 * a + .1, .13, .15), 'wood', .02) for k in range(int(2 * b / .62))]
+    sheet(lambda u, v: Vector((-.62 + 1.24 * u, -.75 + 1.7 * v, .262 + .006 * sin(u * 9) * sin(v * 11))), 14, 18, ('rug', 'rug2'), .014, 3)
     box((-a + .42, -b + .95, .28), (.78, 1.75, .16), 'wood', .02); [box((-a + .08 + x * .68, -b + .14 + y * 1.62, .19), (.07, .07, .30), 'wood', .01) for x in (0, 1) for y in (0, 1)]; box((-a + .42, -b + .95, .42), (.72, 1.68, .14), 'canvas', .05); box((-a + .42, -b + .36, .53), (.56, .34, .13), 'cloth', .05); sheet(lambda u, v: Vector((-a + .03 + .80 * u, -b + .95 + .84 * v, .505 - .30 * max(0, u - .88) / .12 + .012 * sin(v * 14 + u * 5))), 20, 12, ('stripe', 'wrap'), .014, 3)
     cyl((a - .62, -b + .72, .40), .40, .05, 'wood', n=28, bevel=.01); [tube((a - .62 + .30 * cos(q), -b + .72 + .30 * sin(q), .10), (a - .62 + .16 * cos(q), -b + .72 + .16 * sin(q), .39), .022, 'wood', 8) for q in (.5, 2.6, 4.7)]; lathe([(0, 0), (.05, 0), (.10, .05), (.095, .05), (.05, .012), (0, .012)], 'gold', (a - .52, -b + .62, .425), n=24); lathe([(0, 0), (.045, 0), (.06, .05), (.035, .10), (.022, .15), (.03, .165), (0, .165)], 'gold', (a - .74, -b + .80, .425), n=20)
     for z in (1.15, 1.62):
@@ -937,7 +937,7 @@ def city_house2():
     [box((s * 1.95, y, 3.02), (.20, .62, .34), 'stone', .05) for s in (-1, 1) for y in (-1.6, -.5, .6, 1.68) if s < 0 or y < 1]; [box((x, 1.95, 3.02), (.62, .20, .34), 'stone', .05) for x in (-1.6, -.5, .6, 1.68)]; pot(1.10, 2.28, 1.0); pot(-1.05, 2.32, 1.25)
 @model
 def city_tower():
-    part('body'); lathe([(1.75, 0), (1.55, 2), (1.42, 5.6), (1.62, 5.75), (1.62, 6.1), (1.35, 6.15)], 'stone', n=20); [box((1.5 * cos(a), 1.5 * sin(a), 6.35), (.34, .5, .5), 'stone', .05, (0, 0, a)) for a in [k * pi / 4 for k in range(8)]]; cyl((0, 0, 6.1), 1.4, .1, 'stone', n=20); lathe([(.9, 6.1), (.95, 6.5), (.7, 7.1), (.3, 7.4), (0, 7.5)], 'gold', n=28); [box((1.5 * cos(a) , 1.5 * sin(a), z), (.3, .4, .9), 'dark', .02, (0, 0, a)) for a, z in ((pi / 2, 1.0), (.3, 3.0), (2.4, 4.4), (4.2, 3.4))]
+    part('body'); lathe([(1.75, 0), (1.55, 2), (1.42, 5.6), (1.62, 5.75), (1.62, 6.1), (1.35, 6.15)], 'stone', n=20); [box((1.5 * cos(a), 1.5 * sin(a), 6.35), (.34, .5, .5), 'stone', .05, (0, 0, a)) for a in [k * pi / 4 for k in range(8)]]; cyl((0, 0, 6.1), 1.4, .1, 'stone', n=20); lathe([(.9, 6.1), (.95, 6.5), (.7, 7.1), (.3, 7.4), (0, 7.5)], 'gold', n=28)
     SLITS = ((.4, 2.4), (2.3, 3.5), (3.9, 2.9), (5.3, 4.3), (1.2, 4.7)); r = random.Random(3)   # courses of stone, slits, a door, plaster, beams that stick out
     for k in range(13):
         z = .22 + k * .41; q = 1.75 - .2 * min(z, 2) / 2 - (.13 * (z - 2) / 3.6 if z > 2 else 0); off = k * .7
@@ -965,9 +965,9 @@ def city_dome():
         if k in win:
             for e in (-1, 1): box((R * cos(q) - e * .36 * sin(q), R * sin(q) + e * .36 * cos(q), 1.28), (.40, .09, .90), 'stone', .015, (0, 0, q))
             box(((R + .06) * cos(q), (R + .06) * sin(q), .83), (.46, .92, .08), 'stone', .02, (0, 0, q)); [tube((R * cos(q) + e * sin(q) * .12, R * sin(q) - e * cos(q) * .12, .87), (R * cos(q) + e * sin(q) * .12, R * sin(q) - e * cos(q) * .12, 1.72), .012, 'dark', 6) for e in (-1.6, -.5, .5, 1.6)]
-        elif k not in gate and r.random() < .7: slab(patch(r, .62, r.uniform(.6, 1.2)), ((R + .175) * cos(q), (R + .175) * sin(q), r.uniform(.8, 1.5)), (pi / 2, 0, q + pi / 2), 'tomb')
+        elif k not in gate and r.random() < .7: slab(patch(r, .62, r.uniform(.6, 1.2)), ((R + .175) * cos(q), (R + .175) * sin(q), r.uniform(.8, 1.5)), (pi / 2, 0, q + pi / 2), 'plaster')
     lathe([(3.0, 2.14), (3.28, 2.16), (3.34, 2.22), (3.34, 2.38), (3.22, 2.46), (2.46, 2.46), (2.46, 2.14), (3.0, 2.14)], 'stone', n=72); [box((3.24 * cos(a), 3.24 * sin(a), 2.08), (.20, .14, .14), 'stone', .02, (0, 0, a)) for a in [k * 2 * pi / 36 for k in range(36)]]
-    lathe([(2.53 * cos(t), 2.44 + 2.06 * sin(t)) for k, t in enumerate([k * pi / 40 for k in range(21)])] + [(0, 4.4)] + [(2.44 * cos(t), 2.44 + 1.98 * sin(t)) for t in [pi / 2 - k * pi / 24 for k in range(1, 13)]], 'copperold', n=64)
+    lathe([(2.53 * cos(t), 2.44 + 2.06 * sin(t)) for k, t in enumerate([k * pi / 40 for k in range(21)])], 'copperold', n=64); lathe([(2.47 * cos(t), 2.44 + 1.98 * sin(t)) for t in [k * pi / 40 for k in range(21)]], 'plaster', n=64).data.flip_normals()
     for k in range(16): a = k * pi / 8; pipe([(2.54 * cos(t) * cos(a), 2.54 * cos(t) * sin(a), 2.45 + 2.08 * sin(t)) for t in [m * pi / 26 for m in range(13)]], .022, 'copperold', 6)
     lathe([(.20, 4.42), (.24, 4.52), (.12, 4.62), (.17, 4.74), (.05, 4.86), (.02, 5.3), (0, 5.3)], 'gold', n=24); lathe([(2.50, 2.45), (2.60, 2.50), (2.60, 2.60), (2.50, 2.64)], 'gold', n=64)
     for k in range(8):
@@ -978,8 +978,8 @@ def city_dome():
     for e in (-1, 1): box((e * .80, 3.02, 1.02), (.18, .52, 2.04), 'stone', .03); [box((e * .74 + e * .04 * k, 2.66 - .17 * k, 1.0), (.055, .165, 1.92), 'wood', .01, (0, 0, e * .2)) for k in range(4)]; [box((e * .71, 2.42, z), (.03, .62, .08), 'dark', .005, (0, 0, e * .2)) for z in (.45, 1.55)]
     box((0, 3.02, 2.10), (1.9, .58, .22), 'stone', .03); lathe([(0, 0), (.13, 0), (.15, .02), (.13, .045), (0, .055)], 'gold', (0, 3.30, 2.10), (-pi / 2, 0, 0), 24); box((0, 3.32, .05), (1.9, .70, .18), 'stone', .05)
     # inside
-    cyl((0, 0, .02), 2.9, .16, 'tombfloor', n=40); cyl((0, 0, .30), .78, .42, 'stone', n=32, bevel=.03); cyl((0, 0, .56), .95, .10, 'stone', n=32, bevel=.02); lathe([(0, 0), (.10, 0), (.30, .12), (.34, .20), (.30, .19), (.10, .05), (0, .05)], 'gold', (0, 0, .61), n=32)
-    [pot(1.9 * cos(a), 1.9 * sin(a), q) for a, q in ((3.5, 1.1), (3.75, .8), (5.9, 1.2), (5.6, .7))]; sheet(lambda u, v: Vector((-.55 + 1.1 * u, .95 + 1.5 * v, .112 + .006 * sin(u * 9) * sin(v * 11))), 14, 18, ('rug2', 'rug'), .014, 3)
+    cyl((0, 0, .09), 2.9, .30, 'tombfloor', n=40); cyl((0, 0, .30), .78, .42, 'stone', n=32, bevel=.03); cyl((0, 0, .56), .95, .10, 'stone', n=32, bevel=.02); lathe([(0, 0), (.10, 0), (.30, .12), (.34, .20), (.30, .19), (.10, .05), (0, .05)], 'gold', (0, 0, .61), n=32)
+    [pot(1.9 * cos(a), 1.9 * sin(a), q) for a, q in ((3.5, 1.1), (3.75, .8), (5.9, 1.2), (5.6, .7))]; sheet(lambda u, v: Vector((-.55 + 1.1 * u, .95 + 1.5 * v, .252 + .006 * sin(u * 9) * sin(v * 11))), 14, 18, ('rug2', 'rug'), .014, 3)
     tube((0, 0, 4.38), (0, 0, 2.5), .008, 'dark', 6); lathe([(.02, .30), (.10, .24), (.15, .14), (.12, .02), (.05, 0), (0, 0)], 'gold', (0, 0, 2.2), n=24); lathe([(.135, .06), (.145, .11), (.135, .17)], 'lamp', (0, 0, 2.2), n=24)
 @model
 def spire(): part('body'); cluster((0, 0, -.6), 2.6, 11, 9)

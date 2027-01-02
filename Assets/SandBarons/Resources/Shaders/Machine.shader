@@ -56,7 +56,7 @@ Shader "SB/Machine"
                 if (_Skin > 0.01)
                 {
                     // skin: blood under it in patches, freckles of the sun, pores and fine lines, a little shine where it is smooth
-                    float mo = sb_n3(op * 23), fr = smoothstep(0.66, 0.80, sb_n3(op * 210 + 3)) * smoothstep(0.45, 0.65, sb_n3(op * 15 + 9)), po = sb_n3(op * 620), li = sb_noise(float2(op.y * 260 + sb_noise(op.xz * 40) * 3, (op.x + op.z) * 38)); base *= lerp(float3(1.06, 0.97, 0.92), float3(0.93, 1.00, 1.03), mo); base *= 1 - fr * 0.16; float nk = saturate(1.5 - px * 900) * _Skin; H += ((po - 0.5) * 0.00022 + (li - 0.5) * 0.00030) * nk; base *= 1 + (po - 0.5) * 0.14 * nk; gls += (mo - 0.5) * 0.16; base *= lerp(float3(0.90, 0.62, 0.52), 1, saturate(occ * 1.5));   // light that comes back out of a fold is red
+                    float mo = sb_n3(op * 23), fr = smoothstep(0.66, 0.80, sb_n3(op * 210 + 3)) * smoothstep(0.45, 0.65, sb_n3(op * 15 + 9)), po = sb_n3(op * 620), li = sb_noise(float2(op.y * 260 + sb_noise(op.xz * 40) * 3, (op.x + op.z) * 38)); base *= lerp(float3(1.06, 0.97, 0.92), float3(0.93, 1.00, 1.03), mo); base *= 1 - fr * 0.16; float nk = saturate(1.5 - px * 900) * _Skin; H += ((po - 0.5) * 0.00022 + (li - 0.5) * 0.00030) * nk; base *= 1 + (po - 0.5) * 0.14 * nk; gls += (mo - 0.5) * 0.16; base *= lerp(float3(0.90, 0.74, 0.66), 1, saturate(occ * 1.5));   // light that comes back out of a fold is red
                 }
                 if (_Brush > 0.01) { float b = sb_noise(float2(q.x * 7, q.y * 420)) * 0.6 + sb_noise(float2(q.x * 19 + 4, q.y * 900)) * 0.4; float bk = saturate(1.6 - px * 260) * _Brush; gls += (b - 0.5) * 0.30 * bk; base *= 1 + (b - 0.5) * 0.22 * bk; }
             }
@@ -99,7 +99,7 @@ Shader "SB/Machine"
             #endif
             float bl = max(base.r, max(base.g, base.b)); if (bl > 0.34) base *= (0.34 + 0.13 * (1 - exp(-(bl - 0.34) * 2.4))) / bl;   // nothing in the sun is as white as paper: keeps its weave and colour
             o.Albedo = base; o.Normal = normalize(float3(n.xy, max(n.z, 0.2))); o.Metallic = saturate(metal); o.Smoothness = saturate(gls); o.Occlusion = occ; o.Emission = _Emit.rgb * _Emit.a; o.Alpha = 1;
-            if (_Skin > 0.01) { float3 vd = normalize(_WorldSpaceCameraPos - IN.worldPos); float edge = 1 - saturate(dot(vd, IN.wn)); o.Emission += base * float3(1.0, 0.36, 0.20) * (unity_AmbientSky.rgb * 0.20 + _LightColor0.rgb * 0.10) * (0.35 + edge * edge) * occ * _Skin; }
+            if (_Skin > 0.01) { float3 vd = normalize(_WorldSpaceCameraPos - IN.worldPos); float edge = 1 - saturate(dot(vd, IN.wn)); o.Emission += base * float3(1.0, 0.50, 0.34) * (unity_AmbientSky.rgb * 0.10 + _LightColor0.rgb * 0.035) * (0.35 + edge) * occ * _Skin; }
             if (_Fuzz > 0.01) { float rim = 1 - saturate(dot(normalize(_WorldSpaceCameraPos - IN.worldPos), IN.wn)); o.Emission += base * (unity_AmbientSky.rgb * 0.5 + _LightColor0.rgb * 0.16) * rim * rim * rim * _Fuzz * occ; }
         }
         ENDCG

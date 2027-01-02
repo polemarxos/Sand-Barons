@@ -19,7 +19,7 @@ namespace SandBarons
         {
             ready = true; hips = suit.P("hips"); chest = suit.P("chest"); for (int i = 0; i < 2; i++) { leg[i] = suit.P(i == 0 ? "legL" : "legR"); shin[i] = suit.P(i == 0 ? "shinL" : "shinR"); }
             Hang("cloth", hips, 19, 8, .47f, true, i => { float a = (28 + 304f * i / 18) * Mathf.Deg2Rad; return new Vector3(Mathf.Sin(a) * .158f, .045f, Mathf.Cos(a) * .118f - .004f); });
-            Hang("wrap", chest, 4, 10, .56f, false, i => new Vector3(-.045f - .035f * i, .345f + .006f * i, .150f - .020f * i));
+            Hang("wrap", chest, 4, 10, .56f, false, i => new Vector3(-.150f + .035f * i, .363f - .006f * i, .090f + .020f * i));
             foreach (var s in sh) Drop(s); last = transform.position;
         }
         void Drop(Sheet s) { for (int j = 0; j < s.R; j++) for (int i = 0; i < s.C; i++) { var a = s.on.TransformPoint(s.hung[i]); var o = s.round ? s.on.TransformDirection(new Vector3(s.hung[i].x, 0, s.hung[i].z).normalized) : s.on.forward * .3f; s.p[j * s.C + i] = s.was[j * s.C + i] = a + (Vector3.down + o * .25f) * (s.down * j / (s.R - 1)); } }
