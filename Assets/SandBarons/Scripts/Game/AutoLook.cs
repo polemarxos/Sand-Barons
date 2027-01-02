@@ -4,7 +4,7 @@ namespace SandBarons
     /// <summary>"-autotest look": a short round of pictures, to judge how things look. "[look]" in the commit message.</summary>
     public partial class AutoTest
     {
-        static readonly bool Just21 = false;
+        static readonly bool Just21 = true;
         IEnumerator Look()
         {
             L.El = true; G.Play(-1, true, null); for (int i = 0; i < 10; i++) yield return null; W.earned = 3000000; W.money = 900000000; W.stormIn = W.wildIn = W.misIn = 1e9f; W.step = World.Steps; void Hour(float day) { W.time = Rules.DayLength * (day - .34f + 1); G.env.Now(W, 0); } Hour(.36f);

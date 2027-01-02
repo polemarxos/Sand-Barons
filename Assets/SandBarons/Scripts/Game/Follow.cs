@@ -11,7 +11,7 @@ namespace SandBarons
         /// <summary>The line to the host is dead. bye: he said so himself; otherwise it may be my own line, so the old server is asked first.</summary>
         void HostGone(bool bye)
         {
-            tries.Clear(); int host = hostId; if (!bye && hostCode != "") tries.Add(new Try { who = -1, code = hostCode, time = 14 }); foreach (var p in world.players.Values.Where(p => p.id != host).OrderBy(p => p.id)) tries.Add(new Try { who = p.id, code = NextCode(hostCode, p.id), name = p.name, time = 26 });
+            tries.Clear(); int host = hostId; if (!bye && hostCode != "") tries.Add(new Try { who = -1, code = hostCode, time = 32 }); foreach (var p in world.players.Values.Where(p => p.id != host).OrderBy(p => p.id)) tries.Add(new Try { who = p.id, code = NextCode(hostCode, p.id), name = p.name, time = 26 });
             if (Me != null) Keep(Me); wasAt = ctl.pos; wasYaw = ctl.yaw; wasT = Time.realtimeSinceStartup; try { net?.Close(); } catch { } net = null; conn.Clear(); joins.Clear(); inbox.SetLength(0); early.Clear(); ctl.Cancel(); hud.Begin(); playing = false; joining = true; following = true; now_ = null; voice.Forget(); Cursor.lockState = CursorLockMode.None; Cursor.visible = true; NextTry();
         }
         void NextTry()

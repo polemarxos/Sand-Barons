@@ -98,7 +98,7 @@ jobs:
 
   crew:
     needs: visual
-    if: ${{ !cancelled() && contains(github.event.head_commit.message, '[long]') }}
+    if: ${{ !cancelled() && (contains(github.event.head_commit.message, '[long]') || contains(github.event.head_commit.message, '[crew]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
