@@ -21,7 +21,7 @@ namespace SandBarons
         }
         void FollowTick(float dt)
         {
-            if (!following || playing || now_ == null) return; tryT += dt; if (net != null && inbox.Length > 0) return; if (tryT > now_.time) { NextTry(); return; }
+            if (!following || playing || now_ == null) return; dt = Mathf.Min(dt, .25f); /* a computer that stood still for a minute must not use up all its tries in one frame */ tryT += dt; if (net != null && inbox.Length > 0) return; if (tryT > now_.time) { NextTry(); return; }
             OpenGames.Tick(); var g = OpenGames.All.Find(q => q.lan && q.code == now_.code); if (g != null && (net == null || net is OnlineTransport o && !o.Reached)) { try { net?.Close(); } catch { } var keep = g.join; net = null; keep(); joining = true; status = L.T("Found! Going in...", "Τον βρήκα! Μπαίνω..."); return; }
             askT -= dt; if (net == null && askT <= 0) { askT = 4; net = OnlineTransport.Connect(now_.code, Proto.Net); }
         }
