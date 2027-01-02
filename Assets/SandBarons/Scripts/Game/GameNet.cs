@@ -82,7 +82,7 @@ namespace SandBarons
                 try
                 {
                     if (net == null) return;
-                    if (e.type == NetEv.Connected) { if (!net.IsHost) { Begin(Msg.Hello).Write(Proto.Version); wr.Write(myName ?? ""); wr.Write(myLook); SendTo(0, true); } }
+                    if (e.type == NetEv.Connected) { if (!net.IsHost) { Begin(Msg.Hello).Write(Proto.Version); wr.Write(myName ?? ""); wr.Write(myLook); wr.Write(Ident); SendTo(0, true); } }
                     else if (e.type == NetEv.Disconnected) { if (net.IsHost) { if (conn.TryGetValue(e.conn, out int id)) { hud.Pop(L.T(world.players[id].name + " left", world.players[id].name + ": αποχώρησε"), 2); if (world.players.TryGetValue(id, out var gone)) Keep(gone); world.players.Remove(id); conn.Remove(e.conn); joins.RemoveAll(j => j.conn == e.conn); } } else if (following) { TryFailed(); return; } else if (playing && hostCode != "") { HostGone(net.Status == "bye"); return; } else { Leave(Lost(net.Status)); return; } }
                     else using (var r = new BinaryReader(new MemoryStream(e.data, 0, e.len))) { if (net.IsHost) { world.By = conn.TryGetValue(e.conn, out int who_) && world.players.TryGetValue(who_, out var by) ? by : null; FromClient(e.conn, r); if (world != null) world.By = Me; } else FromHost(r); }
                 }
@@ -93,12 +93,21 @@ namespace SandBarons
         void PutP(Player p) { wr.Write(p.x); wr.Write(p.y); wr.Write(p.z); wr.Write((short)(Mathf.Repeat(p.yaw, 360) * 90)); wr.Write((sbyte)p.pitch); wr.Write(p.anim); wr.Write(p.song); }
         static void GetP(BinaryReader r, Player p) { p.x = r.ReadSingle(); p.y = r.ReadSingle(); p.z = r.ReadSingle(); p.yaw = r.ReadInt16() / 90f; p.pitch = r.ReadSByte(); p.anim = r.ReadByte(); p.song = r.ReadByte(); }
 
+        readonly Dictionary<int, string> idents = new Dictionary<int, string>(); readonly Dictionary<int, float> heard = new Dictionary<int, float>(); static string ident;
+        /// <summary>A number of this computer's own, made once. It only tells the host that somebody who knocks is the one whose line has just died.</summary>
+        static string Ident { get { if (ident == null) { ident = PlayerPrefs.GetString("ident", ""); if (ident == "") { ident = Guid.NewGuid().ToString("N"); PlayerPrefs.SetString("ident", ident); PlayerPrefs.Save(); } } return AutoTest.Running ? ident + I.myName : ident; } }
+        /// <summary>Who comes back does not find his own place taken by his dead line.</summary>
+        void DropGhost(int c, string who)
+        {
+            if (who == "") return; int old = -1; foreach (var q in conn) if (q.Key != c && idents.TryGetValue(q.Key, out var w) && w == who && Time.realtimeSinceStartup - (heard.TryGetValue(q.Key, out float t) ? t : 0) > 3) old = q.Key; if (old < 0) return;
+            int id = conn[old]; if (world.players.TryGetValue(id, out var p)) { Keep(p); world.players.Remove(id); } conn.Remove(old); idents.Remove(old); joins.RemoveAll(j => j.conn == old);
+        }
         void FromClient(int c, BinaryReader r)
         {
-            var m = (Msg)r.ReadByte(); if (m == Msg.Hello)
+            heard[c] = Time.realtimeSinceStartup; var m = (Msg)r.ReadByte(); if (m == Msg.Hello)
             {
-                int v = r.ReadInt32(); string n = r.ReadString(); int look = v == Proto.Version ? r.ReadInt32() : 0; if (n.Length > 24) n = n.Substring(0, 24); int id = 1; while (world.players.ContainsKey(id)) id++; if (banned.Contains(n)) { Begin(Msg.Kicked); SendTo(c, true); return; } if (v != Proto.Version || world.players.Count >= Rules.MaxPlayers || OpenGames.Door == 2 && !kept.ContainsKey(n)) { Begin(Msg.Reject).Write(v != Proto.Version); SendTo(c, true); return; }
-                conn[c] = id; world.players[id] = new Player { id = id, name = n, y = 50, look = look }; Restore(world.players[id]); hud.Pop(L.T(n + " joined", n + ": μπήκε στην παρέα"), 1); Send_(c, id); return;
+                int v = r.ReadInt32(); string n = r.ReadString(); int look = v == Proto.Version ? r.ReadInt32() : 0; string who = v == Proto.Version ? r.ReadString() : ""; if (n.Length > 24) n = n.Substring(0, 24); if (who.Length > 64) who = ""; DropGhost(c, who); int id = 1; while (world.players.ContainsKey(id)) id++; if (banned.Contains(n)) { Begin(Msg.Kicked); SendTo(c, true); return; } if (v != Proto.Version || world.players.Count >= Rules.MaxPlayers || OpenGames.Door == 2 && !kept.ContainsKey(n)) { Begin(Msg.Reject).Write(v != Proto.Version); SendTo(c, true); return; }
+                conn[c] = id; idents[c] = who; world.players[id] = new Player { id = id, name = n, y = 50, look = look }; Restore(world.players[id]); hud.Pop(L.T(n + " joined", n + ": μπήκε στην παρέα"), 1); Send_(c, id); return;
             }
             if (!conn.TryGetValue(c, out int pid) || !world.players.TryGetValue(pid, out var p)) return;
             switch (m)
@@ -164,7 +173,7 @@ namespace SandBarons
                 case Msg.WorldEnd: { inbox.Position = 0; using var z = new DeflateStream(inbox, CompressionMode.Decompress, true); using var b = new BinaryReader(z); int id = b.ReadInt32(); var w = new World(); if (!w.Read(b)) { Leave("version"); return; } myId = id; slot = -1; joining = false; garage.Clear(); following = false; now_ = null; tries.Clear(); Open(w); Back_(); if (Me.role != 0) { Begin(Msg.Role).Write(Me.role); SendTo(0, true); } inbox.SetLength(0); lastVeh = lastRide = 0; foreach (var q in early) q(); early.Clear(); return; }
                 case Msg.Again: playing = false; joining = true; inbox.SetLength(0); early.Clear(); hud.Begin(); status = L.T("On to the next desert...", "Πάμε στην επόμενη έρημο..."); return;
                 case Msg.Kicked: Leave(L.T("The host has sent you away", "Ο οικοδεσπότης σε έβγαλε από το παιχνίδι")); return;
-                case Msg.Reject: { bool v = r.ReadBoolean(); Leave(v ? L.T("The host has another version of the game", "Ο οικοδεσπότης έχει άλλη έκδοση του παιχνιδιού") : L.T("The crew is full", "Η παρέα είναι πλήρης")); return; }
+                case Msg.Reject: { bool v = r.ReadBoolean(); if (!v && following) { TryFailed(); return; } Leave(v ? L.T("The host has another version of the game", "Ο οικοδεσπότης έχει άλλη έκδοση του παιχνιδιού") : L.T("The crew is full", "Η παρέα είναι πλήρης")); return; }
             }
             if (!playing) { if (m == Msg.Tiles || m == Msg.BState || m == Msg.BAdd || m == Msg.BDel || m == Msg.Event || m == Msg.Track || m == Msg.Rope) { var d = ((MemoryStream)r.BaseStream).ToArray(); early.Add(() => { using var q = new BinaryReader(new MemoryStream(d)); FromHost(q); }); } return; }
             switch (m)
