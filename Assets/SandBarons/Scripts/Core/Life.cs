@@ -34,7 +34,7 @@ namespace SandBarons
 
         // ---------------- everybody who walks
         public readonly List<Beast> beasts = new List<Beast>();
-        bool Firm(float x, float z) { if (Math.Abs(x) > 154 || Math.Abs(z) > 154) return true; var b = At((int)Math.Floor(x), (int)Math.Floor(z)); if (b != null && b.kind != BKind.Belt && b.kind != BKind.TradePad && b.kind != BKind.Charge) return false; if (Tent && Dist(x, z, TentX, TentZ) < 5 || ByHull(x, z, .6f)) return false; foreach (var p in props) if (Dist(p.x, p.z, x, z) < p.r + .4f && p.y + p.h > f.Height(p.x, p.z)) return false; return true; }
+        bool Firm(float x, float z) { if (Math.Abs(x) > 154 || Math.Abs(z) > 154) return true; var b = At((int)Math.Floor(x), (int)Math.Floor(z)); if (b != null && b.kind != BKind.Belt && b.kind != BKind.TradePad && b.kind != BKind.Charge) return false; if (Tent && Dist(x, z, TentX, TentZ) < 1.6f + TX || ByHull(x, z, .6f)) return false; foreach (var p in props) if (Dist(p.x, p.z, x, z) < p.r + .4f && p.y + p.h > f.Height(p.x, p.z)) return false; return true; }
         /// <summary>One step towards a place, round what stands in the way. Gives how far it still is.</summary>
         float Walk(Beast b, float tx, float tz, float sp, float dt)
         {

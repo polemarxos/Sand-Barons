@@ -45,7 +45,7 @@ namespace SandBarons
             float best = 0, bx = 0, bz = 0; for (int k = 0; k < 130; k++)
             {
                 float x, z; if (k < 60) { double a = rng9.NextDouble() * 6.283, d = 5 + rng9.NextDouble() * 22; x = c.x + (float)(Math.Cos(a) * d); z = c.z + (float)(Math.Sin(a) * d); } else { x = (float)rng9.NextDouble() * 304 - 152; z = (float)rng9.NextDouble() * 304 - 152; }
-                if (Math.Abs(x) > 152 || Math.Abs(z) > 152 || Tent && Dist(x, z, TentX, TentZ) < 8 || Quick(x, z) > 0 || !Firm(x, z)) continue; float s = 0; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { float q = Sand(x + i * 1.8f, z + j * 1.8f); s += q < .03f ? 0 : q < SweepThin ? .5f + q : .06f; } if (s < .25f) continue;
+                if (Math.Abs(x) > 152 || Math.Abs(z) > 152 || Tent && Dist(x, z, TentX, TentZ) < 4.6f + TX || Quick(x, z) > 0 || !Firm(x, z)) continue; float s = 0; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { float q = Sand(x + i * 1.8f, z + j * 1.8f); s += q < .03f ? 0 : q < SweepThin ? .5f + q : .06f; } if (s < .25f) continue;
                 bool taken = false; foreach (var o in cars) if (o != c && o.auto && Dist(o.lx, o.lz, x, z) < 12) taken = true; if (taken) continue; s /= 14 + Dist(x, z, c.x, c.z); if (s > best) { best = s; bx = x; bz = z; }
             }
             if (best <= 0) return false; c.lx = bx; c.lz = bz; return true;

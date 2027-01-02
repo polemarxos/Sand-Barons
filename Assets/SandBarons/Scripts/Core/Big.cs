@@ -86,7 +86,7 @@ namespace SandBarons
         }
 
         // ---------------- the tent: a chest that sells at sunrise, and a bed
-        public const int ChestMax = 3000; public const float ChestMore = .25f; public bool Skipping; bool wasNight; public static bool InTent(float x, float z) => Dist(x, z, TentX, TentZ) < 4.6f;
+        public const int ChestMax = 3000; public const float ChestMore = .25f; public bool Skipping; bool wasNight; public static bool InTent(float x, float z) => Dist(x, z, TentX, TentZ) < 1.2f + TX;
         public int Stow(Player p) { if (!InTent(p.x, p.z) || p.sand <= 0) return 0; int n = Math.Min(p.sand, ChestMax - chest); if (n <= 0) return 0; chestRich = (chestRich * chest + p.rich * n) / (chest + n); chest += n; p.sand -= n; E(EvKind.Dumped, TentX, f.Height(TentX, TentZ), TentZ, p.id, n); return n; }
         /// <summary>Lies down or gets up. When everybody lies in the tent, the night goes by in a few seconds.</summary>
         public bool Sleep(Player p, bool on) { if (on && (Sun > 0 || !InTent(p.x, p.z) || ending == 1)) return false; p.sleep = on; return true; }

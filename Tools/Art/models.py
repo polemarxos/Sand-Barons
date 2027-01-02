@@ -289,12 +289,12 @@ def sheet(P, nu, nv, mats, th=.03, stripe=1):
         me = bpy.data.meshes.new('m'); bm.normal_update(); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('o', me); bpy.context.scene.collection.objects.link(o)
         for f in me.polygons: f.use_smooth = True
         e = o.modifiers.new('e', 'EDGE_SPLIT'); e.split_angle = 1.0; cur['objs'].append((o, mat))
-@model
-def tent():
-    random.seed(5); X, Y, R = 3.4, 2.8, 1.45; part('body')
+def tentof(X, Y, R, up):
+    """The big tent, X and Y = half its inside. The door keeps its size."""
+    PK = 3.83 + up; random.seed(5); part('body')
     def roof(x, y):
         a, b = abs(y) / Y, max(0, abs(x) - R) / (X - R); u = min(1, (a ** 2.4 + b ** 2.4) ** (1 / 2.4)); sag = .16 * max(0, 1 - (x / R) ** 2) * (1 - u) ** 2; e = max(abs(x) / X, abs(y) / Y) ** 14
-        return 2.08 + 1.75 * (1 - u) ** 1.35 - sag - e * .07 * (1 - abs(math.sin(x * 1.848 + pi / 2 if abs(y) / Y > abs(x) / X else y * 2.244)))
+        return 2.08 + (1.75 + up) * (1 - u) ** 1.35 - sag - e * .07 * (1 - abs(math.sin(x * 1.848 + pi / 2 if abs(y) / Y > abs(x) / X else y * 2.244)))
     sheet(lambda u, v: ((u * 2 - 1) * X, (v * 2 - 1) * Y, roof((u * 2 - 1) * X, (v * 2 - 1) * Y)), 48, 40, ('canvas', 'canvas', 'stripe'), .035, 4)
     # the hanging edge, scalloped
     def rim(t):
@@ -316,37 +316,94 @@ def tent():
     wall((-X, -Y), (X, -Y), 13); wall((-X, Y), (-X, -Y), 11); wall((X, -Y), (X, Y), 11); wall((-1.75, Y), (-X, Y), 4); wall((X, Y), (1.75, Y), 4)
     # curtains tied to the front poles
     for s in (-1, 1):
+        part('tied' + ('L' if s < 0 else 'R'))
         def cur_(u, v): w = .10 + .26 * abs(v - .55) ** 1.1 * (1.6 if v < .55 else .7); a = u * 2 * pi; r = 1 + .22 * math.sin(a * 7); return (s * 1.62 + w * r * cos(a) * 1.15, Y - .02 + w * r * sin(a) * .7, 2.06 - v * 2.06)
         sheet(cur_, 56, 14, ('stripe',), .02); lathe([(.135, -.05), (.155, 0), (.135, .05)], 'rug2', (s * 1.62, Y - .02, .93), n=20)
-    for x, y, h in [(-R, 0, 3.86), (R, 0, 3.86)] + [(s * X * .985, t * Y * .985, 2.12) for s in (-1, 1) for t in (-1, 0, 1)] + [(s * 1.72, Y * .985, 2.12) for s in (-1, 1)]: cyl((x, y, h / 2 - .1), .05 if h > 3 else .038, h + .2, 'wood', n=14, bevel=.006); cyl((x, y, h + .04), .065, .09, 'gold', n=14)
+    # the same curtains drawn: pleats from the post to the middle, squeezed together by the game when they open
+    for s in (-1, 1):
+        part('shut' + ('L' if s < 0 else 'R'), (s * 1.74, Y - .03, 0))
+        def pl(u, v): return (s * (1.74 - 1.78 * u), Y - .03 + (.045 + .035 * v) * sin(u * 2 * pi * 11) + .02 * sin(u * 31 + v * 3), 2.07 - 2.05 * v + .012 * sin(u * 2 * pi * 11) * v)
+        sheet(pl, 110, 12, ('stripe',), .02)
+        for k in range(12): u = (k + .25) / 11.5; lathe([(.017, -.006), (.024, 0), (.017, .006), (.012, 0), (.017, -.006)], 'gold', (s * (1.74 - 1.78 * u), Y - .03, 2.075), (0, pi / 2, 0), 12)
+    part('body'); tube((-1.74, Y - .03, 2.095), (1.74, Y - .03, 2.095), .014, 'wood', 10)
+    for x, y, h in [(-R, 0, PK + .03), (R, 0, PK + .03)] + [(s * X * .985, t * Y * .985, 2.12) for s in (-1, 1) for t in ((-1, 0, 1) if Y < 3.5 else (-1, -.34, .34, 1))] + [(s * 1.72, Y * .985, 2.12) for s in (-1, 1)]: cyl((x, y, h / 2 - .1), .05 if h > 3 else .038, h + .2, 'wood', n=14, bevel=.006); cyl((x, y, h + .04), .065, .09, 'gold', n=14)
     # a floor of canvas from wall to wall: lengths sewn together, a lip before the door that is pegged down
     part('floor'); rr = random.Random(9); W = [(rr.uniform(-X, X), rr.uniform(-Y, Y), rr.uniform(0, 6.28), rr.uniform(.5, 1.3)) for _ in range(34)]
     def low(x, y): return .030 + sum(.015 * math.exp(-((x - a) * cos(t) + (y - b) * sin(t)) ** 2 / .0042 - ((y - b) * cos(t) - (x - a) * sin(t)) ** 2 / (l * l * .12)) for a, b, t, l in W) + .0015 * sin(x * 3.1) * sin(y * 2.7)
     sheet(lambda u, v: ((u * 2 - 1) * (X - .02), (v * 2 - 1) * (Y - .02), low((u * 2 - 1) * X, (v * 2 - 1) * Y)), 90, 74, ('ground',), .010, 3)
     sheet(lambda u, v: ((u * 2 - 1) * 1.42, Y - .04 + v * .95, .031 - .030 * v ** 2 + .004 * sin(u * 23) * v), 36, 12, ('ground',), .010, 3)
-    for k in range(-2, 3): pipe([(k * 1.15, -Y + .06 + i * .1, low(k * 1.15, -Y + .06 + i * .1) + .009) for i in range(int((2 * Y - .1) / .1))], .0062, 'leather', 6); [box((k * 1.15 + .018 * e, -Y + .1 + i * .085, low(k * 1.15, -Y + .1 + i * .085) + .012), (.005, .040, .006), 'leather', 0) for i in range(int((2 * Y - .2) / .085)) for e in (-1, 1)]
+    for k in range(-int((X - .4) / 1.15), int((X - .4) / 1.15) + 1): pipe([(k * 1.15, -Y + .06 + i * .1, low(k * 1.15, -Y + .06 + i * .1) + .009) for i in range(int((2 * Y - .1) / .1))], .0062, 'leather', 6); [box((k * 1.15 + .018 * e, -Y + .1 + i * .085, low(k * 1.15, -Y + .1 + i * .085) + .012), (.005, .040, .006), 'leather', 0) for i in range(int((2 * Y - .2) / .085)) for e in (-1, 1)]
     for s in (-1, 1): lathe([(.012, 0), (.026, 0), (.026, .005), (.012, .005)], 'gold', (s * 1.30, Y + .82, .010), n=18); cyl((s * 1.30, Y + .83, .02), .011, .20, 'wood', (.25, 0, 0), n=8, bevel=.003); lathe([(0, .0), (.020, .0), (.020, .012), (0, .016)], 'wood', (s * 1.30, Y + .80, .115), n=12)
     part('body')
     # rugs
-    for x, y, w, d, r in ((0, .1, 4.4, 3.2, 0), (-1.9, -1.55, 2.2, 1.5, .12)):
+    for x, y, w, d, r in ((0, .1, 2 * X - 2.4, 2 * Y - 2.4, 0), (-X + 1.6, -Y + 1.2, 2.2, 1.5, .12)):
         box((x, y, .053), (w, d, .035), 'rug', .01, (0, 0, r)); q = Euler((0, 0, r)).to_matrix()
         for k, m in ((.09, 'rug2'), (.24, 'canvas')): [box(Vector((x, y, .074)) + q @ Vector(c), z, m, .003, (0, 0, r)) for c, z in (((0, d / 2 - k, 0), (w - 2 * k, .05, .012)), ((0, k - d / 2, 0), (w - 2 * k, .05, .012)), ((w / 2 - k, 0, 0), (.05, d - 2 * k, .012)), ((k - w / 2, 0, 0), (.05, d - 2 * k, .012)))]
         for k in range(int(w / .55)): c = q @ Vector((-w / 2 + .5 + k * .55, 0, 0)); box((x + c.x, y + c.y, .075), (.26, .26, .012), 'rug2', .003, (0, 0, r + pi / 4)); box((x + c.x, y + c.y, .082), (.13, .13, .012), 'canvas', .003, (0, 0, r + pi / 4))
-    # camp bed, table with map and radio, crates, stools, water drum
-    for x in (-2.95, -2.05): tube((x, -2.35, .42), (x, -.45, .42), .025, 'wood')
-    for y in (-2.2, -1.4, -.6): tube((-2.95, y, .06), (-2.05, y, .42), .018, 'steel'); tube((-2.05, y, .06), (-2.95, y, .42), .018, 'steel')
-    box((-2.5, -1.4, .45), (.88, 1.86, .07), 'cloth', .03); box((-2.5, -2.1, .53), (.62, .36, .13), 'white', .055); box((-2.5, -1.0, .51), (.92, 1.05, .06), 'stripe', .025)
-    box((1.7, -2.0, .78), (1.7, .8, .05), 'wood', .01); [tube((1.7 + s * .75, -2.0 + t * .3, .05), (1.7 + s * .75, -2.0 + t * .3, .78), .03, 'wood') for s in (-1, 1) for t in (-1, 1)]
-    box((1.45, -1.95, .81), (.72, .5, .008), 'canvas', .002, (0, 0, .1))
-    for x, y, z, r in ((2.75, -.9, 0, .1), (2.75, -.85, .47, -.15)): box((x, y, z + .28), (.72, .55, .44), 'wood', .02, (0, 0, r)); [box((x, y, z + .28 + k * .15), (.75, .58, .05), 'dark', .008, (0, 0, r)) for k in (-1, 1)]
+    # seats for the game
     for x, y in ((.8, -1.15), (-.9, -.9)): cyl((x, y, .42), .2, .05, 'leather', n=20, bevel=.02); [tube((x + .17 * cos(a), y + .17 * sin(a), .05), (x - .1 * cos(a), y - .1 * sin(a), .4), .016, 'wood') for a in (0, 2.09, 4.19)]
     # lantern on the ridge
-    tube((-R, 0, 3.05), (R, 0, 3.05), .025, 'wood'); tube((0, 0, 3.05), (0, 0, 2.38), .008, 'dark', 6); lathe([(.0, 2.38), (.11, 2.32), (.09, 2.30), (.075, 2.28)], 'copper', n=20); lathe([(.07, 2.28), (.085, 2.2), (.07, 2.1), (.0, 2.1)], 'lamp', n=20); cyl((0, 0, 2.08), .095, .04, 'copper', n=20)
+    tube((-R, 0, 3.05 + up * .6), (R, 0, 3.05 + up * .6), .025, 'wood'); tube((0, 0, 3.05 + up * .6), (0, 0, 2.38), .008, 'dark', 6); lathe([(.0, 2.38), (.11, 2.32), (.09, 2.30), (.075, 2.28)], 'copper', n=20); lathe([(.07, 2.28), (.085, 2.2), (.07, 2.1), (.0, 2.1)], 'lamp', n=20); cyl((0, 0, 2.08), .095, .04, 'copper', n=20)
     parts.append(hang); part('ropes')
     for s in (-1, 1):
         for x, y, ex, ey in ((s * X, Y, s * 1.35, 1.35), (s * X, -Y, s * 1.35, -1.35), (s * X, 0, s * 1.7, 0), (s * 1.72, Y, 0, 1.7), (s * 1.5, -Y, 0, -1.7)): tube((x, y, 2.1), (x + ex, y + ey, .08), .011, 'canvas', 6); cyl((x + ex * 1.02, y + ey * 1.02, .06), .025, .34, 'wood', (.3 * -ey, .3 * ex, 0), n=8, bevel=.004)
-    tube((-R, 0, 3.8), (-R, 0, 5.0), .02, 'wood', 8)
-    part('flag', (-R, 0, 4.72)); sheet(lambda u, v: (-R + .02 + u * .95, .07 * math.sin(u * 7) * u, 4.95 - v * .46 - .04 * u), 16, 5, ('stripe',), .012)
+    tube((-R, 0, 3.8 + up), (-R, 0, 5.0 + up), .02, 'wood', 8)
+    part('flag', (-R, 0, 4.72 + up)); sheet(lambda u, v: (-R + .02 + u * .95, .07 * math.sin(u * 7) * u, 4.95 + up - v * .46 - .04 * u), 16, 5, ('stripe',), .012)
+@model
+def tent(): tentof(3.4, 2.8, 1.45, 0)
+@model
+def tent1(): tentof(4.2, 3.4, 1.85, .22)
+@model
+def tent2(): tentof(5.0, 4.0, 2.25, .42)
+def berth(z, post=False):
+    """A frame with a stretched cloth, a mattress, a pillow at the back and a blanket; z = height of the cloth."""
+    for s in (-1, 1): tube((s * .44, -.96, z), (s * .44, .96, z), .024, 'wood', 12); tube((-.44, s * .95, z), (.44, s * .95, z), .020, 'wood', 10)
+    sheet(lambda u, v: (-.44 + .88 * u, -.95 + 1.9 * v, z - .035 * sin(pi * u) * sin(pi * v)), 12, 20, ('canvas',), .012, 3); drape([((x, -.86, z + .068), (x, .86, z + .068), .062, .062) for x in [-.355 + .0888 * k for k in range(9)]], 'cloth', .020, .006, .16, .35, 1)
+    drape([((-.23, y, z + .172), (.23, y, z + .172), r_, r_) for y, r_ in ((-.80, .040), (-.75, .052), (-.69, .058), (-.63, .052), (-.58, .040))], 'white', .014, .012, .10, .35, 1)
+    def bl(u, v): x = -.50 + 1.0 * u; e = max(0, abs(x) - .40) / .10; return (x * (1 - .04 * e), -.28 + 1.20 * v, z + .160 + .010 * sin(v * 13 + u * 5) + .008 * sin(u * 17 + v * 4) - .15 * e ** 1.5 + .018 * (1 if v < .06 else 0))
+    sheet(bl, 40, 34, ('stripe',), .020, 3)
+@model
+def tentbed():
+    part('body'); berth(.42); [tube((s * .44, y, 0), (-s * .44, y, .42), .018, 'steel', 8) for s in (-1, 1) for y in (-.72, 0, .72)]; [cyl((0, y, .21), .022, .05, 'dark', (pi / 2, 0, 0), n=10) for y in (-.72, 0, .72)]
+@model
+def tentbunk():
+    part('body'); [(tube((s * .46, t * .97, 0), (s * .46, t * .97, 1.78), .030, 'wood', 14), lathe([(0, 0), (.036, 0), (.040, .02), (.022, .05), (0, .055)], 'wood', (s * .46, t * .97, 1.78), n=14)) for s in (-1, 1) for t in (-1, 1)]; berth(.38); part('up'); berth(1.22); part('body')
+    for z in (.20, 1.58): tube((-.46, -.97, z), (.46, -.97, z), .018, 'wood', 10)
+    [tube((.46, .97 - .30, .0) if 0 else (.46 + .02, .44 + k * .34, .05), (.46 + .02, .44 + k * .34, 1.50), .017, 'wood', 10) for k in (0, 1)]; [tube((.48, .44, .30 + k * .30), (.48, .78, .30 + k * .30), .014, 'wood', 10) for k in range(4)]; tube((-.46, -.9, 1.52), (-.46, .9, 1.52), .016, 'wood', 10)
+    for s in (-1, 1):
+        for t in (-1, 1): [wrap((s * .46, t * .97, z), .032, .032, 0, .008, 'rope', .1, 14, .002) for z in (.37, .385, 1.21, 1.225)]
+@model
+def tentchest():
+    """Two strong boxes, the upper one open: the sand of the night goes in."""
+    part('body')
+    for z, r in ((0, .1), (.47, -.06)):
+        c, q = cos(r), sin(r); P = lambda a, b, h: (a * c - b * q, a * q + b * c, z + h)
+        for e in (-1, 1): [box(P(e * .345, -.20 + k * .134, .24), (.028, .128, .42), 'wood', .006, (0, 0, r)) for k in range(4)]; [box(P(-.27 + k * .135, e * .262, .24), (.130, .028, .42), 'wood', .006, (0, 0, r)) for k in range(5)]
+        box(P(0, 0, .05), (.68, .52, .04), 'wood', .006, (0, 0, r)); [(box(P(0, e * .280, h), (.74, .012, .045), 'dark', .004, (0, 0, r)), box(P(e * .363, 0, h), (.012, .57, .045), 'dark', .004, (0, 0, r))) for e in (-1, 1) for h in (.09, .40)]
+        bolts([P(a, e * .288, h) for a in (-.33, -.11, .11, .33) for e in (-1, 1) for h in (.09, .40)], .010, 'steel', (pi / 2, 0, r)); [pipe(bend([P(e * .365, -.10, .30), P(e * .395, -.10, .27), P(e * .395, .10, .27), P(e * .365, .10, .30)], .02), .010, 'rope', 8) for e in (-1, 1)]
+        if z == 0: [box(P(-.27 + k * .135, 0, .455), (.132, .56, .026), 'wood', .005, (0, 0, r)) for k in range(5)]
+@model
+def maptable():
+    """A heavy table with a shallow tray. The little desert in it is made by the game (Views.Relief): one metre wide, from z .80 up."""
+    part('body'); [(box((s * .56, t * .46, .36), (.085, .085, .72), 'wood', .012), box((s * .56, t * .46, .04), (.11, .11, .08), 'dark', .008)) for s in (-1, 1) for t in (-1, 1)]; [box((0, t * .46, .18), (1.05, .05, .07), 'wood', .008) for t in (-1, 1)]; box((0, 0, .18), (.06, .90, .06), 'wood', .008)
+    [box((-.52 + k * .208, 0, .745), (.204, 1.14, .045), 'wood', .006) for k in range(6)]; [box((0, t * .535, .80), (1.20, .05, .085), 'wood', .010) for t in (-1, 1)]; [box((s * .575, 0, .80), (.05, 1.12, .085), 'wood', .010) for s in (-1, 1)]; [lathe([(0, 0), (.020, 0), (.016, .010), (0, .013)], 'gold', (s * .575, t * .535, .842), n=14) for s in (-1, 1) for t in (-1, 1)]
+    # what lies about: dividers, a rolled map, a small brush
+    cyl((.0, .600, .705), .024, .62, 'canvas', (0, pi / 2, 0), n=18, bevel=.004) if 0 else None; [tube((.44, -.40, .775), (.44 + e * .03, -.30, .772), .003, 'gold', 6) for e in (-1, 1)]
+    box((0, .564, .795), (.34, .012, .050), 'gold', .004); [box((s * .02, .571, .795), (.012, .004, .030), 'dark', 0) for s in (-4, 0, 4)]
+@model
+def mappin(): part('body'); tube((0, 0, 0), (0, 0, .060), .0012, 'steel', 6); lathe([(0, -.0085), (.0060, -.0060), (.0085, 0), (.0060, .0060), (0, .0085)], 'red', (0, 0, .064), n=14)
+@model
+def wardrobe():
+    """A trunk of clothes and a tall mirror beside it. The glass itself is drawn by the game, .56 x 1.50 at (.42, .032, 1.00)."""
+    part('body'); z = .30
+    [box((-.62 + k * .125, e * .235, .25), (.120, .024, .38), 'hide', .006) for k in range(6) for e in (-1, 1)]; [box((-.685 + e, 0, .25), (.024, .48, .38), 'hide', .006) for e in (0, .74)]; box((-.31, 0, .07), (.76, .48, .04), 'wood', .006)
+    [(box((-.31, e * .250, h), (.80, .010, .040), 'leather', .003), bolts([(-.66 + k * .14, e * .257, h) for k in range(6)], .009, 'gold', (pi / 2, 0, 0))) for e in (-1, 1) for h in (.10, .41)]
+    lid = lambda u, v: (-.70 + .78 * u, -.245 - .055 * sin(v * pi) - .05 * v, .44 + .46 * v); sheet(lid, 8, 12, ('hide',), .030, 3); [box((-.56 + k * .25, -.315, .67), (.030, .010, .44), 'leather', .003, (.10, 0, 0)) for k in range(3)]
+    for k, (x, y, m, w_) in enumerate(((-.52, .06, 'wrap', .12), (-.30, -.06, 'cloth', .13), (-.10, .08, 'stripe', .10), (-.34, .12, 'denim' if 0 else 'pants', .11))): drape([((x - w_, y, .40 + .03 * k), (x + w_, y, .42 + .03 * k), .065, .070), ((x + w_ * .6, y + .05, .43 + .03 * k), (x + w_ * .7, y + .20, .36), .05, .045)], m, .010, .014, .06, .35)
+    for e in (-1, 1): box((.42 + e * .315, 0, 1.00), (.065, .045, 1.64), 'wood', .012); tube((.42 + e * .315, -.02, 1.70), (.42 + e * .315, -.42, .02), .018, 'wood', 10); lathe([(0, 0), (.026, 0), (.030, .02), (.012, .045), (.018, .065), (0, .085)], 'gold', (.42 + e * .315, 0, 1.82), n=16)
+    for h in (.205, 1.795): box((.42, 0, h), (.68, .045, .065), 'wood', .012)
+    lathe([(0, 0), (.060, 0), (.066, .012), (.045, .022), (0, .026)], 'gold', (.42, .022, 1.82), (-pi / 2, 0, 0), 20); box((.42, -.012, 1.00), (.60, .016, 1.56), 'wood', .004)
+    tube((.42 - .36, 0, 1.55), (.42 - .50, .02, 1.57), .010, 'gold', 8); flesh([((-.10, .03, 1.60), (-.10, .03, 1.56), .05, .05)], 'hide', .012); lathe([(.17, 0), (.18, .008), (.10, .02), (.085, .10), (.05, .115), (0, .11)], 'straw', (-.10, .03, 1.58), (.15, 0, 0), 28)
 @model
 def tree():
     part('body'); r = random.Random(11); top = []; skin = []

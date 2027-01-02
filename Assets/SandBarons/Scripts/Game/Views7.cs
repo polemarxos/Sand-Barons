@@ -107,7 +107,7 @@ namespace SandBarons
             for (int i = 0; i < 3; i++) if (helps[i]) { bool free = (w.misGot >> i & 1) == 0; if (helps[i].activeSelf != free) helps[i].SetActive(free); } if (w.mis == World.MProbe && helps[0]) { var li = helps[0].GetComponent<Model>().P("light"); if (li) li.gameObject.SetActive(Time.time % 1 < .5f); }
             if (wreck) { sm -= dt; if (sm < 0) { sm = .22f; dust.Smoke(wreck.transform.TransformPoint(new Vector3(0, 1.1f, 3.1f))); } }
         }
-        GameObject radio; void RadioTick() { if (!tentAt) return; if (!radio) { var m = Model.Make("radio", tentAt); m.transform.localPosition = new Vector3(1.55f, .02f, -2.35f); radio = m.gameObject; } var l = radio.GetComponent<Model>().P("light"); l.gameObject.SetActive(w.misOn == 1 && Time.time % .7f < .35f); }
+        GameObject radio; void RadioTick() { if (!tentAt) return; if (!radio) { var m = Model.Make("radio", tentAt); m.transform.localPosition = new Vector3(TX - .58f, .02f, -(TZ - .40f)); radio = m.gameObject; radio.name = "city"; scenery.Add(radio); tentThings.Add(radio); } var l = radio.GetComponent<Model>().P("light"); l.gameObject.SetActive(w.misOn == 1 && Time.time % .7f < .35f); }
 
         // ---------------- quicksand
         readonly Vector4[] poolV = new Vector4[9]; static readonly int PoolsID = Shader.PropertyToID("_Pools"); void Quick() { for (int i = 0; i < 9; i++) poolV[i] = i < w.pools.Count && w.Live(w.pools[i]) ? new Vector4(w.pools[i].x, w.pools[i].z, w.pools[i].r, 1) : new Vector4(0, 0, 0, 0); Shader.SetGlobalVectorArray(PoolsID, poolV); }

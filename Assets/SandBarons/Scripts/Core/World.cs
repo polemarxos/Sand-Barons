@@ -37,7 +37,7 @@ namespace SandBarons
     /// <summary>Old buildings under the sand: solid once dug out.</summary>
     public struct Prop { public int kind; public float x, z, y, h, r, yaw; }
 
-    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill, Turned, Linked, Arrived, Departed, Hatched, LostEgg, Shot, Moved, Land, Cleaned, Bottom, Uncovered, TombFound, Folk, JobNew, JobTaken, JobDone, Slept, ChestSold, Boom, Lit, Stung, BeastHit, BeastGone, Tamed, CamelSold, BanditsCome, Robbed, MisNew, MisOn, MisGot, MisDone, MisFail, Emote, Ping, Pulled, Hooked, Swept, Hired, WorkSold, StepDone, Improved, Hung, SlideWarn, SlideGo, TwistComes, TwistGone, ShipSeen, Fox, Pup, Alone, Dice, Won, Bored, TrailNew, TrailGone, Secret, AllSecrets, Cared, Fetched, CampSeen, CampFree, CampTaken, Punched, PyrSeen }
+    public enum EvKind : byte { Dug, Sold, Built, Removed, Found, Upgraded, Licence, WormCalled, WormTamed, WormBurst, Dumped, Denied, Bought, StormWarn, StormStart, StormEnd, Launch, WildComing, WildGone, Broken, Repaired, WormGrew, LastWind, End, Spill, Turned, Linked, Arrived, Departed, Hatched, LostEgg, Shot, Moved, Land, Cleaned, Bottom, Uncovered, TombFound, Folk, JobNew, JobTaken, JobDone, Slept, ChestSold, Boom, Lit, Stung, BeastHit, BeastGone, Tamed, CamelSold, BanditsCome, Robbed, MisNew, MisOn, MisGot, MisDone, MisFail, Emote, Ping, Pulled, Hooked, Swept, Hired, WorkSold, StepDone, Improved, Hung, SlideWarn, SlideGo, TwistComes, TwistGone, ShipSeen, Fox, Pup, Alone, Dice, Won, Bored, TrailNew, TrailGone, Secret, AllSecrets, Cared, Fetched, CampSeen, CampFree, CampTaken, Punched, PyrSeen, TentGrew }
     public struct Ev { public EvKind k; public int a, b; public float x, y, z; }
 
     /// <summary>All the rules. Runs only on the host; the other players get its state over the network. No Unity in here.</summary>
@@ -73,7 +73,9 @@ namespace SandBarons
         /// <summary>The big tent where everybody starts: nothing can be built on it.</summary>
         public const float TentX = 9f, TentZ = 16f, TentYaw = 209, TentR = 4.3f;
         void LevelTent() { float sum = 0; int n = 0; for (int pass = 0; pass < 2; pass++) for (int i = 0; i < f.h.Length; i++) { float d = Dist(i % Field.N * Field.Size - Field.Half, i / Field.N * Field.Size - Field.Half, TentX, TentZ); if (d > 7.5f) continue; if (pass == 0) { if (d < 5) { sum += f.h[i]; n++; } } else { float k = Math.Min(1, (7.5f - d) / 2.5f); f.Set(i, Math.Max(f.rock[i], f.h[i] + (sum / n - f.h[i]) * k)); } } }
-        public static bool Tent = true; bool OnTent(float x, float z, int w, int l) { if (!Tent) return false; double a = TentYaw * Math.PI / 180; float s = (float)Math.Sin(a), c = (float)Math.Cos(a); for (float i = 0; i <= w; i += .5f) for (float j = 0; j <= l; j += .5f) { float dx = x + i - TentX, dz = z + j - TentZ; if (Math.Abs(dx * c - dz * s) < 3.7f && Math.Abs(dx * s + dz * c) < 3.2f || Math.Abs(dx * c - dz * s) < 1.9f && dx * s + dz * c > 0 && dx * s + dz * c < 5.2f) return true; } return false; }
+        public static bool Tent = true; /// <summary>Kept free from the start for the tent at its biggest.</summary>
+        bool OnTent(float x, float z, int w, int l) => Tent && OnTent(x, z, w, l, 2);
+        static bool OnTent(float x, float z, int w, int l, int lv) { for (float i = 0; i <= w; i += .5f) for (float j = 0; j <= l; j += .5f) { TentLocal(x + i, z + j, out float a, out float b); a = Math.Abs(a); if (a < TentWide[lv] + .3f && Math.Abs(b) < TentDeep[lv] + .4f || a < 1.9f && b > 0 && b < TentDeep[lv] + 2.4f) return true; } return false; }
 
         void MakeFinds(int seed)
         {

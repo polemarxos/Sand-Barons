@@ -29,7 +29,7 @@ namespace SandBarons
         }
         bool LookCamp(PlayerCtl c, out string a, out string b)
         {
-            a = b = null; if (c.lookBed) { a = L.T("Bed", "Κρεβάτι"); b = w.Sun > 0 ? L.T("You can sleep at night", "Τη νύχτα μπορείς να κοιμηθείς") : L.T("E  sleep until sunrise", "E  κοιμήσου ως την ανατολή"); } else if (c.lookChest) { a = L.T("Chest  ", "Σεντούκι  ") + N(w.chest) + " / " + N(World.ChestMax); b = G.Me.sand > 0 ? L.T("E  put your sand in: it sells 25% dearer at sunrise", "E  βάλε την άμμο σου: πουλιέται 25% ακριβότερα με την ανατολή") : L.T("Sells what is in it at sunrise, 25% dearer", "Πουλάει ό,τι έχει μέσα με την ανατολή, 25% ακριβότερα"); } else if (c.lookFolk) { a = L.T("He has a job for you", "Έχει μια δουλειά για σένα"); b = L.T("E  talk", "E  μίλα του"); } return a != null;
+            a = b = null; if (c.lookBed) { a = G.views.BedName(c.lookBedN); b = w.Sun > 0 ? L.T("You can sleep at night", "Τη νύχτα μπορείς να κοιμηθείς") : L.T("E  sleep until sunrise", "E  κοιμήσου ως την ανατολή"); } else if (c.lookChest) { a = L.T("Chest  ", "Σεντούκι  ") + N(w.chest) + " / " + N(World.ChestMax); b = G.Me.sand > 0 ? L.T("E  put your sand in: it sells 25% dearer at sunrise", "E  βάλε την άμμο σου: πουλιέται 25% ακριβότερα με την ανατολή") : L.T("Sells what is in it at sunrise, 25% dearer", "Πουλάει ό,τι έχει μέσα με την ανατολή, 25% ακριβότερα"); } else if (c.lookFolk) { a = L.T("He has a job for you", "Έχει μια δουλειά για σένα"); b = L.T("E  talk", "E  μίλα του"); } return a != null;
         }
         /// <summary>What the map of the desert shows since 0.8: tombs, jobs, the giant digger.</summary>
         void MapExtras(System.Func<float, float, Vector2> P, System.Func<Vector2, float, bool> In)

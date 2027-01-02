@@ -151,6 +151,12 @@ namespace SandBarons
         /// <summary>Cells that somebody keeps level: their sand does not run off.</summary>
         public readonly bool[] pin = new bool[N * N];
         /// <summary>Takes everything above "to" off the pinned ones of these cells. Gives the volume.</summary>
+        /// <summary>Levels these cells with the sand that lies in them.</summary>
+        public void Flat(List<int> l)
+        {
+            if (l.Count == 0) return; double sum = 0, low = 0; foreach (int i in l) sum += h[i]; float to = (float)(sum / l.Count), vol = 0, val = 0; foreach (int i in l) { float t = h[i] - Math.Max(to, rock[i]); if (t <= 0) continue; vol += t; val += Off(i, t); } foreach (int i in l) low += Math.Max(0, to - h[i]); if (low <= 0 || vol <= 0) { if (vol > 0) foreach (int i in l) Put(i, vol / l.Count, val / vol); return; }
+            float k = vol / (float)low; foreach (int i in l) { float d = to - h[i]; if (d > 0) Put(i, d * k, val / vol); }
+        }
         public float Shave(List<int> cells, float to) { float got = 0, val = 0; foreach (int i in cells) { if (!pin[i]) continue; float d = h[i] - Math.Max(to, rock[i]); if (d < .003f) continue; got += d; val += Off(i, d); } Got = got > 0 ? val / got : 1; return got * Size * Size; }
 
         /// <summary>Puts sand down (spilled loads, worm bursts).</summary>

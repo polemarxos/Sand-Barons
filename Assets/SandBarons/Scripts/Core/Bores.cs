@@ -73,7 +73,7 @@ namespace SandBarons
         public class Deco { public byte kind; public float a, b, yaw; } public readonly List<Deco> decos = new List<Deco>(); public int decoVer; public const int DecoMax = 40;
         public static readonly string[] DecoEn = { "Round rug", "Cushions", "Low sofa", "Lantern", "String of lights", "Banner", "Potted palm", "Tea tray", "Painted jars", "Worm tooth", "Heap of gold", "Golden worm" }, DecoEl = { "Στρογγυλό χαλί", "Μαξιλάρια", "Χαμηλός καναπές", "Φανάρι", "Γιρλάντα με φώτα", "Λάβαρο", "Φοίνικας σε γλάστρα", "Δίσκος με τσάι", "Ζωγραφιστά βάζα", "Δόντι σκουληκιού", "Σωρός χρυσού", "Χρυσό σκουλήκι" };
         public static readonly int[] DecoCost = { 400, 300, 900, 250, 700, 500, 600, 350, 450, 5000, 25000, 100000 };
-        public static bool DecoSpot(float a, float b) => Math.Abs(a) < 3.3f && Math.Abs(b) < 2.8f;
+        public static bool DecoSpot(float a, float b) => Math.Abs(a) < TX - .1f && Math.Abs(b) < TZ;
         public bool Decorate(Player p, int kind, float a, float b, float yaw) { if (kind < 0 || kind >= DecoCost.Length || decos.Count >= DecoMax || !InTent(p.x, p.z) || !DecoSpot(a, b) || float.IsNaN(yaw)) return false; if (money < DecoCost[kind]) { E(EvKind.Denied, 0, 0, 0, 2); return false; } money -= DecoCost[kind]; decos.Add(new Deco { kind = (byte)kind, a = a, b = b, yaw = yaw }); decoVer++; return true; }
         /// <summary>Taken away again: all of its price comes back.</summary>
         public bool Undecorate(Player p, int i, int kind) { if (i < 0 || i >= decos.Count || decos[i].kind != kind || !InTent(p.x, p.z)) return false; money += DecoCost[kind]; decos.RemoveAt(i); decoVer++; return true; }
