@@ -319,20 +319,27 @@ def tent():
         def cur_(u, v): w = .10 + .26 * abs(v - .55) ** 1.1 * (1.6 if v < .55 else .7); a = u * 2 * pi; r = 1 + .22 * math.sin(a * 7); return (s * 1.62 + w * r * cos(a) * 1.15, Y - .02 + w * r * sin(a) * .7, 2.06 - v * 2.06)
         sheet(cur_, 56, 14, ('stripe',), .02); lathe([(.135, -.05), (.155, 0), (.135, .05)], 'rug2', (s * 1.62, Y - .02, .93), n=20)
     for x, y, h in [(-R, 0, 3.86), (R, 0, 3.86)] + [(s * X * .985, t * Y * .985, 2.12) for s in (-1, 1) for t in (-1, 0, 1)] + [(s * 1.72, Y * .985, 2.12) for s in (-1, 1)]: cyl((x, y, h / 2 - .1), .05 if h > 3 else .038, h + .2, 'wood', n=14, bevel=.006); cyl((x, y, h + .04), .065, .09, 'gold', n=14)
+    # a floor of canvas from wall to wall: lengths sewn together, a lip before the door that is pegged down
+    part('floor'); rr = random.Random(9); W = [(rr.uniform(-X, X), rr.uniform(-Y, Y), rr.uniform(0, 6.28), rr.uniform(.5, 1.3)) for _ in range(26)]
+    def low(x, y): return .030 + sum(.0055 * math.exp(-((x - a) * cos(t) + (y - b) * sin(t)) ** 2 / .0022 - ((y - b) * cos(t) - (x - a) * sin(t)) ** 2 / (l * l * .12)) for a, b, t, l in W) + .0015 * sin(x * 3.1) * sin(y * 2.7)
+    sheet(lambda u, v: ((u * 2 - 1) * (X - .02), (v * 2 - 1) * (Y - .02), low((u * 2 - 1) * X, (v * 2 - 1) * Y)), 90, 74, ('ground',), .010, 3)
+    sheet(lambda u, v: ((u * 2 - 1) * 1.42, Y - .04 + v * .95, .031 - .030 * v ** 2 + .004 * sin(u * 23) * v), 36, 12, ('ground',), .010, 3)
+    for k in range(-2, 3): pipe([(k * 1.15, -Y + .06 + i * .1, low(k * 1.15, -Y + .06 + i * .1) + .001) for i in range(int((2 * Y - .1) / .1))], .0045, 'wrap', 6); [box((k * 1.15 + .016 * e, -Y + .1 + i * .085, low(k * 1.15, -Y + .1 + i * .085) + .001), (.003, .034, .005), 'canvas', 0) for i in range(int((2 * Y - .2) / .085)) for e in (-1, 1)]
+    for s in (-1, 1): lathe([(.012, 0), (.026, 0), (.026, .005), (.012, .005)], 'gold', (s * 1.30, Y + .82, .010), n=18); cyl((s * 1.30, Y + .83, .02), .011, .20, 'wood', (.25, 0, 0), n=8, bevel=.003); lathe([(0, .0), (.020, .0), (.020, .012), (0, .016)], 'wood', (s * 1.30, Y + .80, .115), n=12)
+    part('body')
     # rugs
     for x, y, w, d, r in ((0, .1, 4.4, 3.2, 0), (-1.9, -1.55, 2.2, 1.5, .12)):
-        box((x, y, .045), (w, d, .035), 'rug', .01, (0, 0, r)); q = Euler((0, 0, r)).to_matrix()
-        for k, m in ((.09, 'rug2'), (.24, 'canvas')): [box(Vector((x, y, .066)) + q @ Vector(c), z, m, .003, (0, 0, r)) for c, z in (((0, d / 2 - k, 0), (w - 2 * k, .05, .012)), ((0, k - d / 2, 0), (w - 2 * k, .05, .012)), ((w / 2 - k, 0, 0), (.05, d - 2 * k, .012)), ((k - w / 2, 0, 0), (.05, d - 2 * k, .012)))]
-        for k in range(int(w / .55)): c = q @ Vector((-w / 2 + .5 + k * .55, 0, 0)); box((x + c.x, y + c.y, .067), (.26, .26, .012), 'rug2', .003, (0, 0, r + pi / 4)); box((x + c.x, y + c.y, .074), (.13, .13, .012), 'canvas', .003, (0, 0, r + pi / 4))
+        box((x, y, .053), (w, d, .035), 'rug', .01, (0, 0, r)); q = Euler((0, 0, r)).to_matrix()
+        for k, m in ((.09, 'rug2'), (.24, 'canvas')): [box(Vector((x, y, .074)) + q @ Vector(c), z, m, .003, (0, 0, r)) for c, z in (((0, d / 2 - k, 0), (w - 2 * k, .05, .012)), ((0, k - d / 2, 0), (w - 2 * k, .05, .012)), ((w / 2 - k, 0, 0), (.05, d - 2 * k, .012)), ((k - w / 2, 0, 0), (.05, d - 2 * k, .012)))]
+        for k in range(int(w / .55)): c = q @ Vector((-w / 2 + .5 + k * .55, 0, 0)); box((x + c.x, y + c.y, .075), (.26, .26, .012), 'rug2', .003, (0, 0, r + pi / 4)); box((x + c.x, y + c.y, .082), (.13, .13, .012), 'canvas', .003, (0, 0, r + pi / 4))
     # camp bed, table with map and radio, crates, stools, water drum
     for x in (-2.95, -2.05): tube((x, -2.35, .42), (x, -.45, .42), .025, 'wood')
     for y in (-2.2, -1.4, -.6): tube((-2.95, y, .06), (-2.05, y, .42), .018, 'steel'); tube((-2.05, y, .06), (-2.95, y, .42), .018, 'steel')
     box((-2.5, -1.4, .45), (.88, 1.86, .07), 'cloth', .03); box((-2.5, -2.1, .53), (.62, .36, .13), 'white', .055); box((-2.5, -1.0, .51), (.92, 1.05, .06), 'stripe', .025)
     box((1.7, -2.0, .78), (1.7, .8, .05), 'wood', .01); [tube((1.7 + s * .75, -2.0 + t * .3, .05), (1.7 + s * .75, -2.0 + t * .3, .78), .03, 'wood') for s in (-1, 1) for t in (-1, 1)]
-    box((1.45, -1.95, .81), (.72, .5, .008), 'canvas', .002, (0, 0, .1)); box((2.25, -2.1, .95), (.42, .22, .28), 'green', .03); cyl((2.15, -1.985, .97), .075, .02, 'dark', (pi / 2, 0, 0)); box((2.35, -1.985, 1.0), (.12, .015, .06), 'screen', .004); cyl((2.4, -2.1, 1.3), .008, .5, 'steel', n=6, bevel=0)
-    for x, y, z, r in ((2.75, -.9, 0, .1), (2.75, -.85, .47, -.15), (2.8, .15, 0, .3)): box((x, y, z + .28), (.72, .55, .44), 'wood', .02, (0, 0, r)); [box((x, y, z + .28 + k * .15), (.75, .58, .05), 'dark', .008, (0, 0, r)) for k in (-1, 1)]
+    box((1.45, -1.95, .81), (.72, .5, .008), 'canvas', .002, (0, 0, .1))
+    for x, y, z, r in ((2.75, -.9, 0, .1), (2.75, -.85, .47, -.15)): box((x, y, z + .28), (.72, .55, .44), 'wood', .02, (0, 0, r)); [box((x, y, z + .28 + k * .15), (.75, .58, .05), 'dark', .008, (0, 0, r)) for k in (-1, 1)]
     for x, y in ((.8, -1.15), (-.9, -.9)): cyl((x, y, .42), .2, .05, 'leather', n=20, bevel=.02); [tube((x + .17 * cos(a), y + .17 * sin(a), .05), (x - .1 * cos(a), y - .1 * sin(a), .4), .016, 'wood') for a in (0, 2.09, 4.19)]
-    cyl((-2.85, .7, .48), .3, .86, 'blue', n=28, bevel=.02); [cyl((-2.85, .7, z), .31, .03, 'blue', n=28) for z in (.3, .62)]; cyl((-2.85, .7, .93), .05, .03, 'steel')
     # lantern on the ridge
     tube((-R, 0, 3.05), (R, 0, 3.05), .025, 'wood'); tube((0, 0, 3.05), (0, 0, 2.38), .008, 'dark', 6); lathe([(.0, 2.38), (.11, 2.32), (.09, 2.30), (.075, 2.28)], 'copper', n=20); lathe([(.07, 2.28), (.085, 2.2), (.07, 2.1), (.0, 2.1)], 'lamp', n=20); cyl((0, 0, 2.08), .095, .04, 'copper', n=20)
     parts.append(hang); part('ropes')

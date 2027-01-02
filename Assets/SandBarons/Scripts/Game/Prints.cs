@@ -8,9 +8,11 @@ namespace SandBarons
         struct Stamp { public float x, z, y, yaw, w, l, power, t, life; public byte kind; public ushort phase; }
         readonly List<Stamp> prints = new List<Stamp>(); int printAt; readonly RenderTexture[] press = new RenderTexture[2]; Material pressM; Mesh pressQ; readonly Vector2[] pressC = new Vector2[2]; readonly bool[] pressAll = new bool[2]; float pressT; int pressNew; readonly List<Vector3> pv = new List<Vector3>(); readonly List<Vector4> pu = new List<Vector4>(); readonly List<Color> pc = new List<Color>(); readonly List<int> pt = new List<int>(); public int Prints => prints.Count;
         /// <summary>Presses one mark. w, l: half of its width and length in metres.</summary>
+        /// <summary>On the canvas floor of the tent: no prints, no dust, soft steps.</summary>
+        public bool OnCloth(float x, float z) { if (!tentAt) return false; World.TentLocal(x, z, out float a, out float b); return Mathf.Abs(a) < 3.4f && b > -2.8f && b < 2.8f || Mathf.Abs(a) < 1.4f && b > 0 && b < 3.7f; }
         public void Press(int kind, float x, float z, float yaw, float wide, float len, float power, float phase = 0, float life = Life)
         {
-            if (w == null || PostFx.quality == 0) return; float y = w.f.Height(x, z); if (y - w.f.Rock(x, z) < .04f) return; var s = new Stamp { kind = (byte)kind, x = x, z = z, y = y, yaw = yaw * Mathf.Deg2Rad, w = wide, l = len, power = power, t = Time.time, life = life, phase = (ushort)(Mathf.Repeat(phase, 64) * 1000) };
+            if (w == null || PostFx.quality == 0 || OnCloth(x, z)) return; float y = w.f.Height(x, z); if (y - w.f.Rock(x, z) < .04f) return; var s = new Stamp { kind = (byte)kind, x = x, z = z, y = y, yaw = yaw * Mathf.Deg2Rad, w = wide, l = len, power = power, t = Time.time, life = life, phase = (ushort)(Mathf.Repeat(phase, 64) * 1000) };
             if (prints.Count < Most) prints.Add(s); else { prints[printAt] = s; printAt = (printAt + 1) % Most; pressAll[0] = pressAll[1] = true; } pressNew++;
         }
         void Quad(in Stamp s, float a, int c)
