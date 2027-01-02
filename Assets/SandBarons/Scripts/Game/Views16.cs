@@ -7,7 +7,7 @@ namespace SandBarons
         static float TX => World.TX; static float TZ => World.TZ;
         /// <summary>Where the head end of bed i stands: two lie one over the other, the next two beside them.</summary>
         static Vector3 BedPos(int i) => new Vector3(-(TX - .9f), 0, -(TZ - 1.4f) + (i / 2) * 2.12f); static float BedHigh(int i, int all) => i % 2 == 1 ? 1.22f : i + 1 < all ? .38f : .42f;
-        public static Vector3 BedAt => BedPos(0) + Vector3.up * .5f; public static Vector3 ChestAt => new Vector3(TX - .65f, .6f, -(TZ - 1.9f)); public static Vector3 NestAt => new Vector3(TX - .85f, .30f, TZ - 1.25f); public static Vector3 MapAt => new Vector3(1.55f, .85f, -(TZ - .78f)); public static Vector3 WardAt => new Vector3(TX - .55f, .9f, .30f); public static Vector3 DoorAt => new Vector3(0, 1.1f, TZ);
+        public static Vector3 BedAt => BedPos(0) + Vector3.up * .5f; public static Vector3 ChestAt => new Vector3(TX - .65f, .6f, -(TZ - 1.9f)); public static Vector3 NestAt => new Vector3(TX - .85f, .30f, TZ - 1.25f); public static Vector3 MapAt => new Vector3(1.55f, .85f, -(TZ - .78f)); public static Vector3 WardAt => new Vector3(TX - .55f, .45f, -.01f); public static Vector3 DoorAt => new Vector3(0, 1.1f, TZ);
         /// <summary>Nothing of the base stands between him and the curtain.</summary>
         public bool DoorFree(Vector3 o, Vector3 d) => w.At(Mathf.FloorToInt(o.x + d.x * 1.5f), Mathf.FloorToInt(o.z + d.z * 1.5f)) == null;
         int tentIs = -1, bedsAre = -1; readonly List<Model> beds = new List<Model>(); Model chestM, mapM, wardM; readonly List<GameObject> tentThings = new List<GameObject>();
@@ -22,7 +22,7 @@ namespace SandBarons
         void KillTent() { foreach (var g in tentThings) { scenery.Remove(g); if (g) Destroy(g); } tentThings.Clear(); beds.Clear(); if (tentAt) { scenery.Remove(tentAt.gameObject); Destroy(tentAt.gameObject); } tentAt = null; shelfAt = null; table = null; nest = null; radio = null; decoSeen = -1; foreach (var l in decoL) if (l) Destroy(l.gameObject); decoL.Clear(); decoM.Clear(); men.Clear(); menVer = -1; bedsAre = -1; relief = null; pins.Clear(); Solids.Forget(); }
         void End16() { KillTent(); tentIs = -1; InGlass = false; MirrorEye.Go = null; }
         /// <summary>What belongs in the tent besides the game table, the shelf and the nest.</summary>
-        void Stuff() { chestM = Inside("tentchest", ChestAt, 0); mapM = Inside("maptable", MapAt, 0); wardM = Inside("wardrobe", WardAt, -90); MakeRelief(); MakeMirror(); tiedL = tentAt.GetComponent<Model>().P("tiedL"); tiedR = tentAt.GetComponent<Model>().P("tiedR"); shutL = tentAt.GetComponent<Model>().P("shutL"); shutR = tentAt.GetComponent<Model>().P("shutR"); drawn = w.curtain ? 1 : 0; Curtain(0); }
+        void Stuff() { chestM = Inside("tentchest", ChestAt, 0); mapM = Inside("maptable", MapAt, 0); wardM = Inside("wardrobe", new Vector3(TX - .55f, 0, .30f), -90); MakeRelief(); MakeMirror(); tiedL = tentAt.GetComponent<Model>().P("tiedL"); tiedR = tentAt.GetComponent<Model>().P("tiedR"); shutL = tentAt.GetComponent<Model>().P("shutL"); shutR = tentAt.GetComponent<Model>().P("shutR"); drawn = w.curtain ? 1 : 0; foreach (var q in new[] { tiedL, tiedR }) q.gameObject.SetActive(!w.curtain); foreach (var q in new[] { shutL, shutR }) q.gameObject.SetActive(w.curtain); Curtain(0); }
         void Tick16(Vector3 cam, float dt)
         {
             if (tentIs >= 0 && tentIs != w.tentSize) { KillTent(); Tent(); } if (!tentAt) { MirrorEye.Go = null; return; } Curtain(dt); bool close = (tentAt.position - cam).sqrMagnitude < 196;
@@ -42,7 +42,7 @@ namespace SandBarons
         }
 
         // ---------------- the little desert
-        const int RN = 81, RT = 320; GameObject relief; Mesh reliefM; static Material reliefMat; Texture2D reliefT; Color32[] reliefC; Vector3[] reliefV; int reliefRow; float reliefWait, pinT; readonly List<Model> pins = new List<Model>(); float reliefLow; const float RUp = .0105f;
+        const int RN = 81, RT = 320; GameObject relief; Mesh reliefM; static Material reliefMat; Texture2D reliefT; Color32[] reliefC; Vector3[] reliefV; int reliefRow; float reliefWait, pinT; readonly List<Model> pins = new List<Model>(); float reliefLow; const float RUp = .0085f;
         void MakeRelief()
         {
             if (!reliefM)
@@ -51,7 +51,7 @@ namespace SandBarons
                 for (int s = 0; s < 4; s++) for (int i = 0; i < RN; i++) { int top = Edge(s, i), q = RN * RN + s * RN + i; uv[q] = uv[top]; if (i == RN - 1) continue; int b = Edge(s, i + 1); if (s == 0 || s == 3) t.AddRange(new[] { top, b, q, b, q + 1, q }); else t.AddRange(new[] { top, q, b, b, q, q + 1 }); } reliefM.vertices = reliefV; reliefM.uv = uv; reliefM.triangles = t.ToArray();
                 reliefT = new Texture2D(RT, RT, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, anisoLevel = 6 }; reliefC = new Color32[RT * RT]; reliefMat = new Material(Resources.Load<Shader>("Shaders/Relief")); reliefMat.mainTexture = reliefT;
             }
-            relief = new GameObject("relief"); relief.transform.SetParent(mapM.transform, false); relief.transform.localPosition = new Vector3(0, .772f, 0); relief.transform.localRotation = Quaternion.Euler(0, 180, 0); relief.AddComponent<MeshFilter>().sharedMesh = reliefM; relief.AddComponent<MeshRenderer>().sharedMaterial = reliefMat; reliefRow = 0; reliefWait = 0; reliefLow = 1e9f; foreach (float r in w.f.rock) reliefLow = Mathf.Min(reliefLow, r); while (reliefRow < RT) ReliefRows(40); ReliefDone();
+            relief = new GameObject("relief"); relief.transform.SetParent(mapM.transform, false); relief.transform.localPosition = new Vector3(0, .772f, 0); relief.transform.localRotation = Quaternion.Euler(0, 180, 0); relief.transform.localScale = new Vector3(1.09f, 1, 1.01f); relief.AddComponent<MeshFilter>().sharedMesh = reliefM; relief.AddComponent<MeshRenderer>().sharedMaterial = reliefMat; reliefRow = 0; reliefWait = 0; reliefLow = 1e9f; foreach (float r in w.f.rock) reliefLow = Mathf.Min(reliefLow, r); while (reliefRow < RT) ReliefRows(40); ReliefDone();
         }
         static int Edge(int s, int i) => s == 0 ? i : s == 1 ? (RN - 1) * RN + i : s == 2 ? i * RN : i * RN + RN - 1;
         Vector3 OnRelief(float x, float z, float y) => new Vector3(Mathf.Clamp(x / 320, -.5f, .5f), (y - reliefLow) * RUp + .012f, Mathf.Clamp(z / 320, -.5f, .5f));
@@ -71,7 +71,7 @@ namespace SandBarons
         {
             if (!relief) return; if (reliefWait > 0) reliefWait -= dt; else { ReliefRows(12); if (reliefRow >= RT) ReliefDone(); } pinT -= dt; if (pinT > 0) return; pinT = .1f; int n = 0;
             void Pin(float x, float z, Color c, float size = 1) { if (n >= 40 || Mathf.Abs(x) > 160 || Mathf.Abs(z) > 160) return; if (n >= pins.Count) pins.Add(Model.Make("mappin", relief.transform)); var m = pins[n++]; if (!m.gameObject.activeSelf) m.gameObject.SetActive(true); m.Dye("red", c); m.transform.localPosition = OnRelief(x, z, w.f.Height(x, z)); m.transform.localScale = Vector3.one * size; }
-            foreach (var p in w.players.Values) if (!World.Below(p.y)) Pin(p.x, p.z, p.id == Game.I.myId ? new Color(.10f, .45f, .85f) : Looks.Trim[Looks.T(p.look)], 1.25f); if (w.job != 0 && w.jobTo >= 0 && w.jobTo < w.props.Count) Pin(w.props[w.jobTo].x, w.props[w.jobTo].z, new Color(1, .55f, .08f), 1.1f); if (w.misOn == 2) Pin(w.misX, w.misZ, new Color(.85f, .10f, .06f), 1.1f); if (w.camp) Pin(w.campX, w.campZ, new Color(.10f, .09f, .09f)); foreach (var c in w.caves) if (!c.tomb && !c.pyr && !(c.hull && !w.shipSeen)) Pin(c.x, c.z, new Color(.45f, .16f, .70f), .8f); foreach (var c in w.cars) if (c.driver == 0) Pin(c.x, c.z, new Color(.55f, .52f, .46f), .7f);
+            foreach (var p in w.players.Values) if (!World.Below(p.y)) Pin(p.x, p.z, p.id == Game.I.myId ? new Color(.10f, .45f, .85f) : Looks.Trim[Looks.T(p.look)], 1.9f); if (w.job != 0 && w.jobTo >= 0 && w.jobTo < w.props.Count) Pin(w.props[w.jobTo].x, w.props[w.jobTo].z, new Color(1, .55f, .08f), 1.8f); if (w.misOn == 2) Pin(w.misX, w.misZ, new Color(.85f, .10f, .06f), 1.8f); if (w.camp) Pin(w.campX, w.campZ, new Color(.10f, .09f, .09f), 1.6f); foreach (var c in w.caves) if (!c.tomb && !c.pyr && !(c.hull && !w.shipSeen)) Pin(c.x, c.z, new Color(.45f, .16f, .70f), 1.3f); foreach (var c in w.cars) if (c.driver == 0) Pin(c.x, c.z, new Color(.55f, .52f, .46f), 1.1f);
             for (int i = n; i < pins.Count; i++) if (pins[i].gameObject.activeSelf) pins[i].gameObject.SetActive(false);
         }
 

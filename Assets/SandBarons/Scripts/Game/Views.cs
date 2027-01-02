@@ -118,7 +118,7 @@ namespace SandBarons
         }
         /// <summary>Grains that fly from the ground into the vacuum.</summary>
         /// <summary>Do I walk about with the camera behind me?</summary>
-        static bool Self(Player p) => Game.I.playing && Game.I.ctl.Behind && p.id == Game.I.myId && p.veh == 0 && p.ride == 0;
+        static bool Self(Player p) => Game.I.playing && (Game.I.ctl.Behind || InGlass) && p.id == Game.I.myId && p.veh == 0 && p.ride == 0;
         public void Suck(Vector3 from, Vector3 to) => dust.Suck(from, to); public void Emote(int id, int what) { if (av.TryGetValue(id, out var a)) { a.emote = what; a.emoteT = what == 2 ? 2.6f : 3.6f; } }
         public void Puff(Vector3 p, float size, int n, float up) => dust.Puff(p, size, n, up); public void Grains(Vector3 p, int n, float speed, Vector3 dir, float wide = .06f) => dust.Grains(p, n, speed, dir, wide);
     }

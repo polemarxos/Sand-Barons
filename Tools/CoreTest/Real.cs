@@ -7,7 +7,7 @@ static class Real
     static Building Put(World w, BKind k, int x, int z, int r = 0) { int e = w.Build(k, x, z, r); if (e != 0) Console.WriteLine($"  {k} at {x} {z}: error {e}"); return w.list.Last(); }
     static void At(World w, float day) => w.time = Rules.DayLength * (day - .34f);
     public static void All(Action<bool, string> Ok)
-    {
+    { World.Tent = false;
         World.Wilds = true;
         foreach (var kind in new[] { BKind.Silo, BKind.WormDock, BKind.Outlet, BKind.Station }) foreach (int far in new[] { 8, 9 }) foreach (int pw in new[] { 0, 1, 2 })
         {

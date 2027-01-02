@@ -358,7 +358,7 @@ def tent2(): tentof(5.0, 4.0, 2.25, .42)
 def berth(z, post=False):
     """A frame with a stretched cloth, a mattress, a pillow at the back and a blanket; z = height of the cloth."""
     for s in (-1, 1): tube((s * .44, -.96, z), (s * .44, .96, z), .024, 'wood', 12); tube((-.44, s * .95, z), (.44, s * .95, z), .020, 'wood', 10)
-    sheet(lambda u, v: (-.44 + .88 * u, -.95 + 1.9 * v, z - .035 * sin(pi * u) * sin(pi * v)), 12, 20, ('canvas',), .012, 3); drape([((x, -.86, z + .068), (x, .86, z + .068), .062, .062) for x in [-.355 + .0888 * k for k in range(9)]], 'cloth', .020, .006, .16, .35, 1)
+    sheet(lambda u, v: (-.44 + .88 * u, -.95 + 1.9 * v, z - .035 * sin(pi * u) * sin(pi * v)), 12, 20, ('canvas',), .012, 3); box((0, 0, z + .066), (.84, 1.86, .125), 'cloth', .05); [pipe([(e * .402, -.895, z + h), (e * .402, .895, z + h)], .006, 'canvas', 6) for e in (-1, 1) for h in (.022, .112)]; [cyl((x, y, z + .129), .012, .006, 'canvas', n=10, bevel=.002) for x in (-.22, .22) for y in (-.45, 0, .45, .78)]
     drape([((-.23, y, z + .172), (.23, y, z + .172), r_, r_) for y, r_ in ((-.80, .040), (-.75, .052), (-.69, .058), (-.63, .052), (-.58, .040))], 'white', .014, .012, .10, .35, 1)
     def bl(u, v): x = -.50 + 1.0 * u; e = max(0, abs(x) - .40) / .10; return (x * (1 - .04 * e), -.28 + 1.20 * v, z + .160 + .010 * sin(v * 13 + u * 5) + .008 * sin(u * 17 + v * 4) - .15 * e ** 1.5 + .018 * (1 if v < .06 else 0))
     sheet(bl, 40, 34, ('stripe',), .020, 3)
@@ -2093,7 +2093,7 @@ def bake(name):
     for p in parts:
         mats = {}
         for o, mat in p['objs']:
-            e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); W = o.matrix_world; off = len(allv); odd += [p['name'][:3] in ('gap', 'sta', 'sto') or name == 'camel' and p['name'] in ('bags', 'load')] * len(me.vertices); allv += [W @ v.co for v in me.vertices]
+            e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); W = o.matrix_world; off = len(allv); odd += [p['name'][:3] in ('gap', 'sta', 'sto') or name == 'camel' and p['name'] in ('bags', 'load') or name[:4] == 'tent' and p['name'][:4] in ('tied', 'shut')] * len(me.vertices); allv += [W @ v.co for v in me.vertices]
             conv = [0.] * len(me.vertices); cnt = [0] * len(me.vertices)
             for ed in me.edges:
                 a, b = ed.vertices; d = me.vertices[b].co - me.vertices[a].co; L = d.length
@@ -2103,7 +2103,7 @@ def bake(name):
             for t in me.loop_triangles: allf.append([off + i for i in t.vertices]); mats.setdefault(mat, []).append([(W @ me.vertices[me.loops[l].vertex_index].co, cn[l].vector.copy(), max(0, min(1, conv[me.loops[l].vertex_index] / max(1, cnt[me.loops[l].vertex_index]) * 1.9 - .25))) for l in t.loops])
             e.to_mesh_clear()
         data.append((p, mats))
-    bvh = BVHTree.FromPolygons(allv, allf if name not in ('belt', 'camel') else [f for f in allf if not odd[f[0]]]); dirs = []  # ends and openings of a belt are not always there
+    bvh = BVHTree.FromPolygons(allv, allf if name not in ('belt', 'camel', 'tent', 'tent1', 'tent2') else [f for f in allf if not odd[f[0]]]); dirs = []  # ends and openings of a belt are not always there
     for k in range(20): z = (k + .5) / 20; r = math.sqrt(1 - z * z); a = k * 2.39996; dirs.append(Vector((r * cos(a), r * sin(a), z)))
     grounded = not name.startswith(('tool', 'suit', 'drone', 'find', 'hat', 'buggy', 'dozer', 'rocket', 'camel', 'fox', 'funnelhead', 'hawk', 'sack', 'lantern', 'nozzle', 'pipefoot', 'grouse', 'folk', 'face', 'skip', 'pylon', 'mast', 'airship', 'airladder', 'cavemouth', 'tombmouth', 'shiphatch', 'caverope', 'cavesky', 'fprope')) or name in ('droneport', 'rocketworks'); cache = {}
     def ao(p, n):
