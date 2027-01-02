@@ -320,11 +320,11 @@ def tent():
         sheet(cur_, 56, 14, ('stripe',), .02); lathe([(.135, -.05), (.155, 0), (.135, .05)], 'rug2', (s * 1.62, Y - .02, .93), n=20)
     for x, y, h in [(-R, 0, 3.86), (R, 0, 3.86)] + [(s * X * .985, t * Y * .985, 2.12) for s in (-1, 1) for t in (-1, 0, 1)] + [(s * 1.72, Y * .985, 2.12) for s in (-1, 1)]: cyl((x, y, h / 2 - .1), .05 if h > 3 else .038, h + .2, 'wood', n=14, bevel=.006); cyl((x, y, h + .04), .065, .09, 'gold', n=14)
     # a floor of canvas from wall to wall: lengths sewn together, a lip before the door that is pegged down
-    part('floor'); rr = random.Random(9); W = [(rr.uniform(-X, X), rr.uniform(-Y, Y), rr.uniform(0, 6.28), rr.uniform(.5, 1.3)) for _ in range(26)]
-    def low(x, y): return .030 + sum(.0055 * math.exp(-((x - a) * cos(t) + (y - b) * sin(t)) ** 2 / .0022 - ((y - b) * cos(t) - (x - a) * sin(t)) ** 2 / (l * l * .12)) for a, b, t, l in W) + .0015 * sin(x * 3.1) * sin(y * 2.7)
+    part('floor'); rr = random.Random(9); W = [(rr.uniform(-X, X), rr.uniform(-Y, Y), rr.uniform(0, 6.28), rr.uniform(.5, 1.3)) for _ in range(34)]
+    def low(x, y): return .030 + sum(.015 * math.exp(-((x - a) * cos(t) + (y - b) * sin(t)) ** 2 / .0042 - ((y - b) * cos(t) - (x - a) * sin(t)) ** 2 / (l * l * .12)) for a, b, t, l in W) + .0015 * sin(x * 3.1) * sin(y * 2.7)
     sheet(lambda u, v: ((u * 2 - 1) * (X - .02), (v * 2 - 1) * (Y - .02), low((u * 2 - 1) * X, (v * 2 - 1) * Y)), 90, 74, ('ground',), .010, 3)
     sheet(lambda u, v: ((u * 2 - 1) * 1.42, Y - .04 + v * .95, .031 - .030 * v ** 2 + .004 * sin(u * 23) * v), 36, 12, ('ground',), .010, 3)
-    for k in range(-2, 3): pipe([(k * 1.15, -Y + .06 + i * .1, low(k * 1.15, -Y + .06 + i * .1) + .001) for i in range(int((2 * Y - .1) / .1))], .0045, 'wrap', 6); [box((k * 1.15 + .016 * e, -Y + .1 + i * .085, low(k * 1.15, -Y + .1 + i * .085) + .001), (.003, .034, .005), 'canvas', 0) for i in range(int((2 * Y - .2) / .085)) for e in (-1, 1)]
+    for k in range(-2, 3): pipe([(k * 1.15, -Y + .06 + i * .1, low(k * 1.15, -Y + .06 + i * .1) + .009) for i in range(int((2 * Y - .1) / .1))], .0062, 'leather', 6); [box((k * 1.15 + .018 * e, -Y + .1 + i * .085, low(k * 1.15, -Y + .1 + i * .085) + .012), (.005, .040, .006), 'leather', 0) for i in range(int((2 * Y - .2) / .085)) for e in (-1, 1)]
     for s in (-1, 1): lathe([(.012, 0), (.026, 0), (.026, .005), (.012, .005)], 'gold', (s * 1.30, Y + .82, .010), n=18); cyl((s * 1.30, Y + .83, .02), .011, .20, 'wood', (.25, 0, 0), n=8, bevel=.003); lathe([(0, .0), (.020, .0), (.020, .012), (0, .016)], 'wood', (s * 1.30, Y + .80, .115), n=12)
     part('body')
     # rugs

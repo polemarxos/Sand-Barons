@@ -4,12 +4,13 @@ namespace SandBarons
     public partial class AutoTest
     {
         /// <summary>0.22: houses you can look into, ruins that stay, the walls and the floor of a pit, the lamp at night, hands, tools, people, cars that stand level.</summary>
+        static readonly bool TentOnly = false;
         IEnumerator Look22()
         {
             void Hour(float day) { W.time = Rules.DayLength * (day - .34f + 1); G.env.Now(W, 0); } IEnumerator Run(int n) { for (int i = 0; i < n; i++) { W.Tick(.05f); W.ev.Clear(); yield return null; } }
             void Pit(float X, float Z, float r, float over) { for (int i = 0; i < Field.N * Field.N; i++) { float x = i % Field.N * Field.Size - Field.Half - X, z = i / Field.N * Field.Size - Field.Half - Z; if (x * x + z * z < r * r) W.f.Set(i, W.f.rock[i] + over); } }
             // the tent: a canvas floor from wall to wall
-            for (int i = 0; i < 60 && !G.views.tentAt; i++) yield return null; { var t = G.views.tentAt; Vector3 P(float x, float y, float z) => t.TransformPoint(new Vector3(x, y, z)); Hour(.42f); void At(Vector3 a, Vector3 b) => Free(a, b); At(P(0, 1.75f, 4.6f), P(0, .5f, -1)); yield return Run(30); yield return Shot("t1_door"); At(P(2.3f, 1.8f, 2.2f), P(-1.2f, .1f, -1.2f)); yield return Run(6); yield return Shot("t2_in"); At(P(-2.2f, 1.7f, 1.9f), P(1.4f, .1f, -1.0f)); yield return Run(6); yield return Shot("t3_in"); At(P(1.5f, 1.1f, 3.3f), P(.9f, 0, 2.0f)); yield return Run(6); yield return Shot("t4_cloth"); Hour(.95f); At(P(0, 1.7f, -1.9f), P(0, .7f, 2)); yield return Run(10); yield return Shot("t5_night"); Hour(.42f); }
+            for (int i = 0; i < 60 && !G.views.tentAt; i++) yield return null; { var t = G.views.tentAt; Vector3 P(float x, float y, float z) => t.TransformPoint(new Vector3(x, y, z)); Hour(.42f); void At(Vector3 a, Vector3 b) => Free(a, b); At(P(0, 1.75f, 4.6f), P(0, .5f, -1)); yield return Run(30); yield return Shot("t1_door"); At(P(2.3f, 1.8f, 2.2f), P(-1.2f, .1f, -1.2f)); yield return Run(6); yield return Shot("t2_in"); At(P(-2.2f, 1.7f, 1.9f), P(1.4f, .1f, -1.0f)); yield return Run(6); yield return Shot("t3_in"); At(P(.2f, 1.5f, 3.4f), P(.9f, 0, 2.1f)); yield return Run(6); yield return Shot("t4_cloth"); Hour(.95f); At(P(0, 1.7f, -1.9f), P(0, .7f, 2)); yield return Run(10); yield return Shot("t5_night"); Hour(.42f); if (TentOnly) yield break; }
             var near = W.props.Where(q => q.kind < 3 && Mathf.Abs(q.x) < 125 && Mathf.Abs(q.z) < 125).ToList(); int seen = 0;
             foreach (int kind in new[] { 0, 2, 1 })
             {
