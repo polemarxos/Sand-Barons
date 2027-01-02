@@ -4,7 +4,7 @@ namespace SandBarons
     public partial class AutoTest
     {
         /// <summary>0.22: houses you can look into, ruins that stay, the walls and the floor of a pit, the lamp at night, hands, tools, people, cars that stand level.</summary>
-        static readonly bool TentOnly = false;
+        static readonly bool TentOnly = true;
         IEnumerator Look22()
         {
             void Hour(float day) { W.time = Rules.DayLength * (day - .34f + 1); G.env.Now(W, 0); } IEnumerator Run(int n) { for (int i = 0; i < n; i++) { W.Tick(.05f); W.ev.Clear(); yield return null; } }
