@@ -1,7 +1,7 @@
 using System.Collections.Generic; using UnityEngine; using UnityEngine.Rendering;
 namespace SandBarons
 {
-    /// <summary>0.22: the tent grows with the licences, a bed for everybody, a curtain at the door, the little desert on the map table, a trunk of clothes with a real mirror.</summary>
+    /// <summary>New in 0.22: the tent grows with the licences, a bed for everybody, a curtain at the door, the little desert on the map table, a trunk of clothes with a real mirror.</summary>
     public partial class Views
     {
         static float TX => World.TX; static float TZ => World.TZ;
